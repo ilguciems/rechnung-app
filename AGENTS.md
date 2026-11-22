@@ -4,12 +4,13 @@ Local-first invoice generator for German small businesses: Next.js 16 (App Route
 
 This file is the entry point. Deeper material lives in:
 
-| Doc                                          | Contents                                                          |
-| -------------------------------------------- | ----------------------------------------------------------------- |
-| [docs/architecture.md](docs/architecture.md) | Auth internals, ACL, invite flows, data layer, debugging recipes  |
-| [docs/product.md](docs/product.md)           | Users, brand, design principles, WCAG AA requirements             |
-| [README.md](README.md)                       | User-facing overview, setup, deployment                           |
-| `node_modules/next/dist/docs/`               | Bundled Next.js 16 guides — authoritative over your training data |
+| Doc                                                | Contents                                                                  |
+| -------------------------------------------------- | ------------------------------------------------------------------------- |
+| [docs/architecture.md](docs/architecture.md)       | Auth internals, ACL, invite flows, data layer, debugging recipes          |
+| [docs/invoicing-rules.md](docs/invoicing-rules.md) | German invoice rules: payment status, corrections, retention, e-invoicing |
+| [docs/product.md](docs/product.md)                 | Users, brand, design principles, WCAG AA requirements                     |
+| [README.md](README.md)                             | User-facing overview, setup, deployment                                   |
+| `node_modules/next/dist/docs/`                     | Bundled Next.js 16 guides — authoritative over your training data         |
 
 ## Ground rules
 
@@ -54,6 +55,8 @@ This file is the entry point. Deeper material lives in:
 - **Roles:** `superadmin` / `admin` get `adminAc.statements`, `user` gets nothing. New admin permissions arrive through `defaultStatements`, so they do not need to be copied by hand.
 - **Customer identity is `(companyId, normalizedKey)`** — the key is the md5 from `lib/customer-key.ts`. The customer backfill migration builds the same hash in SQL, so normalization changes must update both, and customer numbers come from `company.lastCustomerNumber`.
 - **Money and tax rates are `numeric`, not floats.** `Item.unitPrice` is `Decimal(12, 2)`, all tax rates are `Decimal(5, 2)`. Prisma returns `Decimal`, so convert with `toAmount` / `toRate` from `lib/money.ts` wherever a value leaves the database (API responses, PDF, sums) and use `roundAmount` for totals.
+- **Payment status is not an invoice field.** It is bookkeeping state and must not change the customer-facing document — see [docs/invoicing-rules.md](docs/invoicing-rules.md). (The current `Bezahlt am` line in `lib/pdf/pdf.ts` is a known deviation.)
+- **Issued invoices are immutable.** Corrections are separate documents (`Rechnungskorrektur` / `Stornorechnung`), never an edit or delete of the original; note that `Gutschrift` in §14 Abs. 2 S. 5 UStG means self-billing by the customer.
 
 ## Verification before committing
 
