@@ -235,6 +235,7 @@
       "helper": "Bitte warten, dies kann einige Sekunden dauern."
     },
     "actions": {
+      "preview": "Vorschau",
       "pdf": "Rechnung als PDF",
       "email": "Rechnung per Email",
       "reminder": "Zahlungserinnerung",
@@ -252,6 +253,34 @@
       "waitingOneDay": "noch 1 Tag",
       "deadlineFor": "Frist für",
       "deadlineToast": "Die Frist läuft noch {days} Tage."
+    },
+    "preview": {
+      "title": "Rechnungsvorschau",
+      "close": "Vorschau schließen",
+      "loading": "Rechnung wird geladen",
+      "error": "Vorschau konnte nicht geladen werden",
+      "invoiceNumber": "Rechnungs-Nr.",
+      "invoiceDate": "Rechnungsdatum",
+      "customerNumber": "Kunden-Nr.",
+      "paidOn": "Bezahlt am",
+      "invoiceHeading": "Rechnung Nr. {number}",
+      "paidNote": "Rechnung ist bereits vollständig bezahlt.",
+      "paymentNote": "Zahlungsziel: 30 Tage ab Rechnungsdatum",
+      "items": "Rechnungspositionen",
+      "position": "Pos.",
+      "description": "Beschreibung",
+      "quantity": "Menge",
+      "unitPrice": "Einzelpreis",
+      "vatRate": "MwSt.",
+      "total": "Gesamt",
+      "net": "Zwischensumme (Netto)",
+      "vatLine": "MwSt. {rate}%",
+      "gross": "Gesamtbetrag (Brutto)",
+      "amount": "Gesamt",
+      "smallBusinessNote": "Hinweis: Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.",
+      "thanks": "Vielen Dank für Ihren Auftrag!",
+      "contact": "Kontakt",
+      "bank": "Bankverbindung"
     }
   },
   "organization": {

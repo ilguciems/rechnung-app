@@ -38,7 +38,15 @@ export const toInvoiceAmounts = <T extends InvoiceWithItems>(invoice: T) => ({
   })),
 });
 
-export const toCompanyAmounts = (company: CompanyRow) => ({
+/**
+ * Accepts both the live company and its snapshots: invoices render the data
+ * they were created with, so the snapshot is converted the same way.
+ */
+export const toCompanyAmounts = <
+  T extends { firstTaxRate: Numeric; secondTaxRate: Numeric },
+>(
+  company: T,
+) => ({
   ...company,
   firstTaxRate: toRate(company.firstTaxRate),
   secondTaxRate: toRate(company.secondTaxRate),

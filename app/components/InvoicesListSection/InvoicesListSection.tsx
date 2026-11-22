@@ -14,6 +14,7 @@ import { formatDate } from "@/lib/format-date";
 import {
   ActionMenu,
   DeleteLastInvoiceButton,
+  InvoicePreviewModal,
   InvoicesSkeleton,
   Pagination,
   PdfLoadingModal,
@@ -45,6 +46,7 @@ export default function InvoicesListSection() {
     type: "invoice" | "reminder";
     level?: number;
   } | null>(null);
+  const [previewInvoiceId, setPreviewInvoiceId] = useState<string | null>(null);
 
   const { downloadInvoice, loading: invoiceLoading } = useDownloadInvoicePdf();
   const { downloadReminder, loading: reminderLoading } =
@@ -56,6 +58,15 @@ export default function InvoicesListSection() {
 
   const handleCloseSendEmailModal = (id: string) => {
     setEmailModalConfig(null);
+    requestAnimationFrame(() => {
+      document
+        .getElementById(`${id}-action-button`)
+        ?.focus({ preventScroll: true });
+    });
+  };
+
+  const handleClosePreview = (id: string) => {
+    setPreviewInvoiceId(null);
     requestAnimationFrame(() => {
       document
         .getElementById(`${id}-action-button`)
@@ -177,6 +188,7 @@ export default function InvoicesListSection() {
                       downloadInvoice,
                       downloadReminder,
                       setEmailModalConfig,
+                      onPreview: setPreviewInvoiceId,
                       togglePaid,
                       canSendEmail: inv.deliveryMethod === "EMAIL",
                       t: actionsT,
@@ -190,6 +202,12 @@ export default function InvoicesListSection() {
         <Pagination page={page} totalPages={totalPages} onChange={setPage} />
       </div>
       <PdfLoadingModal isLoading={invoiceLoading || reminderLoading} />
+      {previewInvoiceId && (
+        <InvoicePreviewModal
+          invoiceId={previewInvoiceId}
+          onClose={() => handleClosePreview(previewInvoiceId)}
+        />
+      )}
       {emailModalConfig && (
         <SendEmailModal
           invoice={emailModalConfig.invoice}

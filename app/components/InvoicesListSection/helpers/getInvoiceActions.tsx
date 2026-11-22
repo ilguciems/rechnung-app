@@ -1,6 +1,7 @@
 import {
   Bell,
   Clock,
+  Eye,
   FileText,
   Mail,
   Square,
@@ -79,6 +80,7 @@ export function getInvoiceActions({
   downloadInvoice,
   downloadReminder,
   setEmailModalConfig,
+  onPreview,
   togglePaid,
   canSendEmail,
   t,
@@ -91,12 +93,25 @@ export function getInvoiceActions({
     type: "invoice" | "reminder";
     level?: number;
   }) => void;
+  onPreview: (id: string) => void;
   togglePaid: { mutate: (data: { id: string; current: boolean }) => void };
   canSendEmail: boolean;
   t: ActionT;
 }) {
   const MAHNUNG_OPTIONS: MahnungOptionsMap = buildMahnungOptions(t);
   const actions = [];
+
+  actions.push({
+    id: `${inv.id}-preview`,
+    text: t("preview"),
+    node: (
+      <span className="flex items-center">
+        <Eye className="w-4 h-4 mr-2" />
+        <span>{t("preview")}</span>
+      </span>
+    ),
+    onClick: () => onPreview(inv.id),
+  });
 
   actions.push({
     id: `${inv.id}-toggle`,

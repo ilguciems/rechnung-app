@@ -88,6 +88,8 @@ Never commit `.env` — it is covered by `.gitignore`.
 
 - Paid / unpaid invoice status
 
+- 👁️ Preview of a saved invoice in the browser — no PDF generated
+
 - 📄 PDF Generation (pdf-lib)
 
 - Fully server-side PDF generation

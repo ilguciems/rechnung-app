@@ -1,35 +1,9 @@
 import { type PDFFont, type PDFPage, rgb } from "pdf-lib";
+import { getDisplayCompanyName } from "@/lib/legal-form";
 import { formatPhone } from "@/lib/phone-utils";
 import type { Company } from "@/lib/zod-schema";
 
-export const NAMED_REQUIRED_FORMS = [
-  "GBR",
-  "GMBH",
-  "UG",
-  "AG",
-  "OHG",
-  "KG",
-  "GMBH_CO_KG",
-  "KGaA",
-  "SE",
-  "EWIV",
-];
-
-export const LEGAL_FORM_VALUES = {
-  KLEINGEWERBE: "Kleingewerbe",
-  FREIBERUFLER: "Freiberufler",
-  GBR: "GbR",
-  EINZELKAUFMANN: "Einzelkaufmann",
-  OHG: "OhG",
-  KG: "KG",
-  GMBH_CO_KG: "Gmbh & Co. KG",
-  GMBH: "GmbH",
-  UG: "UG",
-  AG: "AG",
-  KGaA: "KGaA",
-  SE: "SE",
-  EWIV: "EWIV",
-};
+export { LEGAL_FORM_VALUES, NAMED_REQUIRED_FORMS } from "@/lib/legal-form";
 
 // helper: measure wrapped height for description column without drawing
 export function measureWrappedHeight(
@@ -152,12 +126,7 @@ export function drawFooter(
   const centerX = width / 3 + 40;
   const rightX = (width / 3) * 2;
 
-  const showLegalForm =
-    company.legalForm && NAMED_REQUIRED_FORMS.includes(company.legalForm);
-
-  const companyName = showLegalForm
-    ? `${company.name} ${LEGAL_FORM_VALUES[company.legalForm]}`
-    : company.name;
+  const companyName = getDisplayCompanyName(company);
 
   page.drawText(companyName, {
     x: leftX,

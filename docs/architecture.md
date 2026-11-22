@@ -213,6 +213,9 @@ Roles/permissions are used in:
   at the boundary — API responses, PDF data and sums — and `roundAmount` keeps
   totals at two decimals
 - new raw SQL over these columns gets `Decimal` (or a string) back, not a number
+- `lib/invoice-totals.ts` is the single source for net, VAT per rate and gross;
+  the PDF renderer and the HTML invoice preview both use it, so the two views
+  cannot drift apart
 
 **better-auth schema contract:**
 
@@ -227,6 +230,9 @@ Roles/permissions are used in:
 
 - Invoices:
   - `app/api/invoices/**`
+  - `GET /api/invoices/[id]` is the read-only source for the HTML preview; the
+    PDF route is a `POST` with side effects (marks invoices as sent, logs the
+    download), so it must not be used for previews
   - PDF:
     - `lib/pdf/**`
 - Timer:

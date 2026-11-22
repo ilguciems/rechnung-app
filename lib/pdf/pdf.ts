@@ -1,15 +1,19 @@
 import fs from "node:fs";
 import path from "node:path";
 import { PDFDocument, type PDFPage, rgb, StandardFonts } from "pdf-lib";
+import {
+  computeInvoiceTotals,
+  getItemGrossTotal,
+  getItemTaxRate,
+} from "@/lib/invoice-totals";
+import { getDisplayCompanyName } from "@/lib/legal-form";
 import type { InvoiceWithItems } from "@/lib/money";
 import type { Company, Invoice } from "@/lib/zod-schema";
 import {
   drawFooter,
   drawTableHeader,
   drawWrappedText,
-  LEGAL_FORM_VALUES,
   measureWrappedHeight,
-  NAMED_REQUIRED_FORMS,
 } from "./helpers";
 
 export interface CreatedInvoice extends Invoice {
@@ -111,12 +115,7 @@ export async function generateInvoicePDF(
     );
   }
 
-  const showLegalForm =
-    company.legalForm && NAMED_REQUIRED_FORMS.includes(company.legalForm);
-
-  const companyName = showLegalForm
-    ? `${company.name} ${LEGAL_FORM_VALUES[company.legalForm]}`
-    : company.name;
+  const companyName = getDisplayCompanyName(company);
 
   // top: small company address and invoice address
   y -= 40;
@@ -194,8 +193,9 @@ export async function generateInvoicePDF(
   );
 
   // totals helpers
-  let netTotal = 0;
-  const vatTotals: Record<number, number> = {};
+  const totals = computeInvoiceTotals(invoice.items, {
+    isSubjectToVAT: company.isSubjectToVAT,
+  });
 
   // ===================
   // draw items (with pagination)
@@ -230,17 +230,8 @@ export async function generateInvoicePDF(
 
     // now actually draw the row on current `page`
     let xPos = startX;
-    const itemTaxRate = item.taxRate ?? 0;
-    const netUnitPrice = item.unitPrice / (1 + itemTaxRate / 100);
-    const itemNet = item.quantity * netUnitPrice;
-    const vatRate = item.taxRate ?? 0;
-    const vatAmount = (itemNet * vatRate) / 100;
-    const itemTotal = item.quantity * item.unitPrice;
-
-    netTotal += itemNet;
-    if (company.isSubjectToVAT && vatRate > 0) {
-      vatTotals[vatRate] = (vatTotals[vatRate] || 0) + vatAmount;
-    }
+    const vatRate = getItemTaxRate(item);
+    const itemTotal = getItemGrossTotal(item);
 
     const columns = company.isSubjectToVAT
       ? [
@@ -303,17 +294,14 @@ export async function generateInvoicePDF(
 
   y -= 20;
   if (company.isSubjectToVAT) {
-    const totalVAT = Object.values(vatTotals).reduce((a, b) => a + b, 0);
-    const grandTotal = netTotal + totalVAT;
-
-    page.drawText(`Zwischensumme (Netto): ${netTotal.toFixed(2)} €`, {
+    page.drawText(`Zwischensumme (Netto): ${totals.netTotal.toFixed(2)} €`, {
       x: 350,
       y,
       size: 12,
       font,
     });
     y -= 15;
-    for (const [rateStr, vatSum] of Object.entries(vatTotals)) {
+    for (const [rateStr, vatSum] of Object.entries(totals.vatByRate)) {
       page.drawText(`MwSt. ${rateStr}%: ${vatSum.toFixed(2)} €`, {
         x: 350,
         y,
@@ -322,7 +310,7 @@ export async function generateInvoicePDF(
       });
       y -= 15;
     }
-    page.drawText(`Gesamtbetrag (Brutto): ${grandTotal.toFixed(2)} €`, {
+    page.drawText(`Gesamtbetrag (Brutto): ${totals.grossTotal.toFixed(2)} €`, {
       x: 350,
       y,
       size: 14,
@@ -330,7 +318,7 @@ export async function generateInvoicePDF(
       color: rgb(0, 0, 0.8),
     });
   } else {
-    page.drawText(`Gesamt: ${netTotal.toFixed(2)} €`, {
+    page.drawText(`Gesamt: ${totals.netTotal.toFixed(2)} €`, {
       x: 400,
       y,
       size: 14,
@@ -471,11 +459,7 @@ export async function generateMahnungPDF(
       font,
     });
   }
-  const showLegalForm =
-    company.legalForm && NAMED_REQUIRED_FORMS.includes(company.legalForm);
-  const companyName = showLegalForm
-    ? `${company.name} ${LEGAL_FORM_VALUES[company.legalForm]}`
-    : company.name;
+  const companyName = getDisplayCompanyName(company);
 
   y -= 40;
   const companyAddress = `${companyName}, ${company.street} ${company.houseNumber}, ${company.zipCode} ${company.city}`;
@@ -534,17 +518,9 @@ export async function generateMahnungPDF(
     boldFont,
   );
 
-  let netTotal = 0;
-  let vatTotal = 0;
-  invoice.items.forEach((item) => {
-    const itemNet =
-      item.quantity * (item.unitPrice / (1 + (item.taxRate || 0) / 100));
-    const itemVat = itemNet * ((item.taxRate || 0) / 100);
-    netTotal += itemNet;
-    vatTotal += itemVat;
+  const { grossTotal: grandTotal } = computeInvoiceTotals(invoice.items, {
+    isSubjectToVAT: company.isSubjectToVAT,
   });
-
-  const grandTotal = company.isSubjectToVAT ? netTotal + vatTotal : netTotal;
 
   page.drawText(`Offener Betrag aus Rechnung Nr. ${invoice.invoiceNumber}`, {
     x: 50,

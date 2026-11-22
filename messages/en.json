@@ -235,6 +235,7 @@
       "helper": "Please wait, this may take a few seconds."
     },
     "actions": {
+      "preview": "Preview",
       "pdf": "Invoice as PDF",
       "email": "Invoice by email",
       "reminder": "Payment reminder",
@@ -252,6 +253,34 @@
       "waitingOneDay": "1 day left",
       "deadlineFor": "Deadline for",
       "deadlineToast": "The deadline still runs for {days} days."
+    },
+    "preview": {
+      "title": "Invoice preview",
+      "close": "Close preview",
+      "loading": "Loading invoice",
+      "error": "The preview could not be loaded",
+      "invoiceNumber": "Invoice no.",
+      "invoiceDate": "Invoice date",
+      "customerNumber": "Customer no.",
+      "paidOn": "Paid on",
+      "invoiceHeading": "Invoice no. {number}",
+      "paidNote": "This invoice has already been paid in full.",
+      "paymentNote": "Payment due: 30 days from the invoice date",
+      "items": "Invoice items",
+      "position": "No.",
+      "description": "Description",
+      "quantity": "Quantity",
+      "unitPrice": "Unit price",
+      "vatRate": "VAT",
+      "total": "Total",
+      "net": "Subtotal (net)",
+      "vatLine": "VAT {rate}%",
+      "gross": "Total (gross)",
+      "amount": "Total",
+      "smallBusinessNote": "Note: no VAT is charged pursuant to § 19 UStG.",
+      "thanks": "Thank you for your order!",
+      "contact": "Contact",
+      "bank": "Bank details"
     }
   },
   "organization": {

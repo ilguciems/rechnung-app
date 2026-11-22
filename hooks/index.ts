@@ -21,6 +21,10 @@ import { useCompanyLogo } from "./useCompanyLogo";
 import { useCreateInvoice } from "./useCreateInvoice";
 import { useDownloadInvoicePdf } from "./useDownloadInvoicePdf";
 import { useDownloadReminderPdf } from "./useDownloadReminderPdf";
+import {
+  type InvoicePreviewData,
+  useInvoicePreview,
+} from "./useInvoicePreview";
 import { useInvoicesList } from "./useInvoicesList";
 import { useOnClickOutside } from "./useOnClickOutside";
 import { useSaveCompany } from "./useSaveCompany";
@@ -31,7 +35,7 @@ import {
 } from "./useSendEmail";
 import { useToggleInvoicePaid } from "./useToggleInvoicePaid";
 
-export type { ChartDataType, EmailFormValues, StatsType };
+export type { ChartDataType, EmailFormValues, InvoicePreviewData, StatsType };
 export {
   type ActivityLogType,
   emailSchema,
@@ -43,6 +47,7 @@ export {
   useDownloadReminderPdf,
   useGlobalUsersList,
   useInviteAccept,
+  useInvoicePreview,
   useInvoicesList,
   useLogs,
   useMailConfig,

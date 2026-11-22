@@ -5,12 +5,52 @@ import { z } from "zod";
 import { Prisma } from "@/app/generated/prisma/client";
 import { logActivity } from "@/lib/activity-log";
 import { getAuthData } from "@/lib/get-auth-data";
-import { toInvoiceAmounts } from "@/lib/money";
+import { toCompanyAmounts, toInvoiceAmounts } from "@/lib/money";
 import { prisma } from "@/lib/prisma-client";
 
 const paidSchema = z.object({
   isPaid: z.boolean({ error: "Bezahlstatus ist erforderlich" }),
 });
+
+/**
+ * Read-only view of a single invoice for the HTML preview. Deliberately has no
+ * side effects, unlike the PDF route that marks invoices as sent and logs the
+ * download.
+ */
+export async function GET(
+  _req: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  const t = await getTranslations("apiErrors");
+
+  try {
+    const { id } = await context.params;
+    const session = await getAuthData();
+
+    if (!session?.org?.companyId) {
+      return NextResponse.json({ error: t("unauthorized") }, { status: 401 });
+    }
+
+    const invoice = await prisma.invoice.findUnique({
+      where: { id, companyId: session.org.companyId },
+      include: { items: true, companySnapshot: true },
+    });
+
+    if (!invoice) {
+      return NextResponse.json({ error: t("noInvoiceFound") }, { status: 404 });
+    }
+
+    return NextResponse.json({
+      ...toInvoiceAmounts(invoice),
+      companySnapshot: invoice.companySnapshot
+        ? toCompanyAmounts(invoice.companySnapshot)
+        : null,
+    });
+  } catch (error) {
+    console.error(error);
+    return NextResponse.json({ error: t("serverError") }, { status: 500 });
+  }
+}
 
 export async function PATCH(
   req: Request,

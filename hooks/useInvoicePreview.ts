@@ -1,0 +1,66 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { ROUTES } from "@/lib/api-routes";
+
+export type InvoicePreviewItem = {
+  id: string;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  taxRate: number | null;
+};
+
+export type InvoicePreviewCompany = {
+  name: string;
+  street: string;
+  houseNumber: string;
+  zipCode: string;
+  city: string;
+  country: string;
+  phone: string;
+  email: string;
+  iban: string;
+  bic: string;
+  bank: string;
+  logoUrl: string | null;
+  isSubjectToVAT: boolean;
+  legalForm: string;
+  steuernummer: string | null;
+  ustId: string | null;
+  handelsregisternummer: string | null;
+};
+
+export type InvoicePreviewData = {
+  id: string;
+  invoiceNumber: string;
+  customerNumber: string | null;
+  customerName: string;
+  customerStreet: string;
+  customerHouseNumber: string;
+  customerZipCode: string;
+  customerCity: string;
+  customerCountry: string;
+  createdAt: string;
+  isPaid: boolean;
+  paidAt: string | null;
+  items: InvoicePreviewItem[];
+  companySnapshot: InvoicePreviewCompany | null;
+};
+
+export function useInvoicePreview(id: string) {
+  return useQuery<InvoicePreviewData, Error>({
+    queryKey: ["invoice-preview", id],
+    queryFn: async () => {
+      const res = await fetch(ROUTES.INVOICE(id));
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.error ?? "Fehler beim Laden");
+      }
+
+      return res.json();
+    },
+    staleTime: 1000 * 30,
+  });
+}
