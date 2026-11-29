@@ -52,6 +52,9 @@ export function useInvoicesList() {
 
       return res.json();
     },
+    // Keeps the current page on screen while the next one loads, so the list
+    // does not collapse into skeletons on every page change.
+    placeholderData: (prev) => prev,
   });
 
   return {

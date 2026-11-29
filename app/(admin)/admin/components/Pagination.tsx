@@ -1,21 +1,24 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId } from "react";
-import { dotts, usePaginationLogic } from "./usePaginationLogic";
+import { dotts, getPaginationSlots } from "./pagination-slots";
 
 type PaginationProps = {
   page: number;
   totalPages: number;
   onChange: (page: number) => void;
+  /** Disables every button, e.g. while the next page is still loading. */
+  disabled?: boolean;
 };
 
 export default function Pagination({
   page,
   totalPages,
   onChange,
+  disabled = false,
 }: PaginationProps) {
   const uniqueId = useId();
-  const pages = usePaginationLogic(page, totalPages);
+  const pages = getPaginationSlots(page, totalPages);
   const t = useTranslations("admin.pagination");
 
   const isFirst = page <= 1;
@@ -30,9 +33,9 @@ export default function Pagination({
         type="button"
         aria-label={t("previousPage")}
         onClick={() => !isFirst && onChange(page - 1)}
-        disabled={isFirst}
+        disabled={disabled || isFirst}
         className={`${baseCircle} ${
-          isFirst
+          disabled || isFirst
             ? "bg-gray-100 text-gray-400 cursor-not-allowed dark:bg-gray-800 dark:text-gray-600"
             : "bg-gray-950 text-white hover:bg-gray-800 cursor-pointer shadow-sm dark:bg-white dark:text-black dark:hover:bg-gray-200"
         }`}
@@ -63,11 +66,12 @@ export default function Pagination({
               type="button"
               key={`${uniqueId}-page-${p}`}
               onClick={() => onChange(p as number)}
+              disabled={disabled}
               className={`${baseCircle} ${
                 isActive
                   ? "bg-gray-950 text-white shadow-md scale-110 z-10 dark:bg-white dark:text-black"
                   : "bg-transparent text-black hover:bg-gray-100 cursor-pointer dark:text-white dark:hover:bg-gray-800"
-              }`}
+              } ${disabled && !isActive ? "cursor-not-allowed opacity-60" : ""}`}
             >
               {p}
             </button>
@@ -78,9 +82,9 @@ export default function Pagination({
         type="button"
         aria-label={t("nextPage")}
         onClick={() => !isLast && onChange(page + 1)}
-        disabled={isLast}
+        disabled={disabled || isLast}
         className={`${baseCircle} ${
-          isLast
+          disabled || isLast
             ? "bg-gray-100 text-gray-400 cursor-not-allowed dark:bg-gray-800 dark:text-gray-600"
             : "bg-gray-950 text-white hover:bg-gray-800 cursor-pointer shadow-sm dark:bg-white dark:text-black dark:hover:bg-gray-200"
         }`}

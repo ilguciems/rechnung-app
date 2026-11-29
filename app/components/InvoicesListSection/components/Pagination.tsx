@@ -7,16 +7,22 @@ type PaginationProps = {
   page: number;
   totalPages: number;
   onChange: (page: number) => void;
+  /** Disables both buttons, e.g. while the next page is still loading. */
+  disabled?: boolean;
 };
 
 export default function Pagination({
   page,
   totalPages,
   onChange,
+  disabled = false,
 }: PaginationProps) {
   const t = useTranslations("invoicesList.pagination");
 
   if (totalPages <= 1) return null;
+
+  const isFirst = disabled || page <= 1;
+  const isLast = disabled || page >= totalPages;
 
   return (
     <nav
@@ -26,8 +32,8 @@ export default function Pagination({
       {/* Prev */}
       <button
         type="button"
-        disabled={page <= 1}
-        aria-disabled={page <= 1}
+        disabled={isFirst}
+        aria-disabled={isFirst}
         aria-label={t("previous")}
         onClick={() => onChange(page - 1)}
         className="px-3 py-1 bg-gray-200 dark:bg-gray-800 rounded disabled:opacity-50 cursor-pointer"
@@ -45,8 +51,8 @@ export default function Pagination({
       {/* Next */}
       <button
         type="button"
-        disabled={page >= totalPages}
-        aria-disabled={page >= totalPages}
+        disabled={isLast}
+        aria-disabled={isLast}
         aria-label={t("next")}
         onClick={() => onChange(page + 1)}
         className="px-3 py-1 bg-gray-200 dark:bg-gray-800 rounded disabled:opacity-50 cursor-pointer"

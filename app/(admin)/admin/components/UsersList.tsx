@@ -68,7 +68,15 @@ export default function UsersList() {
     setTempSearchValue(searchValue);
   }, [searchValue]);
 
-  const { data, isLoading, setRole, setBan } = useGlobalUsersList({
+  const {
+    data,
+    isLoading,
+    isError,
+    isFetching,
+    isPlaceholderData,
+    setRole,
+    setBan,
+  } = useGlobalUsersList({
     sortDirection: sortDirection,
     limit: pageSize,
     offset: (page - 1) * pageSize,
@@ -239,7 +247,12 @@ export default function UsersList() {
         </div>
       </div>
       {((users && users?.length > 0) || isLoading) && (
-        <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          onChange={setPage}
+          disabled={isPlaceholderData}
+        />
       )}
       <div className="min-h-[40.1rem] sm:min-h-[22.6rem]">
         {isLoading ? (
@@ -248,8 +261,17 @@ export default function UsersList() {
               <SkeletonLoader key={slot} />
             ))}
           </ul>
+        ) : isError ? (
+          <div className="flex items-center justify-center h-40">
+            <span role="alert" className="text-red-600 text-sm">
+              {t("loadError")}
+            </span>
+          </div>
         ) : (
-          <div>
+          <div
+            aria-busy={isFetching}
+            className={`transition-opacity ${isPlaceholderData ? "opacity-60" : ""}`}
+          >
             {users?.length === 0 ? (
               <div className="flex items-center justify-center h-40">
                 <span className="text-gray-500 text-sm">{t("noUsers")}</span>
@@ -376,7 +398,12 @@ export default function UsersList() {
         )}
       </div>
       {((users && users?.length > 0) || isLoading) && (
-        <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          onChange={setPage}
+          disabled={isPlaceholderData}
+        />
       )}
       <ConfirmationModal
         isOpen={!!modalConfig}

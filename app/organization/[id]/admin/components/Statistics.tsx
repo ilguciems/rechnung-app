@@ -33,7 +33,7 @@ export default function Statistics() {
     DEFAULT_STATS_RANGE,
   );
   const [page, setPage] = useUrlState<number>("page", 0);
-  const { data, isLoading } = useStats(range);
+  const { data, isLoading, isFetching, isPlaceholderData } = useStats(range);
 
   // A shorter range has fewer months, so the chart window starts over.
   const selectRange = (nextRange: StatsRange) =>
@@ -118,7 +118,10 @@ export default function Statistics() {
   }
 
   return (
-    <div className="p-6 space-y-8">
+    <div
+      aria-busy={isFetching}
+      className={`p-6 space-y-8 transition-opacity ${isPlaceholderData ? "opacity-60" : ""}`}
+    >
       {filters}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

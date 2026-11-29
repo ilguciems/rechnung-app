@@ -47,6 +47,7 @@ export function useGlobalUsersList(options?: {
       if (error) throw new Error(error.message);
       return data;
     },
+    placeholderData: (prev) => prev,
   });
 
   const setRole = useMutation({

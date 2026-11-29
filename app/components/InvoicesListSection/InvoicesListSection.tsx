@@ -128,7 +128,12 @@ export default function InvoicesListSection() {
         ) : invoices.length === 0 ? (
           <p className="text-gray-600 dark:text-gray-300">{t("empty")}</p>
         ) : (
-          <ul className="space-y-3 bg-gray-100 dark:bg-gray-950 rounded min-h-149">
+          <ul
+            aria-busy={query.isFetching}
+            className={`space-y-3 bg-gray-100 dark:bg-gray-950 rounded min-h-149 transition-opacity ${
+              query.isPlaceholderData ? "opacity-60" : ""
+            }`}
+          >
             {invoices.map((inv: Invoice) => {
               return (
                 <li
@@ -199,7 +204,12 @@ export default function InvoicesListSection() {
             })}
           </ul>
         )}
-        <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          onChange={setPage}
+          disabled={query.isPlaceholderData}
+        />
       </div>
       <PdfLoadingModal isLoading={invoiceLoading || reminderLoading} />
       {previewInvoiceId && (

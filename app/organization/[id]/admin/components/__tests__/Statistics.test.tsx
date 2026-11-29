@@ -55,7 +55,7 @@ describe("Statistics", () => {
     });
   });
 
-  it("keeps the range filter mounted while the next range loads", async () => {
+  it("keeps the previous range visible while the next one loads", async () => {
     const { findByText, getByRole, container } = renderWithIntl(<Statistics />);
 
     await findByText("Gesamtumsatz");
@@ -65,9 +65,13 @@ describe("Statistics", () => {
 
     fireEvent.click(getByRole("button", { name: "12 Monate" }));
 
-    // Loading branch: skeleton instead of the cards, but the pills stay.
-    expect(container.querySelector(".animate-pulse")).not.toBeNull();
-    expect(container.querySelector("section[aria-labelledby]")).toBeNull();
+    // The new range never resolves, so the previous one stays on screen:
+    // no skeleton, the cards remain, but the panel is dimmed and busy.
+    const busy = container.querySelector('[aria-busy="true"]');
+    expect(busy).not.toBeNull();
+    expect(busy?.className).toContain("opacity-60");
+    expect(container.querySelector(".animate-pulse")).toBeNull();
+    expect(container.querySelector("section[aria-labelledby]")).not.toBeNull();
 
     const filterDuringLoad = container.querySelector("fieldset");
     expect(filterDuringLoad).toBe(filterBefore);

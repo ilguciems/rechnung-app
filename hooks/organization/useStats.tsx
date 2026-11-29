@@ -38,6 +38,9 @@ export const useStats = (range: StatsRange = DEFAULT_STATS_RANGE) => {
       }
       return res.json();
     },
+    // Switching the range keeps the previous numbers and chart visible instead
+    // of replacing the whole dashboard with a skeleton.
+    placeholderData: (prev) => prev,
     staleTime: 1000 * 60 * 5,
   });
 };

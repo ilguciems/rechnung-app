@@ -454,6 +454,7 @@
       "adminRole": "Admin",
       "userRole": "User",
       "noUsers": "No users found",
+      "loadError": "Users could not be loaded",
       "myAccount": "My account",
       "bannedUntil": "Banned until {date}",
       "bannedPermanent": "Banned permanently",
