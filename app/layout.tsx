@@ -3,7 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "react-hot-toast";
 import { TimerProvider } from "@/context/TimerContext";
 import RealtimeProvider from "./ably-provider";
-import { Header, LogoutWrapper, SessionTimerUI } from "./components";
+import { Header, LogoutWrapper, SessionTimerUI, SideNav } from "./components";
 import Providers from "./providers";
 import "./globals.css";
 import { ThemeProvider } from "@teispace/next-themes";
@@ -74,8 +74,13 @@ export default async function RootLayout({
                 <Providers>
                   <RealtimeProvider>
                     <RealtimeNotifications />
-                    <Header />
-                    <main>{children}</main>
+                    <div className="flex min-h-dvh">
+                      <SideNav />
+                      <div className="flex min-w-0 flex-1 flex-col">
+                        <Header />
+                        <main className="flex-1">{children}</main>
+                      </div>
+                    </div>
                     <Toaster
                       position="top-right"
                       reverseOrder={false}

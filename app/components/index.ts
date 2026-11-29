@@ -1,7 +1,7 @@
 import { Button, LinkButton } from "./Button";
 import CompanySection from "./CompanySection";
 import ConfirmationModal from "./ConfirmationModal";
-import Header from "./Header";
+import Header, { SideNav } from "./Header";
 import Input from "./Input";
 import { InviteWarningModal } from "./InviteWarningModal";
 import InvoiceSection from "./InvoiceSection";
@@ -32,6 +32,7 @@ export {
   Output,
   SelectField,
   SessionTimerUI,
+  SideNav,
   StartLoadingScreen,
   Tabs,
   UploadLogoSection,

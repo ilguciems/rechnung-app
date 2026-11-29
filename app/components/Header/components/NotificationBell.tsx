@@ -66,7 +66,7 @@ export function NotificationBell() {
           role="dialog"
           aria-modal="false"
           aria-label={t("listLabel")}
-          className="absolute -right-32 z-50 mt-2 w-80 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800"
+          className="absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg max-sm:fixed max-sm:inset-x-3 max-sm:top-16 max-sm:w-auto dark:border-gray-700 dark:bg-gray-800"
         >
           <div className="flex items-center justify-between border-b border-gray-100 p-4 dark:border-gray-700">
             <h3 className="font-semibold text-gray-900 dark:text-gray-100">

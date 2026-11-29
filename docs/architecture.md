@@ -37,7 +37,18 @@
     - `TimerProvider` (`context/TimerContext.tsx`)
     - `Providers` (`app/providers.tsx`) — React Query
     - `RealtimeProvider` + `RealtimeNotifications`
-    - `Header`, `SessionTimerUI`, `Toaster`
+    - the app shell: `SideNav` (navigation, desktop only) next to a column with
+      `Header` (brand, status and settings) and `main`
+    - `SessionTimerUI`, `Toaster`
+
+**Navigation**
+
+- `app/components/Header/nav-props.ts` resolves the role flags once; `NavItems` renders the
+  same entries for the sidebar and the mobile menu, so a new destination is added in one place
+- the sidebar takes over from `lg` (1024px); below that the header keeps the brand and the
+  `MobileMenu` (hamburger) — that is why the menu hides at `lg:hidden`, not `md:hidden`
+- the header is a plain `div`, not a `nav`: the single navigation landmark is the sidebar
+  (or the mobile menu), which keeps screen-reader landmarks unique
 
 **Providers**
 
