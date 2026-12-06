@@ -25,9 +25,12 @@ export async function GET() {
         },
       },
       select: {
+        company: { select: { id: true } },
         mailjet: {
           select: {
             isEnabled: true,
+            publicKeyEnc: true,
+            privateKeyEnc: true,
           },
         },
       },
@@ -37,8 +40,29 @@ export async function GET() {
       return NextResponse.json({ error: t("unauthorized") }, { status: 401 });
     }
 
+    const isEnabled = organization.mailjet?.isEnabled ?? false;
+    const hasKeys = Boolean(
+      organization.mailjet?.publicKeyEnc && organization.mailjet?.privateKeyEnc,
+    );
+
+    const undispatchedEmailInvoices = organization.company
+      ? await prisma.invoice.count({
+          where: {
+            companyId: organization.company.id,
+            deliveryMethod: "EMAIL",
+            dispatchedAt: null,
+            documentType: "INVOICE",
+            status: { in: ["OPEN", "PAID"] },
+            customerEmail: { not: null },
+          },
+        })
+      : 0;
+
     return NextResponse.json({
-      canSendEmail: organization?.mailjet?.isEnabled || false,
+      canSendEmail: isEnabled && hasKeys,
+      isEnabled,
+      hasKeys,
+      undispatchedEmailInvoices,
     });
   } catch (error) {
     console.error(error);

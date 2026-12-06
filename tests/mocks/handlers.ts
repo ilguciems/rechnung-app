@@ -89,6 +89,13 @@ const invoicePayload = {
       customerName: "John Doe",
       createdAt: "2022-01-01T00:00:00.000Z",
       isPaid: false,
+      status: "OPEN",
+      documentType: "INVOICE",
+      paidAtIssue: false,
+      stornoOf: null,
+      stornos: [],
+      dispatchedAt: null,
+      dispatchChannel: null,
       items: [{ quantity: 1, unitPrice: 100 }],
     },
   ],
@@ -163,11 +170,19 @@ export const handlers = [
     const { id } = params;
     togglePaidSpy({ id, request: request.clone() });
 
-    return HttpResponse.json({ id, isPaid: true }, { status: 200 });
+    return HttpResponse.json(
+      { id, isPaid: true, status: "PAID" },
+      { status: 200 },
+    );
   }),
 
   http.get(ROUTES.ORGANIZATION_MAIL_STATUS, () =>
-    HttpResponse.json({ canSendEmail: false }),
+    HttpResponse.json({
+      canSendEmail: false,
+      isEnabled: false,
+      hasKeys: false,
+      undispatchedEmailInvoices: 0,
+    }),
   ),
 
   http.all(/\/api\/.*/, ({ request }) => {

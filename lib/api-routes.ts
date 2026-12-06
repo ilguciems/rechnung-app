@@ -7,13 +7,14 @@ export const ROUTES = {
   INVOICES_SEARCH: (params: URLSearchParams) =>
     `/api/invoices?${params.toString()}`,
   INVOICE: (id: string) => `/api/invoices/${id}`,
+  INVOICE_DISPATCH: (id: string) => `/api/invoices/${id}/dispatch`,
+  INVOICE_STORNO: (id: string) => `/api/invoices/${id}/storno`,
   INVOICE_PDF: (id: string) => `/api/invoices/${id}/pdf-invoice`,
   REMINDER_PDF: (id: string) => `/api/invoices/${id}/payment-reminder`,
   INVOICE_SEND_EMAIL: (invoiceId: string) =>
     `/api/invoices/${invoiceId}/send-invoice`,
   INVOICE_SEND_REMINDER_EMAIL: (invoiceId: string, level?: number) =>
     `/api/invoices/${invoiceId}/send-reminder?level=${level}`,
-
   CUSTOMERS_SEARCH: (type: string) =>
     `/api/customers/search?${type === "customers" ? "type=customers" : type === "products" ? "type=products" : ""}`,
 

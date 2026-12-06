@@ -4,9 +4,11 @@ import { BellRing, Square, SquareCheckBig } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import {
+  useDispatchInvoice,
   useDownloadInvoicePdf,
   useDownloadReminderPdf,
   useInvoicesList,
+  useMailStatus,
   useToggleInvoicePaid,
 } from "@/hooks";
 import { formatDate } from "@/lib/format-date";
@@ -20,6 +22,7 @@ import {
   PdfLoadingModal,
   SendEmailModal,
   SKELETON_KEYS,
+  StornoModal,
 } from "./components";
 
 import {
@@ -33,9 +36,20 @@ export default function InvoicesListSection() {
   const t = useTranslations("invoicesList");
   const actionsT = useTranslations("invoicesList.actions") as ActionT;
   const mahnungOpts = buildMahnungOptions(actionsT);
-  const { setSearchDebounced, isPaid, setIsPaid, page, setPage, query } =
-    useInvoicesList();
+  const {
+    setSearchDebounced,
+    isPaid,
+    setIsPaid,
+    typeFilter,
+    setTypeFilter,
+    page,
+    setPage,
+    query,
+  } = useInvoicesList();
   const togglePaid = useToggleInvoicePaid();
+  const dispatchInvoice = useDispatchInvoice();
+  const { data: mailStatus } = useMailStatus();
+  const emailAvailable = mailStatus?.canSendEmail ?? false;
 
   const data = query.data;
   const invoices = data?.data ?? [];
@@ -47,6 +61,7 @@ export default function InvoicesListSection() {
     level?: number;
   } | null>(null);
   const [previewInvoiceId, setPreviewInvoiceId] = useState<string | null>(null);
+  const [stornoInvoice, setStornoInvoice] = useState<Invoice | null>(null);
 
   const { downloadInvoice, loading: invoiceLoading } = useDownloadInvoicePdf();
   const { downloadReminder, loading: reminderLoading } =
@@ -74,24 +89,33 @@ export default function InvoicesListSection() {
     });
   };
 
+  const handleCloseStorno = (id: string) => {
+    setStornoInvoice(null);
+    requestAnimationFrame(() => {
+      document
+        .getElementById(`${id}-action-button`)
+        ?.focus({ preventScroll: true });
+    });
+  };
+
   return (
     <>
       <div>
         <h2 className="text-xl font-semibold my-5">{t("title")}</h2>
         <DeleteLastInvoiceButton hasInvoices={invoices.length > 0} />
         {/* Filter */}
-        <div className="flex gap-2 my-3">
+        <div className="my-3 flex flex-wrap gap-2">
           <input
             type="text"
             placeholder={t("searchPlaceholder")}
             onChange={(e) => setSearchDebounced(e.target.value)}
-            className="border p-2 rounded flex-1"
+            className="min-w-0 flex-1 basis-full rounded border p-2 sm:basis-0"
           />
           <select
             aria-label={t("filterLabel")}
             value={isPaid}
             onChange={handlePaidFilter}
-            className="border p-2 rounded"
+            className="min-w-0 flex-1 rounded border p-2 sm:flex-none"
           >
             <option
               className="bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200"
@@ -110,6 +134,31 @@ export default function InvoicesListSection() {
               value="false"
             >
               {t("filterOpen")}
+            </option>
+          </select>
+          <select
+            aria-label={t("filterTypeLabel")}
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value)}
+            className="min-w-0 flex-1 rounded border p-2 sm:flex-none"
+          >
+            <option
+              className="bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200"
+              value=""
+            >
+              {t("filterAllTypes")}
+            </option>
+            <option
+              className="bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200"
+              value="invoice"
+            >
+              {t("filterInvoices")}
+            </option>
+            <option
+              className="bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200"
+              value="storno"
+            >
+              {t("filterStornos")}
             </option>
           </select>
         </div>
@@ -157,34 +206,69 @@ export default function InvoicesListSection() {
                         .toFixed(2)}{" "}
                       €
                     </p>
-                    {inv.isPaid ? (
-                      <p className="text-green-600 text-sm font-semibold">
-                        <span className="flex items-center">
-                          <SquareCheckBig className="w-4 h-4 mr-2" />{" "}
-                          {t("statusPaid")}
-                        </span>
-                      </p>
-                    ) : (
-                      <p className="text-sm font-semibold">
-                        {inv.overduePaymentLevel &&
-                        inv.overduePaymentLevel > 0 ? (
-                          <span
-                            title={t("qualifiesFor", {
-                              level: mahnungOpts[inv.overduePaymentLevel].title,
-                            })}
-                            className={`${mahnungOpts[inv.overduePaymentLevel].color} flex items-center`}
-                          >
-                            <BellRing className="w-4 h-4 mr-2" />
-                            <span>{t("overdue")}</span>
-                          </span>
-                        ) : (
-                          <span className="flex items-center text-sm text-gray-600 dark:text-gray-300 font-semibold">
-                            <Square className="w-4 h-4 mr-2" />{" "}
-                            {t("statusOpen")}
-                          </span>
+                    {inv.documentType === "STORNO" && (
+                      <p className="text-sm font-semibold text-red-600 dark:text-red-400">
+                        {t("stornoBadge")}
+                        {inv.stornoOf && (
+                          <>
+                            {" · "}
+                            <span className="font-normal text-gray-600 dark:text-gray-300">
+                              {t("stornoReference", {
+                                number: inv.stornoOf.invoiceNumber,
+                              })}
+                            </span>
+                          </>
                         )}
                       </p>
                     )}
+                    {inv.documentType === "INVOICE" &&
+                      (inv.status === "CANCELLED" ? (
+                        <p className="text-sm font-semibold text-red-600 dark:text-red-400">
+                          {inv.stornos.length > 0 ? (
+                            <>
+                              {t("invoiceLabel")}
+                              {" · "}
+                              <span className="font-normal">
+                                {t("statusCancelledBy", {
+                                  numbers: inv.stornos
+                                    .map((storno) => storno.invoiceNumber)
+                                    .join(", "),
+                                })}
+                              </span>
+                            </>
+                          ) : (
+                            t("statusCancelled")
+                          )}
+                        </p>
+                      ) : inv.status === "PAID" ? (
+                        <p className="text-green-600 text-sm font-semibold">
+                          <span className="flex items-center">
+                            <SquareCheckBig className="w-4 h-4 mr-2" />{" "}
+                            {t("statusPaid")}
+                          </span>
+                        </p>
+                      ) : (
+                        <p className="text-sm font-semibold">
+                          {inv.overduePaymentLevel &&
+                          inv.overduePaymentLevel > 0 ? (
+                            <span
+                              title={t("qualifiesFor", {
+                                level:
+                                  mahnungOpts[inv.overduePaymentLevel].title,
+                              })}
+                              className={`${mahnungOpts[inv.overduePaymentLevel].color} flex items-center`}
+                            >
+                              <BellRing className="w-4 h-4 mr-2" />
+                              <span>{t("overdue")}</span>
+                            </span>
+                          ) : (
+                            <span className="flex items-center text-sm text-gray-600 dark:text-gray-300 font-semibold">
+                              <Square className="w-4 h-4 mr-2" />{" "}
+                              {t("statusOpen")}
+                            </span>
+                          )}
+                        </p>
+                      ))}
                   </div>
                   <ActionMenu
                     invoiceId={inv.id}
@@ -194,8 +278,10 @@ export default function InvoicesListSection() {
                       downloadReminder,
                       setEmailModalConfig,
                       onPreview: setPreviewInvoiceId,
+                      onDispatchPost: (id) => dispatchInvoice.mutate(id),
+                      onCreateStorno: setStornoInvoice,
                       togglePaid,
-                      canSendEmail: inv.deliveryMethod === "EMAIL",
+                      canSendEmail: emailAvailable,
                       t: actionsT,
                     })}
                   />
@@ -225,6 +311,14 @@ export default function InvoicesListSection() {
           level={emailModalConfig.level as 1 | 2 | 3}
           isOpen={!!emailModalConfig}
           onClose={() => handleCloseSendEmailModal(emailModalConfig.invoice.id)}
+        />
+      )}
+      {stornoInvoice && (
+        <StornoModal
+          invoiceId={stornoInvoice.id}
+          invoiceNumber={stornoInvoice.invoiceNumber}
+          isOpen={!!stornoInvoice}
+          onClose={() => handleCloseStorno(stornoInvoice.id)}
         />
       )}
     </>

@@ -36,7 +36,10 @@ export async function GET(request: Request) {
 
     const invoices = await prisma.invoice.findMany({
       where: { companyId, createdAt: { gte: start, lt: end } },
-      include: { items: { select: { unitPrice: true, quantity: true } } },
+      include: {
+        items: { select: { unitPrice: true, quantity: true } },
+        stornoOf: { select: { status: true } },
+      },
     });
 
     const monthlyData = new Map<
@@ -61,10 +64,28 @@ export async function GET(request: Request) {
         );
         const bucket = monthlyData.get(format(inv.createdAt, "yyyy-MM"));
 
-        if (inv.isPaid) {
+        if (inv.documentType === "STORNO") {
+          acc.cancelledAmount += Math.abs(total);
+
+          // A correction lands in the period it was issued (§17 Abs. 1 S. 8):
+          // it reduces revenue while the original is still paid, and the open
+          // receivable while the original is still open. A fully reversed
+          // original is CANCELLED and already excluded above.
+          if (inv.stornoOf?.status === "PAID") {
+            acc.totalRevenue += total;
+            if (bucket) bucket.revenue += total;
+          } else if (inv.stornoOf?.status === "OPEN") {
+            acc.pendingAmount += total;
+            if (bucket) bucket.pending += total;
+          }
+
+          return acc;
+        }
+
+        if (inv.status === "PAID") {
           acc.totalRevenue += total;
           if (bucket) bucket.revenue += total;
-        } else {
+        } else if (inv.status === "OPEN") {
           acc.pendingAmount += total;
           if (bucket) bucket.pending += total;
 
@@ -107,6 +128,7 @@ export async function GET(request: Request) {
         pendingAmount: 0,
         overdueAmount: 0,
         expectedNext14Days: 0,
+        cancelledAmount: 0,
       },
     );
 
@@ -122,6 +144,7 @@ export async function GET(request: Request) {
         pendingAmount: roundAmount(stats.pendingAmount),
         overdueAmount: roundAmount(stats.overdueAmount),
         expectedNext14Days: roundAmount(stats.expectedNext14Days),
+        cancelledAmount: roundAmount(stats.cancelledAmount),
       },
       chartData,
     });

@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
-import { Prisma } from "@/app/generated/prisma/client";
+import { type InvoiceStatus, Prisma } from "@/app/generated/prisma/client";
 import { logActivity } from "@/lib/activity-log";
 import { auth } from "@/lib/auth";
 import { resolveCustomer } from "@/lib/customer";
@@ -15,6 +15,7 @@ import { invoiceSchema as createInvoiceSchema } from "@/lib/zod-schema";
 const querySchema = z.object({
   search: z.string().optional(),
   isPaid: z.enum(["true", "false"]).optional(),
+  type: z.enum(["invoice", "storno", "all"]).optional(),
   page: z.string().transform(Number).default(1),
   pageSize: z.string().transform(Number).default(10),
 });
@@ -22,14 +23,14 @@ const querySchema = z.object({
 type QueryType = z.infer<typeof querySchema>;
 
 function calculateOverduePaymentLevel(invoice: {
-  isPaid: boolean;
+  status: InvoiceStatus;
   invoiceSentAt: Date | string | null;
   lastReminderLevel: number | null;
   firstReminderSentAt: Date | string | null;
   secondReminderSentAt: Date | string | null;
   thirdReminderSentAt: Date | string | null;
 }): number | null {
-  if (invoice.isPaid) return null;
+  if (invoice.status !== "OPEN") return null;
 
   const now = Date.now();
   const lastIssuedDate =
@@ -88,7 +89,7 @@ export async function GET(req: Request) {
   return validateQuery(
     req,
     querySchema,
-    async ({ search, isPaid, page, pageSize }: QueryType) => {
+    async ({ search, isPaid, type, page, pageSize }: QueryType) => {
       const where: Prisma.InvoiceWhereInput = {
         companyId,
         AND: [
@@ -101,7 +102,12 @@ export async function GET(req: Request) {
                 ],
               }
             : {},
-          isPaid ? { isPaid: isPaid === "true" } : {},
+          isPaid ? { status: isPaid === "true" ? "PAID" : "OPEN" } : {},
+          type === "storno"
+            ? { documentType: "STORNO" }
+            : type === "invoice"
+              ? { documentType: "INVOICE" }
+              : {},
         ],
       };
 
@@ -109,7 +115,11 @@ export async function GET(req: Request) {
         prisma.invoice.count({ where }),
         prisma.invoice.findMany({
           where,
-          include: { items: true },
+          include: {
+            items: true,
+            stornoOf: { select: { id: true, invoiceNumber: true } },
+            stornos: { select: { id: true, invoiceNumber: true } },
+          },
           orderBy: { createdAt: "desc" },
           skip: (page - 1) * pageSize,
           take: pageSize,
@@ -249,12 +259,21 @@ export async function POST(req: Request) {
         ? "EMAIL"
         : "POST";
 
+      const paidAtIssue = data.paidAtIssue ?? false;
+      const paymentMethod = paidAtIssue
+        ? data.paymentMethod?.trim() || null
+        : null;
+
       return await tx.invoice.create({
         data: {
           invoiceNumber,
           companyId,
           companySnapshotId: snapshot.id,
-          isPaid: false,
+          isPaid: paidAtIssue,
+          status: paidAtIssue ? "PAID" : "OPEN",
+          paidAt: paidAtIssue ? new Date() : null,
+          paidAtIssue,
+          paymentMethod,
           createdByUserId: session.user.id,
           deliveryMethod: deliveryMethod,
 

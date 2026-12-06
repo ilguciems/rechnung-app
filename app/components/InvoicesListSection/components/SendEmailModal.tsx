@@ -55,8 +55,13 @@ export function SendEmailModal({
       let message = "";
 
       if (type === "invoice") {
-        subject = `Rechnung ${invoice.invoiceNumber}`;
-        message = `Sehr geehrte(r) ${invoice.customerName},\n\nanbei erhalten Sie die Rechnung ${invoice.invoiceNumber}. Wir bitten um zeitnahe Begleichung.`;
+        const isStorno = invoice.documentType === "STORNO";
+        const label = isStorno ? "Stornorechnung" : "Rechnung";
+
+        subject = `${label} ${invoice.invoiceNumber}`;
+        message = isStorno
+          ? `Sehr geehrte(r) ${invoice.customerName},\n\nanbei erhalten Sie die Stornorechnung ${invoice.invoiceNumber}. Der Betrag wird erstattet.`
+          : `Sehr geehrte(r) ${invoice.customerName},\n\nanbei erhalten Sie die Rechnung ${invoice.invoiceNumber}. Wir bitten um zeitnahe Begleichung.`;
       } else {
         switch (level) {
           case 1: // Zahlungserinnerung

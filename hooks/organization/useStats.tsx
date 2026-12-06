@@ -17,6 +17,7 @@ const statsDataSchema = z.object({
   pendingAmount: z.number(),
   totalRevenue: z.number(),
   expectedNext14Days: z.number(),
+  cancelledAmount: z.number(),
 });
 
 const statsSchema = z.object({

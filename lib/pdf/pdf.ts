@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { PDFDocument, type PDFPage, rgb, StandardFonts } from "pdf-lib";
+import type { InvoiceStatus } from "@/app/generated/prisma/client";
 import {
   computeInvoiceTotals,
   getItemGrossTotal,
@@ -8,6 +9,7 @@ import {
 } from "@/lib/invoice-totals";
 import { getDisplayCompanyName } from "@/lib/legal-form";
 import type { InvoiceWithItems } from "@/lib/money";
+import { getInvoicePaymentNote } from "@/lib/payment-note";
 import type { Company, Invoice } from "@/lib/zod-schema";
 import {
   drawFooter,
@@ -20,8 +22,9 @@ export interface CreatedInvoice extends Invoice {
   invoiceNumber: string;
   customerNumber: string | null;
   createdAt: Date;
-  isPaid: boolean;
-  paidAt: Date | null;
+  status: InvoiceStatus;
+  documentType?: "INVOICE" | "STORNO";
+  stornoOf?: { invoiceNumber: string; createdAt: Date } | null;
   firstReminderSentAt: Date | null;
   secondReminderSentAt: Date | null;
   thirdReminderSentAt: Date | null;
@@ -107,13 +110,6 @@ export async function generateInvoicePDF(
       font,
     });
   }
-  if (invoice.isPaid && invoice.paidAt) {
-    y -= 15;
-    page.drawText(
-      `Bezahlt am: ${new Date(invoice.paidAt).toLocaleDateString("de-DE")}`,
-      { x: 400, y, size: 9, font },
-    );
-  }
 
   const companyName = getDisplayCompanyName(company);
 
@@ -149,20 +145,35 @@ export async function generateInvoicePDF(
 
   y -= 70;
 
+  const isStorno = invoice.documentType === "STORNO";
+
   // invoice title
-  page.drawText(`Rechnung Nr. ${invoice.invoiceNumber}`, {
-    x: 50,
-    y,
-    size: 14,
-    font: boldFont,
-  });
+  page.drawText(
+    `${isStorno ? "Stornorechnung" : "Rechnung"} Nr. ${invoice.invoiceNumber}`,
+    {
+      x: 50,
+      y,
+      size: 14,
+      font: boldFont,
+    },
+  );
+
+  if (isStorno && invoice.stornoOf) {
+    y -= 15;
+    page.drawText(
+      `Stornorechnung zur Rechnung ${invoice.stornoOf.invoiceNumber} vom ${new Date(
+        invoice.stornoOf.createdAt,
+      ).toLocaleDateString("de-DE")}`,
+      { x: 50, y, size: 9, font },
+    );
+  }
 
   // metadata
   y -= 30;
-  const paymentText = invoice.isPaid
-    ? "Rechnung ist bereits vollständig bezahlt."
-    : "Zahlungsziel: 30 Tage ab Rechnungsdatum";
-  page.drawText(paymentText, { x: 50, y, size: 12, font });
+  const paymentText = getInvoicePaymentNote(invoice);
+  if (paymentText) {
+    page.drawText(paymentText, { x: 50, y, size: 12, font });
+  }
 
   // ===================
   // Table headers

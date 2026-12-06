@@ -10,6 +10,8 @@ type Attachment = {
 };
 
 type SendEmailProps = {
+  /** Organization that owns the invoice; the Mailjet config is read from it. */
+  organizationId: string;
   to: string;
   subject: string;
   text: string;
@@ -21,6 +23,7 @@ type SendEmailProps = {
 };
 
 export async function sendOrganizationEmail({
+  organizationId,
   to,
   subject,
   text,
@@ -41,6 +44,7 @@ export async function sendOrganizationEmail({
 
     const organization = await prisma.organization.findFirst({
       where: {
+        id: organizationId,
         members: {
           some: {
             userId: session.user.id,

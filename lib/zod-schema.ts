@@ -241,6 +241,8 @@ export const invoiceSchema = z.object({
     .or(z.literal(""))
     .optional()
     .nullish(),
+  paidAtIssue: z.boolean().optional(),
+  paymentMethod: z.string().trim().max(100).optional().nullish(),
   items: z
     .array(invoiceItemSchema)
     .min(1, "Mindestens eine Position erforderlich"),

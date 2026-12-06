@@ -42,7 +42,8 @@ export const NotificationHandler = ({
     if (
       message.name?.includes("created") ||
       message.name?.includes("deleted") ||
-      message.name?.includes("paid")
+      message.name?.includes("paid") ||
+      message.name?.includes("dispatched")
     ) {
       queryClient.invalidateQueries({ queryKey: ["organization-stats"] });
     }
@@ -65,7 +66,11 @@ export const NotificationHandler = ({
       invoice_paid: t("realtime.invoicePaid", {
         userName: message.data.userName,
         number: message.data.number,
-        status: message.data.isPaid ? t("paid") : t("open"),
+        status: message.data.status === "PAID" ? t("paid") : t("open"),
+      }),
+      invoice_dispatched: t("realtime.invoiceDispatched", {
+        userName: message.data.userName,
+        number: message.data.number,
       }),
       invoice_reminder_downloaded: t("realtime.reminderAction", {
         userName: message.data.userName,

@@ -3,6 +3,9 @@ import { ROUTES } from "@/lib/api-routes";
 
 type MailConfigStatusType = {
   canSendEmail: boolean;
+  isEnabled: boolean;
+  hasKeys: boolean;
+  undispatchedEmailInvoices: number;
 };
 
 export const useMailStatus = () => {

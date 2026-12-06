@@ -30,7 +30,7 @@ export async function DELETE() {
     const company = membership.organization.company;
 
     const lastInvoice = await prisma.invoice.findFirst({
-      where: { companyId: company.id },
+      where: { companyId: company.id, documentType: "INVOICE" },
       orderBy: { createdAt: "desc" },
       include: { items: true },
     });

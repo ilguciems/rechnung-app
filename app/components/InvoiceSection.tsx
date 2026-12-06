@@ -62,6 +62,7 @@ export default function InvoiceSection() {
     reset,
     setValue,
     setFocus,
+    watch,
   } = useForm<Invoice>({
     resolver: zodResolver(invoiceSchema),
     defaultValues: {
@@ -73,6 +74,8 @@ export default function InvoiceSection() {
       customerCountry: "Deutschland",
       customerEmail: "",
       customerPhone: "",
+      paidAtIssue: false,
+      paymentMethod: "",
       items: [
         {
           description: "",
@@ -96,6 +99,8 @@ export default function InvoiceSection() {
       customerCountry: "Deutschland",
       customerEmail: "",
       customerPhone: "",
+      paidAtIssue: false,
+      paymentMethod: "",
       items: [
         {
           description: "",
@@ -113,6 +118,8 @@ export default function InvoiceSection() {
   });
 
   const createInvoice = useCreateInvoice(() => reset());
+
+  const paidAtIssue = watch("paidAtIssue");
 
   const onSubmit = (data: Invoice) => {
     createInvoice.mutate(data);
@@ -345,6 +352,30 @@ export default function InvoiceSection() {
         >
           {t("addItem")}
         </button>
+
+        <div className="rounded border border-gray-300 p-3 dark:border-gray-700">
+          <label className="flex cursor-pointer items-center gap-2">
+            <input
+              type="checkbox"
+              className="h-4 w-4"
+              {...register("paidAtIssue")}
+            />
+            <span>{t("paidAtIssue")}</span>
+          </label>
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            {t("paidAtIssueHint")}
+          </p>
+          {paidAtIssue && (
+            <Input
+              bgWhite
+              name="paymentMethod"
+              label={t("paymentMethod")}
+              className="mt-3"
+              register={register}
+              errors={errors}
+            />
+          )}
+        </div>
 
         <button
           type="submit"
