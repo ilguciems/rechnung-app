@@ -15,10 +15,85 @@ paragraph quoted in brackets and linked at the end.
   `Zahlungsbestätigung` — not a re-issued invoice copy stamped "bezahlt". The latter is indistinguishable
   from a second invoice and invites double booking at a business customer.
 
-**Gap in this app:** `lib/pdf/pdf.ts` prints `Bezahlt am: …` when `invoice.isPaid && paidAt`. A re-download
-after marking paid therefore produces a PDF that differs from the copy the customer holds.
+**Status in this app:** the `Bezahlt am` line is gone, the payment wording is rendered once at the first
+dispatch, and the exact PDF bytes are stored in `DocumentArchive` (`lib/document-archive.ts`).
+Re-downloads serve those bytes, so the customer's copy can no longer change. Documents sent before
+archiving existed were never archived and still render from live data.
 
-## 2. Cancelling an invoice and refunding money
+## 2. Issuing, paying and cancelling: the operational flow
+
+**The rule:** the customer-facing payment wording is decided once, when the document is issued, and is
+frozen at the first dispatch. Everything that happens to the money afterwards — payment arrives,
+status changes, invoice is cancelled — is internal bookkeeping and must never change the document the
+customer already holds. Two cases exist at issuance:
+
+- **Case A — paid at issuance** (Vorkasse, PayPal, instant payment at checkout). The wording
+  _"Betrag bereits dankend erhalten"_ plus the payment method is written into the document before the
+  first dispatch; it is sent, archived unaltered and the record starts as `PAID`. The paid remark is part
+  of the original, not a stamp applied afterwards.
+- **Case B — on account** (`Kauf auf Rechnung`). The document is issued with the payment term (for example
+  _"Zahlbar innerhalb von 14 Tagen"_), sent, archived unaltered, and the record starts as `OPEN`. That
+  term stays in the document even after the money arrives.
+
+**What counts as first dispatch** depends on how the invoice is delivered, and that split stays as it is:
+
+- **Email dispatch enabled** — `organization.mailjet.isEnabled` is true when the invoice is created, so
+  `deliveryMethod` is `EMAIL`: the first email send freezes the document.
+- **Email dispatch disabled** — `deliveryMethod` is `POST` and sending by email is not an option: the first
+  print/download of the PDF is the dispatch that freezes it.
+- **Planned for email, but email unusable at dispatch time** — mail dispatch switched off, Mailjet keys
+  deleted or no customer address: printing is the only way left to deliver, so the first print freezes it.
+  `deliveryMethod` stays `EMAIL` because it records the intent; the channel that was actually used is
+  recorded separately.
+
+The split only decides _when_ the document freezes; what the wording says follows the same rules in both
+cases. `deliveryMethod` is never rewritten, but the trigger follows what is possible: while email is
+unusable an undispatched `EMAIL` invoice falls back to print, and it returns to email if dispatch becomes
+possible again before the document went out. Once dispatched, the channel is history and no longer
+recomputed. Implementation: [architecture.md](architecture.md) §F "Delivery channel (email vs. print)".
+
+Writing the payment note into the original is not a §14 Abs. 4 UStG requirement — the payment method is
+not mandatory content — but it is permitted: §14 Abs. 4 UStG does not forbid additional information as
+long as the mandatory items stay complete and legible. What §§14 Abs. 3 UStG, 146 Abs. 4 AO and GoBD
+forbid is changing a document **after** issue. So the remark written at issuance is fine; the same remark
+appearing later because the status flipped is not. A "received with thanks" note is also not proof of
+payment — the bank statement remains the `Buchungsbeleg` (§147 AO).
+
+### Paying an open invoice later
+
+- **The PDF stays untouched.** The copy in the customer's inbox is the reference, so the archive keeps
+  exactly the bytes that were sent: no re-render with a "paid" stamp, no overwrite of the file.
+- **Only bookkeeping metadata changes:** `status` = `PAID`, `paid_at` = the date the money arrived,
+  `payment_method` = for example bank transfer. Since payment status is not invoice content (§1), this is
+  the only place the change may surface — the payment term in the document and the `OPEN → PAID`
+  transition in the app are two different things.
+- **Traceability (GoBD Rn. 108/111):** every status change is written to an audit trail with timestamp and
+  user instead of being a silent overwrite, so `open → paid` and any reversal stay reconstructable.
+- The date of receipt drives the §17 Abs. 1 S. 8 correction period if the invoice is cancelled later.
+
+### Current behaviour vs. this rule
+
+- Documents are archived on first dispatch: `pdf-invoice` and `send-invoice` generate the PDF, store the
+  bytes plus `sha256` in `DocumentArchive`, and stamp `dispatchedAt` / `dispatchChannel` in the same
+  request.
+- While email is usable, a PDF download is only a preview. Printing a planned email invoice goes through
+  the explicit "Per Post versenden" action, which freezes the document as `POST`.
+- Rows sent before archiving existed have `dispatchedAt` backfilled from `invoiceSentAt`, but no archive:
+  they still render live and are not retroactively frozen.
+- `invoiceSentAt` is still written for the existing readers (`calculateOverduePaymentLevel`, the "sent"
+  badge, `DELETE /api/invoices/last`) and can be dropped once they read `dispatchedAt`.
+
+### Cancelling an invoice (`Storno`)
+
+Regardless of whether the invoice is `OPEN` or `PAID`:
+
+- The original PDF and the original record stay; the record moves to `CANCELLED` (`STORNIERT`) and is
+  never deleted or overwritten.
+- The app issues a **separate new document** (`Stornorechnung`) with its own sequential number, a
+  negative amount and an explicit reference to the original invoice number — see section 3 for the
+  content, VAT and numbering rules.
+
+## 3. Cancelling an invoice and refunding money
 
 ### Terminology
 
@@ -74,18 +149,31 @@ after marking paid therefore produces a PDF that differs from the copy the custo
 
 - Invoices: 8 years (§14b Abs. 1 UStG, since 2025; §27 Abs. 40 applies the new period to invoices whose
   retention period had not expired on 31.12.2024). Books and bookings: 10 years (AO §147 Abs. 3).
-- Corrections are retained like invoices.
+- Corrections are retained like invoices; reminders count as commercial letters (`Handelsbriefe`) and are
+  retained 6 years (§257 Abs. 4 HGB).
+- The archive has to stay readable and exportable for the whole period: a yearly ZIP of the archived PDFs
+  plus a CSV manifest (number, document type, date, `sha256`) is both the evidence pack for an audit and
+  the escape hatch if the app is ever replaced.
 
-## 3. Open work in this app
+## 4. Open work in this app
 
-Backlog, nothing implemented yet:
+Remaining backlog. Payment status, the paid-at-issuance path, the document archive and the storno
+document are implemented.
 
-1. Remove `Bezahlt am` from the customer-facing PDF; keep payment state in the database and the list only,
-   or add a separate `Zahlungsbestätigung`.
-2. Add a `Rechnungskorrektur` / `Storno` entity: own number series (`STO-YYYY-NNNN`), link to the original
-   invoice, corrected or negative amounts, the original invoice becomes `storniert` and is never deleted.
+1. Show and edit the receipt date in the UI. `PATCH /api/invoices/[id]` accepts `paidAt` and
+   `paymentMethod`, but the list toggle still sends only `isPaid`, and un-marking still clears the date
+   (the old value survives as an ISO string in `ActivityLog.metadata`).
+2. Yearly archive export: `GET /api/archive/export?year=YYYY` (ZIP plus CSV manifest with number,
+   document type, date and `sha256`) is specified in [architecture.md](architecture.md) §F but not
+   implemented yet.
 3. Store the actual refund date — it decides the §17 correction period.
-4. If e-invoicing is ever added, corrections need document type 381 or 384.
+4. Drop the legacy `isPaid` and `invoiceSentAt` columns once every reader uses `status` and
+   `dispatchedAt`.
+5. If e-invoicing is ever added, corrections need document type 381 or 384.
+
+The audit trail for the "paid" toggle already exists (`logActivity` in `app/api/invoices/[id]/route.ts`
+writes an `UPDATE` entry on `INVOICE` via `ActivityLog`); extend it to the storno and to any new status
+transition rather than adding a second mechanism.
 
 Questions better answered by a Steuerberater: partial returns with mixed VAT rates, price reductions across
 a supply chain (§17 Abs. 1 S. 6).

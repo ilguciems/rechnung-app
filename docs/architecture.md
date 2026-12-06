@@ -228,6 +228,111 @@ Roles/permissions are used in:
   the PDF renderer and the HTML invoice preview both use it, so the two views
   cannot drift apart
 
+**Delivery channel (email vs. print):**
+
+Three different things are easy to conflate:
+
+- `Invoice.deliveryMethod` — the channel planned when the invoice was created (`EMAIL` when
+  `organization.mailjet.isEnabled` is true, `POST` otherwise). Immutable, and it describes intent, not
+  what actually happened.
+- **Actual dispatch** — whether and how the document left the house. It needs its own fields
+  (`dispatchedAt`, `dispatchChannel`) because `invoiceSentAt` is overwritten on every email send and
+  therefore cannot express "first dispatch".
+- **Email capability right now** — a `mailjet` row exists, `isEnabled` is true and both keys are set.
+  This is organization state that can change at any time, so it is evaluated per request and never
+  cached on the invoice.
+
+Effective channel of an undispatched invoice:
+
+| planned | email usable | customer email | dispatch path                     |
+| ------- | ------------ | -------------- | --------------------------------- |
+| `EMAIL` | yes          | yes            | email; first send freezes         |
+| `EMAIL` | no           | –              | print; first PDF download freezes |
+| `EMAIL` | yes          | no             | print; first PDF download freezes |
+| `POST`  | –            | –              | print; first PDF download freezes |
+
+- `pdf-invoice` stamps `invoiceSentAt` only when `deliveryMethod === "POST"` today; it has to use the
+  effective channel instead. While email is usable, a PDF download stays a preview without a dispatch
+  stamp, so checking the layout before sending is still possible.
+- Printing must stay side-effect free in that state, so a deliberately posted `EMAIL` invoice needs an
+  explicit action: "Per Post versenden" sets `dispatchedAt` and `dispatchChannel = POST`. Without it, a
+  posted invoice would stay "undispatched" and could later be emailed as well — a double delivery.
+- Disabling email or deleting the Mailjet config never rewrites existing invoices. `deliveryMethod`
+  stays, the effective channel becomes print, and the invoice can still be dispatched. Once
+  `dispatchedAt` is set, the channel is history and is not recomputed — a later print is a copy of the
+  frozen document.
+- `send-invoice` and `send-reminder` re-check capability server-side and answer `409` with a dedicated
+  `apiErrors` key when email is unavailable; today `sendOrganizationEmail` throws
+  "Mailversand ist deaktiviert" / "Keine Mailversand-Einstellungen gefunden" and the route returns a
+  `500`.
+- `GET /api/organization/config/mail/status` returns `canSendEmail: isEnabled` and ignores missing
+  keys, and the list UI derives its email action from `inv.deliveryMethod === "EMAIL"`, so both offer an
+  action that cannot work. Both have to use the effective capability plus `customerEmail`.
+- The mail settings UI should warn before disabling email or deleting the config while undispatched
+  `EMAIL` invoices exist, and say how many.
+- `sendOrganizationEmail` loads the user's **first** membership instead of the organization that owns
+  the invoice. With two organizations this sends with the wrong config or none — pass the organization
+  id explicitly.
+
+Model and migration (implemented in `20261206171500_add_dispatch_and_archive`):
+
+- `dispatchedAt DateTime?` and `dispatchChannel DeliveryMethod?` — the enum only has `EMAIL` and `POST`,
+  where `POST` is the print path; backfilled from `invoiceSentAt` (best effort — for email invoices that
+  value is the last send, not the first)
+- `invoiceSentAt` is still written for the readers above until they move to `dispatchedAt`, then the
+  column is dropped
+- tests: one case per row of the table above, a disabled-email invoice that freezes on print with
+  `dispatchChannel = POST`, an email-capable invoice that does not freeze on download, the manual
+  "Per Post versenden" path, and the `409` when sending is attempted while email is unavailable
+
+**Document archive (frozen PDFs):** implemented as `document_archive`.
+
+One table for every document that leaves the house — invoices, storno documents and each reminder level:
+
+```prisma
+enum ArchivedDocument {
+  INVOICE
+  STORNO
+  REMINDER_1
+  REMINDER_2
+  REMINDER_3
+}
+
+model DocumentArchive {
+  id           String           @id @default(cuid())
+  invoiceId    String
+  invoice      Invoice          @relation(fields: [invoiceId], references: [id])
+  documentType ArchivedDocument
+  bytes        Bytes
+  sha256       String
+  createdAt    DateTime         @default(now())
+
+  @@unique([invoiceId, documentType])
+}
+```
+
+- `Invoice` gains the back-relation `archives DocumentArchive[]`; the unique key doubles as the lookup
+  index, so a download resolves the row with one query.
+- Write path: generate the PDF, compute `sha256`, insert the archive row in the same transaction as
+  `dispatchedAt` / `dispatchChannel` (for reminders: together with the reminder timestamp), and put the
+  hash into `ActivityLog.metadata`.
+- Read path: once a row exists, downloads and email attachments use the stored bytes verbatim — the
+  renderer does not run. Before the first dispatch there is no row, and the PDF is a preview.
+- The unique key prevents overwriting a frozen document; rows are never updated or deleted. Retention:
+  invoices and storno 8 years, reminders 6 years (§257 Abs. 4 HGB).
+- Bytes live in their own table on purpose: Prisma selects every column, so a `bytea` column on `Invoice`
+  would be pulled into every list query. Postgres TOASTs `bytea` above ~2 KB, so metadata queries stay
+  fast and only a download pays for the bytes.
+- A `Bytes` column is fine at this scale: 30–150 KB per document, roughly 1 GB per 10 000 invoices. If the
+  archive ever outgrows the database, move the bytes to object storage and keep `storageKey` + `sha256`
+  on the row — the read path only changes where the bytes come from.
+- Yearly export belongs to the retention story, not to reporting: `GET /api/archive/export?year=YYYY`
+  (planned) streams a ZIP of that year's archived PDFs plus a CSV manifest (number, document type, issue
+  date, `sha256`). It is the evidence pack for an audit and the escape hatch if the app is replaced.
+- Tests: exactly one row per document type, archive bytes win over the live renderer, the hash of the
+  served file matches `sha256`, a second dispatch attempt does not overwrite the row, and the yearly ZIP
+  contains every archived document of that year.
+
 **better-auth schema contract:**
 
 - the Prisma models must match what better-auth expects; otherwise it logs
