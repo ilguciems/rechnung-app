@@ -219,34 +219,46 @@ export const invoiceItemSchema = z.object({
 
 export type InvoiceItem = z.infer<typeof invoiceItemSchema>;
 
-export const invoiceSchema = z.object({
-  customerName: z.string().min(2, "Name ist erforderlich"),
-  customerStreet: z.string().min(2, "Straße ist erforderlich"),
-  customerHouseNumber: z.string().min(1, "Hausnummer ist erforderlich"),
-  customerCity: z.string().min(2, "Stadt ist erforderlich"),
-  customerZipCode: z.string().min(2, "PLZ ist erforderlich"),
-  customerCountry: z.string().min(2, "Land ist erforderlich"),
-  customerPhone: z
-    .string()
-    .transform((val) => normalizePhone(val))
-    .refine(
-      (val) => val === "" || /^\+\d{8,15}$/.test(val),
-      "Bitte geben Sie eine gültige Telefonnummer im internationalen Format ein",
-    )
-    .optional()
-    .nullish(),
+export const invoiceSchema = z
+  .object({
+    customerName: z.string().min(2, "Name ist erforderlich"),
+    customerStreet: z.string().min(2, "Straße ist erforderlich"),
+    customerHouseNumber: z.string().min(1, "Hausnummer ist erforderlich"),
+    customerCity: z.string().min(2, "Stadt ist erforderlich"),
+    customerZipCode: z.string().min(2, "PLZ ist erforderlich"),
+    customerCountry: z.string().min(2, "Land ist erforderlich"),
+    customerPhone: z
+      .string()
+      .transform((val) => normalizePhone(val))
+      .refine(
+        (val) => val === "" || /^\+\d{8,15}$/.test(val),
+        "Bitte geben Sie eine gültige Telefonnummer im internationalen Format ein",
+      )
+      .optional()
+      .nullish(),
 
-  customerEmail: z
-    .email("Ungültige E-Mail")
-    .or(z.literal(""))
-    .optional()
-    .nullish(),
-  paidAtIssue: z.boolean().optional(),
-  paymentMethod: z.string().trim().max(100).optional().nullish(),
-  items: z
-    .array(invoiceItemSchema)
-    .min(1, "Mindestens eine Position erforderlich"),
-});
+    customerEmail: z
+      .email("Ungültige E-Mail")
+      .or(z.literal(""))
+      .optional()
+      .nullish(),
+    paidAtIssue: z.boolean().optional(),
+    paymentMethod: z.string().trim().max(100).optional().nullish(),
+    items: z
+      .array(invoiceItemSchema)
+      .min(1, "Mindestens eine Position erforderlich"),
+  })
+  .superRefine((data, ctx) => {
+    // An invoice that states the amount was already received has to name how it
+    // was paid: the method is part of the wording frozen into the document.
+    if (data.paidAtIssue && !data.paymentMethod?.trim()) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["paymentMethod"],
+        message: "Zahlungsart ist erforderlich",
+      });
+    }
+  });
 
 export type Invoice = z.infer<typeof invoiceSchema>;
 

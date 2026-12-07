@@ -32,8 +32,9 @@ customer already holds. Two cases exist at issuance:
   first dispatch; it is sent, archived unaltered and the record starts as `PAID`. The paid remark is part
   of the original, not a stamp applied afterwards. The payment method is chosen from a fixed list in
   `lib/payment-methods.ts` (Vorkasse, Überweisung, Barzahlung, EC-Karte, Kreditkarte, PayPal,
-  SEPA-Lastschrift, Sonstiges); the stored value is the German term, because it appears verbatim in the
-  document.
+  SEPA-Lastschrift, Sonstiges) and is **mandatory** for this case — `invoiceSchema` rejects an invoice that
+  claims the amount was received without naming how. The stored value is the German term, because it
+  appears verbatim in the document.
 - **Case B — on account** (`Kauf auf Rechnung`). The document is issued with the payment term (for example
   _"Zahlbar innerhalb von 14 Tagen"_), sent, archived unaltered, and the record starts as `OPEN`. That
   term stays in the document even after the money arrives.

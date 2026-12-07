@@ -116,4 +116,34 @@ describe("InvoiceSection", () => {
     await userEvent.selectOptions(select, "Vorkasse");
     expect(select).toHaveValue("Vorkasse");
   });
+
+  it("blocks saving a paid-at-issuance invoice without a payment method", async () => {
+    renderWithIntl(<InvoiceSection />);
+
+    expect(await screen.findByText(/Neue Rechnung/i)).toBeInTheDocument();
+
+    await userEvent.type(
+      screen.getByLabelText(/Kundenname/i),
+      "Max Mustermann",
+    );
+    await userEvent.type(screen.getByLabelText(/Strasse/i), "Teststrasse");
+    await userEvent.type(screen.getByLabelText(/Hausnummer/i), "99");
+    await userEvent.type(screen.getByLabelText(/PLZ/i), "12345");
+    await userEvent.type(screen.getByLabelText(/Ort/i), "Berlin");
+    await userEvent.type(
+      screen.getByLabelText(/Warenbeschreibung/i),
+      "Service",
+    );
+    await userEvent.type(screen.getByLabelText(/Menge/i), "1");
+    await userEvent.selectOptions(screen.getByLabelText(/Steuersatz/i), "19");
+    await userEvent.type(screen.getByLabelText(/Preis/i), "100");
+
+    await userEvent.click(screen.getByLabelText(/Bereits bezahlt/i));
+    await userEvent.click(screen.getByRole("button", { name: /speichern/i }));
+
+    expect(
+      await screen.findByText("Zahlungsart ist erforderlich"),
+    ).toBeInTheDocument();
+    expect(toast.success).not.toHaveBeenCalled();
+  });
 });
