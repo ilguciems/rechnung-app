@@ -1,0 +1,66 @@
+"use client";
+
+import type { SelectHTMLAttributes } from "react";
+
+export type SelectOption = {
+  label: string;
+  value: string | number;
+};
+
+type SelectProps = {
+  id: string;
+  label: string;
+  options: SelectOption[];
+  className?: string;
+  labelBg?: string;
+  errorMessage?: string;
+} & Omit<SelectHTMLAttributes<HTMLSelectElement>, "id" | "className">;
+
+/**
+ * Select with the floating label used across the forms. `labelBg` has to match
+ * the surface behind the field, because the label is cut out of the border.
+ */
+export function Select({
+  id,
+  label,
+  options,
+  className = "",
+  labelBg = "bg-gray-100 dark:bg-gray-950",
+  errorMessage,
+  ...props
+}: SelectProps) {
+  return (
+    <div className={`grid relative ${className}`}>
+      {label && (
+        <label
+          htmlFor={id}
+          className={`text-xs text-gray-700 px-2 absolute -top-2 left-2 z-10 dark:text-white ${labelBg}`}
+        >
+          {label}
+        </label>
+      )}
+
+      <select
+        id={id}
+        {...props}
+        className={`border p-2 rounded w-full ${
+          errorMessage ? "border-red-500" : "border-gray-300"
+        } dark:bg-gray-950 dark:text-white dark:border-gray-700`}
+      >
+        {options.map((opt) => (
+          <option
+            className="bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200"
+            key={opt.value}
+            value={opt.value}
+          >
+            {opt.label}
+          </option>
+        ))}
+      </select>
+
+      {errorMessage !== undefined && (
+        <p className="h-4 text-xs text-red-500 mt-1">{errorMessage}</p>
+      )}
+    </div>
+  );
+}

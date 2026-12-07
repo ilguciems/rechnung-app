@@ -12,6 +12,7 @@ import {
   useToggleInvoicePaid,
 } from "@/hooks";
 import { formatDate } from "@/lib/format-date";
+import { Select } from "../Select";
 
 import {
   ActionMenu,
@@ -111,56 +112,32 @@ export default function InvoicesListSection() {
             onChange={(e) => setSearchDebounced(e.target.value)}
             className="min-w-0 flex-1 basis-full rounded border p-2 sm:basis-0"
           />
-          <select
-            aria-label={t("filterLabel")}
+          <Select
+            id="invoice-status-filter"
+            label={t("filterStatusLabel")}
             value={isPaid}
             onChange={handlePaidFilter}
-            className="min-w-0 flex-1 rounded border p-2 sm:flex-none"
-          >
-            <option
-              className="bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200"
-              value=""
-            >
-              {t("filterAll")}
-            </option>
-            <option
-              className="bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200"
-              value="true"
-            >
-              {t("filterPaid")}
-            </option>
-            <option
-              className="bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200"
-              value="false"
-            >
-              {t("filterOpen")}
-            </option>
-          </select>
-          <select
-            aria-label={t("filterTypeLabel")}
+            options={[
+              { label: t("filterAll"), value: "" },
+              { label: t("filterPaid"), value: "true" },
+              { label: t("filterOpen"), value: "false" },
+            ]}
+            labelBg="bg-background"
+            className="min-w-0 flex-1 sm:flex-none"
+          />
+          <Select
+            id="invoice-type-filter"
+            label={t("filterTypeLabel")}
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
-            className="min-w-0 flex-1 rounded border p-2 sm:flex-none"
-          >
-            <option
-              className="bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200"
-              value=""
-            >
-              {t("filterAllTypes")}
-            </option>
-            <option
-              className="bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200"
-              value="invoice"
-            >
-              {t("filterInvoices")}
-            </option>
-            <option
-              className="bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200"
-              value="storno"
-            >
-              {t("filterStornos")}
-            </option>
-          </select>
+            options={[
+              { label: t("filterInvoices"), value: "invoice" },
+              { label: t("filterStornos"), value: "storno" },
+              { label: t("filterAllTypes"), value: "" },
+            ]}
+            labelBg="bg-background"
+            className="min-w-0 flex-1 sm:flex-none"
+          />
         </div>
         {query.isLoading ? (
           <ul

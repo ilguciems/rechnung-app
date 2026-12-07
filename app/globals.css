@@ -20,14 +20,14 @@
   --color-black-rgba: rgba(0, 0, 0, 0.75);
 }
 
-/* @layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
+@layer base {
+  /* The page itself has to paint the token: floating field labels cut
+     themselves out of the surface behind them with the same colour, and a
+     transparent body leaves that surface to the browser's canvas default. */
   body {
     @apply bg-background text-foreground;
   }
-} */
+}
 
 html {
   scrollbar-gutter: stable;

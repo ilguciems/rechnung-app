@@ -192,11 +192,11 @@
   "invoicesList": {
     "title": "Gespeicherte Rechnungen",
     "searchPlaceholder": "Suche nach Kunde, Kunden-Nr. oder Rechnungs-Nr...",
-    "filterLabel": "Bezahlt Filter",
+    "filterStatusLabel": "Status",
     "filterAll": "Alle",
     "filterPaid": "Bezahlt",
     "filterOpen": "Offen",
-    "filterTypeLabel": "Dokumenttyp",
+    "filterTypeLabel": "Typ",
     "filterAllTypes": "Alle Dokumente",
     "filterInvoices": "Nur Rechnungen",
     "filterStornos": "Nur Stornorechnungen",

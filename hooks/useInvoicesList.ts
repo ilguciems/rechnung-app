@@ -11,7 +11,7 @@ const PER_PAGE = 5;
 export function useInvoicesList() {
   const [search, setSearch] = useState("");
   const [isPaid, setIsPaid] = useState<string>(""); // "", "true", "false"
-  const [typeFilter, setTypeFilter] = useState<string>(""); // "", "invoice", "storno"
+  const [typeFilter, setTypeFilter] = useState<string>("invoice"); // "", "invoice", "storno"
   const [page, setPage] = useState(1);
 
   // Debounce search; every filter change goes back to the first page.

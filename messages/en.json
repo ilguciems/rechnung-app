@@ -192,11 +192,11 @@
   "invoicesList": {
     "title": "Saved invoices",
     "searchPlaceholder": "Search by customer, customer no. or invoice no...",
-    "filterLabel": "Paid filter",
+    "filterStatusLabel": "Status",
     "filterAll": "All",
     "filterPaid": "Paid",
     "filterOpen": "Open",
-    "filterTypeLabel": "Document type",
+    "filterTypeLabel": "Type",
     "filterAllTypes": "All documents",
     "filterInvoices": "Invoices only",
     "filterStornos": "Storno documents only",
