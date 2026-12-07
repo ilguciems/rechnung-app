@@ -174,6 +174,17 @@
     "paidAtIssue": "Bereits bezahlt",
     "paidAtIssueHint": "Das Dokument erhält den Vermerk \"Betrag bereits dankend erhalten\".",
     "paymentMethod": "Zahlungsart",
+    "paymentMethodPlaceholder": "Zahlungsart wählen",
+    "paymentMethods": {
+      "advancePayment": "Vorkasse",
+      "bankTransfer": "Überweisung",
+      "cash": "Barzahlung",
+      "debitCard": "EC-Karte",
+      "creditCard": "Kreditkarte",
+      "paypal": "PayPal",
+      "sepaDirectDebit": "SEPA-Lastschrift",
+      "other": "Sonstiges"
+    },
     "save": "Speichern",
     "saving": "Speichern...",
     "emailRequired": "E-Mail ist erforderlich für den E-Mail-Versand"

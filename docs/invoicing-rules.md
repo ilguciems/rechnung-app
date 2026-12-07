@@ -30,7 +30,10 @@ customer already holds. Two cases exist at issuance:
 - **Case A — paid at issuance** (Vorkasse, PayPal, instant payment at checkout). The wording
   _"Betrag bereits dankend erhalten"_ plus the payment method is written into the document before the
   first dispatch; it is sent, archived unaltered and the record starts as `PAID`. The paid remark is part
-  of the original, not a stamp applied afterwards.
+  of the original, not a stamp applied afterwards. The payment method is chosen from a fixed list in
+  `lib/payment-methods.ts` (Vorkasse, Überweisung, Barzahlung, EC-Karte, Kreditkarte, PayPal,
+  SEPA-Lastschrift, Sonstiges); the stored value is the German term, because it appears verbatim in the
+  document.
 - **Case B — on account** (`Kauf auf Rechnung`). The document is issued with the payment term (for example
   _"Zahlbar innerhalb von 14 Tagen"_), sent, archived unaltered, and the record starts as `OPEN`. That
   term stays in the document even after the money arrives.

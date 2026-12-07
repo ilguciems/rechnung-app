@@ -7,6 +7,10 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { useAuth, useCompany, useCreateInvoice, useMailStatus } from "@/hooks";
 import { ROUTES } from "@/lib/api-routes";
+import {
+  PAYMENT_METHOD_LABEL_KEYS,
+  PAYMENT_METHODS,
+} from "@/lib/payment-methods";
 import { type Invoice, invoiceSchema as schema } from "@/lib/zod-schema";
 import AutoCompleteInput from "./AutoCompleteInput";
 import EmailSettingHint from "./EmailSettingHint";
@@ -366,13 +370,22 @@ export default function InvoiceSection() {
             {t("paidAtIssueHint")}
           </p>
           {paidAtIssue && (
-            <Input
+            <SelectField
               bgWhite
               name="paymentMethod"
               label={t("paymentMethod")}
               className="mt-3"
               register={register}
               errors={errors}
+              options={[
+                { label: t("paymentMethodPlaceholder"), value: "" },
+                ...PAYMENT_METHODS.map((method) => ({
+                  label: t(
+                    `paymentMethods.${PAYMENT_METHOD_LABEL_KEYS[method]}`,
+                  ),
+                  value: method,
+                })),
+              ]}
             />
           )}
         </div>
