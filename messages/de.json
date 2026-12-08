@@ -213,6 +213,9 @@
     "statusOpen": "Offen",
     "statusCancelled": "Storniert",
     "dispatchedByPost": "Per Post versendet am {date}",
+    "dispatchedByEmail": "Per E-Mail versendet am {date}",
+    "dispatchedAt": "Versendet am {date}",
+    "notDispatched": "Noch nicht versendet",
     "qualifiesFor": "für {level} qualifiziert",
     "deleteLast": {
       "button": "Letzte Rechnung löschen",

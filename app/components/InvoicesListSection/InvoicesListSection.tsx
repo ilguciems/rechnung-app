@@ -17,6 +17,7 @@ import { Select } from "../Select";
 import {
   ActionMenu,
   DeleteLastInvoiceButton,
+  DispatchStatus,
   InvoicePreviewModal,
   InvoicesSkeleton,
   Pagination,
@@ -246,13 +247,10 @@ export default function InvoicesListSection() {
                           )}
                         </p>
                       ))}
-                    {inv.dispatchChannel === "POST" && inv.dispatchedAt && (
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {t("dispatchedByPost", {
-                          date: formatDate(inv.dispatchedAt),
-                        })}
-                      </p>
-                    )}
+                    <DispatchStatus
+                      dispatchedAt={inv.dispatchedAt}
+                      dispatchChannel={inv.dispatchChannel}
+                    />
                   </div>
                   <ActionMenu
                     invoiceId={inv.id}

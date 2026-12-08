@@ -212,6 +212,9 @@
     "statusOpen": "Open",
     "statusCancelled": "Cancelled",
     "dispatchedByPost": "Posted on {date}",
+    "dispatchedByEmail": "Sent by email on {date}",
+    "dispatchedAt": "Sent on {date}",
+    "notDispatched": "Not sent yet",
     "statusCancelledBy": "cancelled by {numbers}",
     "qualifiesFor": "qualifies for {level}",
     "deleteLast": {
