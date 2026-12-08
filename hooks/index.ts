@@ -27,7 +27,7 @@ import {
   type InvoicePreviewData,
   useInvoicePreview,
 } from "./useInvoicePreview";
-import { useInvoicesList } from "./useInvoicesList";
+import { INVOICES_PER_PAGE, useInvoicesList } from "./useInvoicesList";
 import { useOnClickOutside } from "./useOnClickOutside";
 import { useSaveCompany } from "./useSaveCompany";
 import {
@@ -53,6 +53,7 @@ export type {
 export {
   type ActivityLogType,
   emailSchema,
+  INVOICES_PER_PAGE,
   useAuth,
   useCompany,
   useCompanyLogo,

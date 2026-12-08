@@ -4,6 +4,7 @@ import { BellRing, Square, SquareCheckBig } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import {
+  INVOICES_PER_PAGE,
   useDispatchInvoice,
   useDownloadInvoicePdf,
   useDownloadReminderPdf,
@@ -34,6 +35,14 @@ import {
   type Invoice,
 } from "./helpers";
 
+/**
+ * Height of a full page of rows. Reserving it keeps the pagination in place
+ * when the last page has fewer invoices than the page size.
+ */
+const LIST_HEIGHT = "min-h-[42.25rem]";
+
+const EMPTY_SLOT_KEYS = ["slot-1", "slot-2", "slot-3", "slot-4", "slot-5"];
+
 export default function InvoicesListSection() {
   const t = useTranslations("invoicesList");
   const actionsT = useTranslations("invoicesList.actions") as ActionT;
@@ -56,6 +65,7 @@ export default function InvoicesListSection() {
   const data = query.data;
   const invoices = data?.data ?? [];
   const totalPages = data?.totalPages ?? 1;
+  const emptySlots = Math.max(0, INVOICES_PER_PAGE - invoices.length);
 
   const [emailModalConfig, setEmailModalConfig] = useState<{
     invoice: Invoice;
@@ -142,7 +152,7 @@ export default function InvoicesListSection() {
         </div>
         {query.isLoading ? (
           <ul
-            className="space-y-3 bg-gray-100 dark:bg-gray-800 rounded min-h-149"
+            className={`space-y-3 bg-gray-100 dark:bg-gray-800 rounded ${LIST_HEIGHT}`}
             aria-busy="true"
             aria-label={t("loading")}
           >
@@ -157,7 +167,7 @@ export default function InvoicesListSection() {
         ) : (
           <ul
             aria-busy={query.isFetching}
-            className={`space-y-3 bg-gray-100 dark:bg-gray-950 rounded min-h-149 transition-opacity ${
+            className={`flex flex-col space-y-3 bg-gray-100 dark:bg-gray-950 rounded ${LIST_HEIGHT} transition-opacity ${
               query.isPlaceholderData ? "opacity-60" : ""
             }`}
           >
@@ -270,6 +280,13 @@ export default function InvoicesListSection() {
                 </li>
               );
             })}
+            {EMPTY_SLOT_KEYS.slice(0, emptySlots).map((key) => (
+              <li
+                key={key}
+                aria-hidden="true"
+                className="flex-1 rounded border border-dashed border-gray-200 dark:border-gray-800"
+              />
+            ))}
           </ul>
         )}
         <Pagination

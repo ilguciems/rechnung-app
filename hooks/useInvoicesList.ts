@@ -6,7 +6,11 @@ import debounce from "lodash/debounce";
 import { useMemo, useState } from "react";
 import { ROUTES } from "@/lib/api-routes";
 
-const PER_PAGE = 5;
+/**
+ * Rows per page. The list reserves space for this many rows, so a short last
+ * page does not move the pagination.
+ */
+export const INVOICES_PER_PAGE = 5;
 
 export function useInvoicesList() {
   const [search, setSearch] = useState("");
@@ -42,7 +46,7 @@ export function useInvoicesList() {
       if (isPaid) params.set("isPaid", isPaid);
       if (typeFilter) params.set("type", typeFilter);
       params.set("page", String(page));
-      params.set("pageSize", PER_PAGE.toString());
+      params.set("pageSize", INVOICES_PER_PAGE.toString());
 
       const res = await fetch(ROUTES.INVOICES_SEARCH(params));
       if (!res.ok) {
