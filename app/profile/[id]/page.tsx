@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { formatDateTime } from "@/lib/format-date";
 import { getAuthData } from "@/lib/get-auth-data";
 import ResetPasswordForm from "./components/ResetPasswordForm";
 
@@ -48,10 +49,10 @@ export default async function Profile({ params }: { params: { id: string } }) {
           <ItemWrapper item={t("orgRole")}>{orgRole}</ItemWrapper>
           <ItemWrapper item={t("id")}>{userId}</ItemWrapper>
           <ItemWrapper item={t("createdAt")}>
-            {new Date(createdAt).toLocaleString()}
+            {formatDateTime(createdAt)}
           </ItemWrapper>
           <ItemWrapper item={t("updatedAt")}>
-            {new Date(updatedAt).toLocaleString()}
+            {formatDateTime(updatedAt)}
           </ItemWrapper>
         </div>
       </section>

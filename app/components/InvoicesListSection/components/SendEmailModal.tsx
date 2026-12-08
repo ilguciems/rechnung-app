@@ -4,6 +4,7 @@ import { FileText, Mail, Paperclip, Send, X } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { type EmailFormValues, emailSchema, useSendEmail } from "@/hooks";
+import { formatDate } from "@/lib/format-date";
 import type { Invoice } from "../helpers";
 import { EmailFields } from "./EmailFields";
 import { EmailStepper } from "./EmailStepper";
@@ -11,7 +12,7 @@ import { EmailStepper } from "./EmailStepper";
 const getDeadlineDate = (days: number = 14) => {
   const date = new Date();
   date.setDate(date.getDate() + days);
-  return date.toLocaleDateString("de-DE");
+  return formatDate(date);
 };
 
 export function SendEmailModal({

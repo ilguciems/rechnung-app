@@ -16,8 +16,8 @@ export default getRequestConfig(async () => {
     messages: (await import(`../messages/${locale}.json`)).default,
     formats: {
       date: {
-        short: { day: "numeric", month: "short", year: "numeric" },
-        long: { day: "numeric", month: "long", year: "numeric" },
+        short: { day: "2-digit", month: "short", year: "numeric" },
+        long: { day: "2-digit", month: "long", year: "numeric" },
       },
       time: {
         short: { hour: "numeric", minute: "numeric" },
@@ -25,14 +25,14 @@ export default getRequestConfig(async () => {
       },
       dateTime: {
         short: {
-          day: "numeric",
+          day: "2-digit",
           month: "short",
           year: "numeric",
           hour: "numeric",
           minute: "numeric",
         },
         long: {
-          day: "numeric",
+          day: "2-digit",
           month: "long",
           year: "numeric",
           hour: "numeric",

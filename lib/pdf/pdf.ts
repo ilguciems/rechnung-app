@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { PDFDocument, type PDFPage, rgb, StandardFonts } from "pdf-lib";
 import type { InvoiceStatus } from "@/app/generated/prisma/client";
+import { formatDate } from "@/lib/format-date";
 import {
   computeInvoiceTotals,
   getItemGrossTotal,
@@ -95,12 +96,12 @@ export async function generateInvoicePDF(
     font,
   });
   y -= 15;
-  page.drawText(
-    `Rechnungsdatum: ${new Date(invoice.createdAt).toLocaleDateString(
-      "de-DE",
-    )}`,
-    { x: 400, y, size: 9, font },
-  );
+  page.drawText(`Rechnungsdatum: ${formatDate(invoice.createdAt)}`, {
+    x: 400,
+    y,
+    size: 9,
+    font,
+  });
   if (invoice.customerNumber) {
     y -= 15;
     page.drawText(`Kunden-Nr.: ${invoice.customerNumber}`, {
@@ -161,9 +162,9 @@ export async function generateInvoicePDF(
   if (isStorno && invoice.stornoOf) {
     y -= 15;
     page.drawText(
-      `Stornorechnung zur Rechnung ${invoice.stornoOf.invoiceNumber} vom ${new Date(
+      `Stornorechnung zur Rechnung ${invoice.stornoOf.invoiceNumber} vom ${formatDate(
         invoice.stornoOf.createdAt,
-      ).toLocaleDateString("de-DE")}`,
+      )}`,
       { x: 50, y, size: 9, font },
     );
   }
@@ -384,7 +385,7 @@ export async function generateMahnungPDF(
   const { mahngebuehr = 0, deadlineDays = 7, level = 1 } = options;
 
   let title = "Zahlungserinnerung";
-  let introText = `uns ist aufgefallen, dass unsere Rechnung Nr. ${invoice.invoiceNumber} vom ${new Date(invoice.createdAt).toLocaleDateString("de-DE")} noch nicht beglichen wurde. Sicherlich haben Sie dies in der Hektik des Alltags nur übersehen.`;
+  let introText = `uns ist aufgefallen, dass unsere Rechnung Nr. ${invoice.invoiceNumber} vom ${formatDate(invoice.createdAt)} noch nicht beglichen wurde. Sicherlich haben Sie dies in der Hektik des Alltags nur übersehen.`;
 
   if (level === 2) {
     title = "1. Mahnung";
@@ -412,8 +413,8 @@ export async function generateMahnungPDF(
 
   const newDeadline = new Date(issuedDate);
   newDeadline.setDate(newDeadline.getDate() + deadlineDays);
-  const deadlineDateStr = newDeadline.toLocaleDateString("de-DE");
-  const issuedDateStr = issuedDate.toLocaleDateString("de-DE");
+  const deadlineDateStr = formatDate(newDeadline);
+  const issuedDateStr = formatDate(issuedDate);
 
   const pdfDoc = await PDFDocument.create();
   const [font, boldFont] = await Promise.all([
