@@ -7,6 +7,10 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { useAuth, useCompany, useCreateInvoice, useMailStatus } from "@/hooks";
 import { ROUTES } from "@/lib/api-routes";
+import {
+  PAYMENT_METHOD_LABEL_KEYS,
+  PAYMENT_METHODS,
+} from "@/lib/payment-methods";
 import { type Invoice, invoiceSchema as schema } from "@/lib/zod-schema";
 import AutoCompleteInput from "./AutoCompleteInput";
 import EmailSettingHint from "./EmailSettingHint";
@@ -62,6 +66,7 @@ export default function InvoiceSection() {
     reset,
     setValue,
     setFocus,
+    watch,
   } = useForm<Invoice>({
     resolver: zodResolver(invoiceSchema),
     defaultValues: {
@@ -73,6 +78,8 @@ export default function InvoiceSection() {
       customerCountry: "Deutschland",
       customerEmail: "",
       customerPhone: "",
+      paidAtIssue: false,
+      paymentMethod: "",
       items: [
         {
           description: "",
@@ -96,6 +103,8 @@ export default function InvoiceSection() {
       customerCountry: "Deutschland",
       customerEmail: "",
       customerPhone: "",
+      paidAtIssue: false,
+      paymentMethod: "",
       items: [
         {
           description: "",
@@ -113,6 +122,8 @@ export default function InvoiceSection() {
   });
 
   const createInvoice = useCreateInvoice(() => reset());
+
+  const paidAtIssue = watch("paidAtIssue");
 
   const onSubmit = (data: Invoice) => {
     createInvoice.mutate(data);
@@ -345,6 +356,39 @@ export default function InvoiceSection() {
         >
           {t("addItem")}
         </button>
+
+        <div className="rounded border border-gray-300 p-3 dark:border-gray-700">
+          <label className="flex cursor-pointer items-center gap-2">
+            <input
+              type="checkbox"
+              className="h-4 w-4"
+              {...register("paidAtIssue")}
+            />
+            <span>{t("paidAtIssue")}</span>
+          </label>
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            {t("paidAtIssueHint")}
+          </p>
+          {paidAtIssue && (
+            <SelectField
+              bgWhite
+              name="paymentMethod"
+              label={t("paymentMethod")}
+              className="mt-3"
+              register={register}
+              errors={errors}
+              options={[
+                { label: t("paymentMethodPlaceholder"), value: "" },
+                ...PAYMENT_METHODS.map((method) => ({
+                  label: t(
+                    `paymentMethods.${PAYMENT_METHOD_LABEL_KEYS[method]}`,
+                  ),
+                  value: method,
+                })),
+              ]}
+            />
+          )}
+        </div>
 
         <button
           type="submit"

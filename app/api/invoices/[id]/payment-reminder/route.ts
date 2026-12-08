@@ -2,6 +2,9 @@ import Ably from "ably";
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { logActivity } from "@/lib/activity-log";
+import { resolveDispatchPlan } from "@/lib/dispatch-channel";
+import { archiveDocument, getArchivedDocument } from "@/lib/document-archive";
+import { getEmailCapability } from "@/lib/email-capability";
 import { getAuthData } from "@/lib/get-auth-data";
 import { generateMahnungPDF } from "@/lib/pdf";
 import { toPdfCompany, toPdfInvoice } from "@/lib/pdf/invoice-data";
@@ -30,6 +33,16 @@ export async function POST(
   const days = parseInt(searchParams.get("days") || "7", 10);
   const level = parseInt(searchParams.get("level") || "1", 10);
 
+  if (level !== 1 && level !== 2 && level !== 3) {
+    return NextResponse.json(
+      { error: t("invalidReminderLevel") },
+      { status: 400 },
+    );
+  }
+
+  const documentType =
+    level === 1 ? "REMINDER_1" : level === 2 ? "REMINDER_2" : "REMINDER_3";
+
   const invoice = await prisma.invoice.findUnique({
     where: { id, companyId: session.org.companyId },
     include: { items: true, companySnapshot: true },
@@ -39,6 +52,13 @@ export async function POST(
     return NextResponse.json({ error: t("noInvoiceFound") }, { status: 404 });
   }
 
+  if (invoice.documentType === "STORNO") {
+    return NextResponse.json(
+      { error: t("invoiceNotDunnable") },
+      { status: 400 },
+    );
+  }
+
   if (!invoice.companySnapshot) {
     return NextResponse.json(
       { error: t("companySnapshotMissing") },
@@ -46,46 +66,56 @@ export async function POST(
     );
   }
 
-  let finalInvoice = invoice;
-
-  if (invoice.deliveryMethod === "POST") {
-    const dateField =
-      level === 1
-        ? "firstReminderSentAt"
-        : level === 2
-          ? "secondReminderSentAt"
-          : "thirdReminderSentAt";
-
-    if (!invoice[dateField as keyof typeof invoice]) {
-      const now = new Date();
-      finalInvoice = await prisma.invoice.update({
-        where: { id },
-        data: {
-          [dateField]: now,
-          lastReminderLevel: level,
-          lastSentAt: now,
+  const archived = await getArchivedDocument(invoice.id, documentType);
+  const pdfBuffer = archived
+    ? null
+    : await generateMahnungPDF(
+        toPdfInvoice(invoice),
+        toPdfCompany(invoice.companySnapshot),
+        {
+          mahngebuehr: fee,
+          deadlineDays: days,
+          level: level as 1 | 2 | 3,
         },
-        include: { items: true, companySnapshot: true },
+      );
+
+  let sha256 = archived?.sha256;
+  let dispatchedNow = false;
+
+  if (!archived) {
+    const capability = await getEmailCapability(session.org.id);
+    const plan = resolveDispatchPlan(invoice, {
+      emailAvailable: capability.available,
+    });
+
+    if (plan.dispatchesOnDownload) {
+      const dateField =
+        level === 1
+          ? "firstReminderSentAt"
+          : level === 2
+            ? "secondReminderSentAt"
+            : "thirdReminderSentAt";
+
+      if (!invoice[dateField as keyof typeof invoice]) {
+        const now = new Date();
+        await prisma.invoice.update({
+          where: { id },
+          data: {
+            [dateField]: now,
+            lastReminderLevel: level,
+            lastSentAt: now,
+          },
+        });
+      }
+
+      sha256 = await archiveDocument({
+        invoiceId: invoice.id,
+        documentType,
+        bytes: pdfBuffer as Uint8Array,
       });
+      dispatchedNow = true;
     }
   }
-
-  if (!finalInvoice.companySnapshot) {
-    return NextResponse.json(
-      { error: t("companySnapshotMissing") },
-      { status: 404 },
-    );
-  }
-
-  const pdfBuffer = await generateMahnungPDF(
-    toPdfInvoice(finalInvoice),
-    toPdfCompany(finalInvoice.companySnapshot),
-    {
-      mahngebuehr: fee,
-      deadlineDays: days,
-      level: level as 1 | 2 | 3,
-    },
-  );
 
   try {
     const ably = new Ably.Rest(process.env.ABLY_API_KEY as string);
@@ -98,7 +128,7 @@ export async function POST(
           id: invoice.id,
           number: invoice.invoiceNumber,
           userName: session.user.name,
-          isSend: invoice.deliveryMethod === "POST",
+          isSend: dispatchedNow,
           level,
         },
         clientId: session.user.id,
@@ -120,10 +150,13 @@ export async function POST(
       invoiceNumber: invoice.invoiceNumber,
       format: "pdf",
       level,
+      ...(sha256 ? { sha256 } : {}),
     },
   });
 
-  return new NextResponse(new Uint8Array(pdfBuffer), {
+  const body = archived?.bytes ?? (pdfBuffer as Uint8Array);
+
+  return new NextResponse(new Uint8Array(body), {
     status: 200,
     headers: {
       "Content-Type": "application/pdf",

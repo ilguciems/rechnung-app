@@ -2,11 +2,27 @@ import Ably from "ably";
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { logActivity } from "@/lib/activity-log";
+import { resolveDispatchPlan } from "@/lib/dispatch-channel";
+import {
+  archiveDocument,
+  getArchivedDocument,
+  markDispatched,
+} from "@/lib/document-archive";
+import { getEmailCapability } from "@/lib/email-capability";
 import { getAuthData } from "@/lib/get-auth-data";
 import { generateInvoicePDF } from "@/lib/pdf";
 import { toPdfCompany, toPdfInvoice } from "@/lib/pdf/invoice-data";
 import { prisma } from "@/lib/prisma-client";
 import { isAllowedRequestOrigin } from "@/lib/verify-request-origin";
+
+const pdfResponse = (bytes: Uint8Array, invoiceId: string) =>
+  new NextResponse(new Uint8Array(bytes), {
+    status: 200,
+    headers: {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `inline; filename=invoice-${invoiceId}.pdf`,
+    },
+  });
 
 export async function POST(
   req: Request,
@@ -30,6 +46,7 @@ export async function POST(
     include: {
       items: true,
       companySnapshot: true,
+      stornoOf: { select: { invoiceNumber: true, createdAt: true } },
     },
   });
 
@@ -44,44 +61,68 @@ export async function POST(
     );
   }
 
-  let finalInvoice = invoice;
+  let isSend = false;
+  let sha256Hash: string | undefined;
 
-  if (invoice.deliveryMethod === "POST" && !invoice.invoiceSentAt) {
-    finalInvoice = await prisma.invoice.update({
-      where: { id },
-      data: {
-        lastSentAt: new Date(),
-        invoiceSentAt: new Date(),
-      },
-      include: { items: true, companySnapshot: true },
+  const archiveType = invoice.documentType === "STORNO" ? "STORNO" : "INVOICE";
+  const archived = await getArchivedDocument(invoice.id, archiveType);
+
+  if (!archived) {
+    const capability = await getEmailCapability(session.org.id);
+    const plan = resolveDispatchPlan(invoice, {
+      emailAvailable: capability.available,
     });
-  }
-
-  if (!finalInvoice.companySnapshot) {
-    return NextResponse.json(
-      { error: t("companySnapshotAbsent") },
-      { status: 500 },
+    const pdfBuffer = await generateInvoicePDF(
+      toPdfInvoice(invoice),
+      toPdfCompany(invoice.companySnapshot),
     );
+
+    if (plan.dispatchesOnDownload) {
+      sha256Hash = await archiveDocument({
+        invoiceId: invoice.id,
+        documentType: archiveType,
+        bytes: pdfBuffer,
+      });
+      await markDispatched(invoice.id, "POST");
+      isSend = true;
+    }
+
+    await publishDownload(session, invoice, isSend);
+
+    await logDownload({
+      session,
+      invoice,
+      sha256: sha256Hash,
+      dispatchChannel: isSend ? "POST" : null,
+    });
+
+    return pdfResponse(pdfBuffer, invoice.id);
   }
 
-  const pdfBuffer = await generateInvoicePDF(
-    toPdfInvoice(finalInvoice),
-    toPdfCompany(finalInvoice.companySnapshot),
-  );
+  await publishDownload(session, invoice, isSend);
 
+  await logDownload({ session, invoice, sha256: archived.sha256 });
+
+  return pdfResponse(archived.bytes, invoice.id);
+}
+
+async function publishDownload(
+  session: NonNullable<Awaited<ReturnType<typeof getAuthData>>>,
+  invoice: { id: string; invoiceNumber: string },
+  isSend: boolean,
+) {
   try {
     const ably = new Ably.Rest(process.env.ABLY_API_KEY as string);
-    const channel = ably.channels.get(`org-${session.org.id}`);
+    const channel = ably.channels.get(`org-${session.org?.id}`);
 
     channel
       .publish({
         name: "invoice_downloaded",
         data: {
-          id: finalInvoice.id,
-          number: finalInvoice.invoiceNumber,
+          id: invoice.id,
+          number: invoice.invoiceNumber,
           userName: session.user.name,
-          isSend:
-            finalInvoice.deliveryMethod === "POST" && !invoice.invoiceSentAt,
+          isSend,
         },
         clientId: session.user.id,
       })
@@ -89,7 +130,19 @@ export async function POST(
   } catch (e) {
     console.error("Ably setup error:", e);
   }
+}
 
+async function logDownload({
+  session,
+  invoice,
+  sha256,
+  dispatchChannel,
+}: {
+  session: NonNullable<Awaited<ReturnType<typeof getAuthData>>>;
+  invoice: { id: string; invoiceNumber: string; companyId: string };
+  sha256?: string;
+  dispatchChannel?: "POST" | null;
+}) {
   await logActivity({
     userId: session.user.id,
     organizationId: session.org?.id,
@@ -101,14 +154,8 @@ export async function POST(
       type: "invoice",
       invoiceNumber: invoice.invoiceNumber,
       format: "pdf",
-    },
-  });
-
-  return new NextResponse(new Uint8Array(pdfBuffer), {
-    status: 200,
-    headers: {
-      "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename=invoice-${invoice.id}.pdf`,
+      ...(sha256 ? { sha256 } : {}),
+      ...(dispatchChannel ? { dispatchChannel } : {}),
     },
   });
 }

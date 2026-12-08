@@ -85,6 +85,8 @@ export default function Logs() {
       handelsregisternummer: t("fields.handelsregisternummer"),
       isPaid: t("fields.isPaid"),
       paidAt: t("fields.paidAt"),
+      status: t("fields.status"),
+      paymentMethod: t("fields.paymentMethod"),
     }),
     [t],
   );
@@ -95,6 +97,8 @@ export default function Logs() {
       no: t("values.no"),
       paid: t("values.paid"),
       open: t("values.open"),
+      issued: t("values.issued"),
+      cancelled: t("values.cancelled"),
       null: t("values.null"),
     }),
     [t],

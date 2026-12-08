@@ -6,6 +6,7 @@ import {
   Mail,
   Square,
   SquareCheckBig,
+  Undo2,
 } from "lucide-react";
 import { toast } from "react-hot-toast";
 import type { InvoiceItem } from "@/lib/zod-schema";
@@ -17,12 +18,18 @@ export type Invoice = {
   total: number;
   createdAt: string;
   items: InvoiceItem[];
-  isPaid: boolean;
+  status: "OPEN" | "PAID" | "ISSUED" | "CANCELLED";
+  documentType: "INVOICE" | "STORNO";
+  paidAtIssue: boolean;
+  stornoOf: { id: string; invoiceNumber: string } | null;
+  stornos: { id: string; invoiceNumber: string }[];
   customerNumber: string;
   overduePaymentLevel: number | null;
   customerEmail: string;
   lastSentAt: string | null;
   invoiceSentAt: string | null;
+  dispatchedAt: string | null;
+  dispatchChannel: "EMAIL" | "POST" | null;
   lastReminderLevel: 0 | 1 | 2 | 3;
   firstReminderSentAt: string | null;
   secondReminderSentAt: string | null;
@@ -46,7 +53,8 @@ export function buildMahnungOptions(t: ActionT): MahnungOptionsMap {
 }
 
 function getAvailableMahnungLevel(invoice: Invoice) {
-  if (invoice.isPaid) return null;
+  if (invoice.documentType !== "INVOICE") return null;
+  if (invoice.status !== "OPEN") return null;
 
   if (!invoice.invoiceSentAt) return "send_invoice";
 
@@ -81,6 +89,8 @@ export function getInvoiceActions({
   downloadReminder,
   setEmailModalConfig,
   onPreview,
+  onDispatchPost,
+  onCreateStorno,
   togglePaid,
   canSendEmail,
   t,
@@ -94,6 +104,8 @@ export function getInvoiceActions({
     level?: number;
   }) => void;
   onPreview: (id: string) => void;
+  onDispatchPost: (id: string) => void;
+  onCreateStorno: (invoice: Invoice) => void;
   togglePaid: { mutate: (data: { id: string; current: boolean }) => void };
   canSendEmail: boolean;
   t: ActionT;
@@ -113,41 +125,101 @@ export function getInvoiceActions({
     onClick: () => onPreview(inv.id),
   });
 
-  actions.push({
-    id: `${inv.id}-toggle`,
-    text: inv.isPaid ? t("setOpen") : t("setPaid"),
-    node: (
-      <span className="flex items-center">
-        {inv.isPaid ? (
-          <Square className="w-4 h-4 mr-2" />
-        ) : (
-          <SquareCheckBig className="w-4 h-4 mr-2" />
-        )}
-        <span>{inv.isPaid ? t("setOpen") : t("setPaid")}</span>
-      </span>
-    ),
-    onClick: () => togglePaid.mutate({ id: inv.id, current: inv.isPaid }),
-  });
+  const isPaid = inv.status === "PAID";
+
+  if (inv.documentType === "INVOICE" && inv.status !== "CANCELLED") {
+    if (!inv.paidAtIssue) {
+      actions.push({
+        id: `${inv.id}-toggle`,
+        text: isPaid ? t("setOpen") : t("setPaid"),
+        node: (
+          <span className="flex items-center">
+            {isPaid ? (
+              <Square className="w-4 h-4 mr-2" />
+            ) : (
+              <SquareCheckBig className="w-4 h-4 mr-2" />
+            )}
+            <span>{isPaid ? t("setOpen") : t("setPaid")}</span>
+          </span>
+        ),
+        onClick: () => togglePaid.mutate({ id: inv.id, current: isPaid }),
+      });
+    }
+
+    actions.push({
+      id: `${inv.id}-storno`,
+      text: t("storno"),
+      node: (
+        <span className="flex items-center">
+          <Undo2 className="w-4 h-4 mr-2" />
+          <span>{t("storno")}</span>
+        </span>
+      ),
+      onClick: () => onCreateStorno(inv),
+    });
+  }
+
+  // A storno document keeps the original untouched; offer its PDF explicitly.
+  const sourceInvoice = inv.stornoOf;
+  if (inv.documentType === "STORNO" && sourceInvoice) {
+    actions.push({
+      id: `${inv.id}-original-pdf`,
+      text: t("originalPdf"),
+      node: (
+        <span className="flex items-center">
+          <FileText className="w-4 h-4 mr-2" />
+          <span>{t("originalPdf")}</span>
+        </span>
+      ),
+      onClick: () => downloadInvoice(sourceInvoice.id),
+    });
+  }
+
+  // The reversed invoice can open every correction document that belongs to it.
+  if (inv.documentType === "INVOICE") {
+    for (const storno of inv.stornos) {
+      actions.push({
+        id: `${inv.id}-storno-pdf-${storno.id}`,
+        text: t("stornoDocumentPdf", { number: storno.invoiceNumber }),
+        node: (
+          <span className="flex items-center">
+            <FileText className="w-4 h-4 mr-2" />
+            <span>
+              {t("stornoDocumentPdf", { number: storno.invoiceNumber })}
+            </span>
+          </span>
+        ),
+        onClick: () => downloadInvoice(storno.id),
+      });
+    }
+  }
 
   actions.push({
     id: `${inv.id}-download`,
-    text: t("pdf"),
+    text: inv.documentType === "STORNO" ? t("stornoPdf") : t("pdf"),
     node: (
       <span className="flex items-center">
         <FileText className="w-4 h-4 mr-2" />
-        <span>{t("pdf")}</span>
-        {canSendEmail && (
-          <span
-            className={`ml-2 w-3 h-3 rounded-full ${inv.invoiceSentAt ? "bg-green-500" : "bg-orange-400 animate-pulse"}`}
-            title={inv.invoiceSentAt ? t("statusSent") : t("statusDraft")}
-          />
-        )}
+        <span>{inv.documentType === "STORNO" ? t("stornoPdf") : t("pdf")}</span>
+        <span
+          className={`ml-2 w-3 h-3 rounded-full ${inv.dispatchedAt ? "bg-green-500" : "bg-orange-400 animate-pulse"}`}
+          title={inv.dispatchedAt ? t("statusSent") : t("statusDraft")}
+        />
       </span>
     ),
     onClick: () => downloadInvoice(inv.id),
   });
 
-  if (canSendEmail && !inv.invoiceSentAt) {
+  const canEmailInvoice =
+    canSendEmail &&
+    inv.documentType === "INVOICE" &&
+    inv.status !== "CANCELLED" &&
+    inv.deliveryMethod === "EMAIL" &&
+    Boolean(inv.customerEmail) &&
+    inv.dispatchChannel !== "POST" &&
+    !inv.dispatchedAt;
+
+  if (canEmailInvoice) {
     actions.push({
       id: `${inv.id}-email`,
       text: t("email"),
@@ -158,6 +230,28 @@ export function getInvoiceActions({
         </span>
       ),
       onClick: () => setEmailModalConfig({ invoice: inv, type: "invoice" }),
+    });
+  }
+
+  // Email works, but the user may deliberately print instead. Without this the
+  // document would stay undispatched and could be emailed later as well.
+  if (
+    canSendEmail &&
+    inv.documentType === "INVOICE" &&
+    inv.status !== "CANCELLED" &&
+    inv.deliveryMethod === "EMAIL" &&
+    !inv.dispatchedAt
+  ) {
+    actions.push({
+      id: `${inv.id}-dispatch-post`,
+      text: t("dispatchPost"),
+      node: (
+        <span className="flex items-center">
+          <FileText className="w-4 h-4 mr-2" />
+          <span>{t("dispatchPost")}</span>
+        </span>
+      ),
+      onClick: () => onDispatchPost(inv.id),
     });
   }
 

@@ -52,6 +52,30 @@ enum DeliveryMethod {
   POST
 }
 
+enum InvoiceStatus {
+  /// Invoice issued, payment not received yet.
+  OPEN
+  /// Invoice settled.
+  PAID
+  /// Correction document issued; never collected.
+  ISSUED
+  /// Invoice fully reversed by storno documents.
+  CANCELLED
+}
+
+enum ArchivedDocument {
+  INVOICE
+  STORNO
+  REMINDER_1
+  REMINDER_2
+  REMINDER_3
+}
+
+enum InvoiceDocumentType {
+  INVOICE
+  STORNO
+}
+
 model User {
   id            String    @id
   name          String
@@ -78,15 +102,15 @@ model User {
 }
 
 model Session {
-  id        String   @id
-  expiresAt DateTime
-  token     String
-  createdAt DateTime
-  updatedAt DateTime
-  ipAddress String?
-  userAgent String?
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id             String   @id
+  expiresAt      DateTime
+  token          String
+  createdAt      DateTime
+  updatedAt      DateTime
+  ipAddress      String?
+  userAgent      String?
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   impersonatedBy String?
 
   @@unique([token])
@@ -212,7 +236,7 @@ model Company {
   bank    String
   logoUrl String?
 
-  isSubjectToVAT Boolean @default(false)
+  isSubjectToVAT Boolean  @default(false)
   firstTaxRate   Decimal? @db.Decimal(5, 2)
   secondTaxRate  Decimal? @db.Decimal(5, 2)
 
@@ -222,8 +246,9 @@ model Company {
   ustId                 String?
   handelsregisternummer String?
 
-  lastInvoiceNumber Int @default(0)
+  lastInvoiceNumber  Int @default(0)
   lastCustomerNumber Int @default(0)
+  lastStornoNumber   Int @default(0)
 
   invoices         Invoice[]
   customers        Customer[]
@@ -284,7 +309,7 @@ model Customer {
 
   customerNumber String
   /// Normalized hash of the address fields, see lib/customer-key.ts
-  normalizedKey String
+  normalizedKey  String
 
   name        String
   street      String
@@ -325,6 +350,23 @@ model Invoice {
   isPaid    Boolean   @default(false)
   paidAt    DateTime?
 
+  status        InvoiceStatus @default(OPEN)
+  paymentMethod String?
+  cancelledAt   DateTime?
+  /// True when the document was issued with the "Betrag bereits dankend erhalten" note.
+  paidAtIssue   Boolean       @default(false)
+
+  /// Set once, on the first dispatch (email or print); channel is history afterwards.
+  dispatchedAt    DateTime?
+  dispatchChannel DeliveryMethod?
+
+  documentType InvoiceDocumentType @default(INVOICE)
+
+  /// Correction documents point at the invoice they reverse; the original stays untouched.
+  stornoOfId String?
+  stornoOf   Invoice?  @relation("InvoiceStorno", fields: [stornoOfId], references: [id], onDelete: Restrict)
+  stornos    Invoice[] @relation("InvoiceStorno")
+
   items             Item[]
   companyId         String
   company           Company          @relation(fields: [companyId], references: [id])
@@ -345,25 +387,49 @@ model Invoice {
 
   deliveryMethod DeliveryMethod @default(EMAIL)
 
+  archives DocumentArchive[]
+
   @@unique([invoiceNumber, companyId])
   @@index([companyId, createdAt(sort: Desc)])
   @@index([companyId, isPaid, createdAt(sort: Desc)])
+  @@index([companyId, status, createdAt(sort: Desc)])
+  @@index([companyId, documentType, createdAt(sort: Desc)])
+  @@index([companyId, deliveryMethod, dispatchedAt])
+  @@index([stornoOfId])
   @@index([createdByUserId])
   @@index([customerId])
   @@map("invoice")
 }
 
 model Item {
-  id          String  @id @default(cuid())
-  description String
-  quantity    Int
-  unitPrice   Decimal @db.Decimal(12, 2)
-  taxRate     Decimal? @db.Decimal(5, 2)
-  invoiceId   String
-  invoice     Invoice @relation(fields: [invoiceId], references: [id])
+  id           String   @id @default(cuid())
+  description  String
+  quantity     Int
+  unitPrice    Decimal  @db.Decimal(12, 2)
+  taxRate      Decimal? @db.Decimal(5, 2)
+  invoiceId    String
+  invoice      Invoice  @relation(fields: [invoiceId], references: [id])
+  /// Original line a storno line reverses; null for regular invoice items.
+  sourceItemId String?
 
   @@index([invoiceId])
+  @@index([sourceItemId])
   @@map("item")
+}
+
+/// Frozen PDF of a document that left the house. Written once at the first
+/// dispatch and never updated or deleted; `sha256` proves the bytes are intact.
+model DocumentArchive {
+  id           String           @id @default(cuid())
+  invoiceId    String
+  invoice      Invoice          @relation(fields: [invoiceId], references: [id])
+  documentType ArchivedDocument
+  bytes        Bytes
+  sha256       String
+  createdAt    DateTime         @default(now())
+
+  @@unique([invoiceId, documentType])
+  @@map("document_archive")
 }
 
 model ActivityLog {

@@ -7,6 +7,7 @@ import type {
 } from "@/hooks/useInvoicePreview";
 import { formatDate } from "@/lib/format-date";
 import { getDisplayCompanyName } from "@/lib/legal-form";
+import { getInvoicePaymentNote } from "@/lib/payment-note";
 import { formatPhone } from "@/lib/phone-utils";
 import { InvoiceItems, InvoiceTotals } from "./InvoicePreviewItems";
 
@@ -43,12 +44,6 @@ export function InvoicePreviewSheet({ data }: { data: InvoicePreviewData }) {
               <dd className="font-medium">{data.customerNumber}</dd>
             </>
           )}
-          {data.isPaid && data.paidAt && (
-            <>
-              <dt className="text-gray-500">{t("paidOn")}</dt>
-              <dd className="font-medium">{formatDate(data.paidAt)}</dd>
-            </>
-          )}
         </dl>
       </div>
 
@@ -72,11 +67,27 @@ export function InvoicePreviewSheet({ data }: { data: InvoicePreviewData }) {
       </address>
 
       <h3 className="mt-8 text-lg font-bold">
-        {t("invoiceHeading", { number: data.invoiceNumber })}
+        {data.documentType === "STORNO"
+          ? t("stornoHeading", { number: data.invoiceNumber })
+          : t("invoiceHeading", { number: data.invoiceNumber })}
       </h3>
-      <p className="mt-2 text-sm">
-        {data.isPaid ? t("paidNote") : t("paymentNote")}
-      </p>
+      {data.documentType === "STORNO" && data.stornoOf && (
+        <p className="mt-1 text-sm text-gray-600">
+          {t("stornoReference", {
+            number: data.stornoOf.invoiceNumber,
+            date: formatDate(data.stornoOf.createdAt),
+          })}
+        </p>
+      )}
+      {data.documentType === "INVOICE" && (
+        <p className="mt-2 text-sm">
+          {getInvoicePaymentNote({
+            status: data.status,
+            paidAtIssue: data.paidAtIssue,
+            paymentMethod: data.paymentMethod,
+          })}
+        </p>
+      )}
 
       <InvoiceItems items={data.items} isSubjectToVAT={isSubjectToVAT} />
       <InvoiceTotals items={data.items} isSubjectToVAT={isSubjectToVAT} />

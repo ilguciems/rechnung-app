@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import toast from "react-hot-toast";
 import { renderWithIntl } from "@/tests/test-utils";
@@ -85,5 +85,65 @@ describe("InvoiceSection", () => {
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith("Rechnung erstellt!"),
     );
+  });
+
+  it("offers the predefined payment methods once the invoice is marked paid", async () => {
+    renderWithIntl(<InvoiceSection />);
+
+    expect(await screen.findByText(/Neue Rechnung/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Zahlungsart/i)).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByLabelText(/Bereits bezahlt/i));
+
+    const select = await screen.findByLabelText(/Zahlungsart/i);
+    expect(select.tagName).toBe("SELECT");
+    expect(
+      within(select)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual([
+      "Zahlungsart wählen",
+      "Vorkasse",
+      "Überweisung",
+      "Barzahlung",
+      "EC-Karte",
+      "Kreditkarte",
+      "PayPal",
+      "SEPA-Lastschrift",
+      "Sonstiges",
+    ]);
+
+    await userEvent.selectOptions(select, "Vorkasse");
+    expect(select).toHaveValue("Vorkasse");
+  });
+
+  it("blocks saving a paid-at-issuance invoice without a payment method", async () => {
+    renderWithIntl(<InvoiceSection />);
+
+    expect(await screen.findByText(/Neue Rechnung/i)).toBeInTheDocument();
+
+    await userEvent.type(
+      screen.getByLabelText(/Kundenname/i),
+      "Max Mustermann",
+    );
+    await userEvent.type(screen.getByLabelText(/Strasse/i), "Teststrasse");
+    await userEvent.type(screen.getByLabelText(/Hausnummer/i), "99");
+    await userEvent.type(screen.getByLabelText(/PLZ/i), "12345");
+    await userEvent.type(screen.getByLabelText(/Ort/i), "Berlin");
+    await userEvent.type(
+      screen.getByLabelText(/Warenbeschreibung/i),
+      "Service",
+    );
+    await userEvent.type(screen.getByLabelText(/Menge/i), "1");
+    await userEvent.selectOptions(screen.getByLabelText(/Steuersatz/i), "19");
+    await userEvent.type(screen.getByLabelText(/Preis/i), "100");
+
+    await userEvent.click(screen.getByLabelText(/Bereits bezahlt/i));
+    await userEvent.click(screen.getByRole("button", { name: /speichern/i }));
+
+    expect(
+      await screen.findByText("Zahlungsart ist erforderlich"),
+    ).toBeInTheDocument();
+    expect(toast.success).not.toHaveBeenCalled();
   });
 });

@@ -13,8 +13,11 @@ const preview = {
   customerCity: "Berlin",
   customerCountry: "Deutschland",
   createdAt: "2026-02-01T10:00:00.000Z",
-  isPaid: false,
-  paidAt: null,
+  status: "OPEN",
+  documentType: "INVOICE",
+  paidAtIssue: false,
+  paymentMethod: null,
+  stornoOf: null,
   items: [
     {
       id: "item-1",

@@ -5,6 +5,7 @@ import InvoicesSkeleton, { SKELETON_KEYS } from "./InvoicesSkeleton";
 import Pagination from "./Pagination";
 import PdfLoadingModal from "./PdfLoadingModal";
 import { SendEmailModal } from "./SendEmailModal";
+import { StornoModal } from "./StornoModal";
 
 export {
   ActionMenu,
@@ -15,4 +16,5 @@ export {
   PdfLoadingModal,
   SendEmailModal,
   SKELETON_KEYS,
+  StornoModal,
 };

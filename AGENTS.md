@@ -8,6 +8,7 @@ This file is the entry point. Deeper material lives in:
 | -------------------------------------------------- | ------------------------------------------------------------------------- |
 | [docs/architecture.md](docs/architecture.md)       | Auth internals, ACL, invite flows, data layer, debugging recipes          |
 | [docs/invoicing-rules.md](docs/invoicing-rules.md) | German invoice rules: payment status, corrections, retention, e-invoicing |
+| [docs/storno.md](docs/storno.md)                   | Storno documents: model, numbering, API, PDF, rollout, tests              |
 | [docs/product.md](docs/product.md)                 | Users, brand, design principles, WCAG AA requirements                     |
 | [README.md](README.md)                             | User-facing overview, setup, deployment                                   |
 | `node_modules/next/dist/docs/`                     | Bundled Next.js 16 guides — authoritative over your training data         |
@@ -19,6 +20,14 @@ This file is the entry point. Deeper material lives in:
 - **Line endings are LF** (`.gitattributes`, `.editorconfig`, `files.eol`). Biome enforces formatting.
 - **Never edit `app/generated/prisma/**`** — it is produced by `prisma generate` and is gitignored.
 - **Pushing to `main` deploys to production.** Dokploy watches the branch and runs `pnpm start`, which executes `prisma migrate deploy` — a merged migration hits the live database immediately. It only rebuilds when a watched path changes (`app/**`, `lib/**`, `prisma/**`, `messages/**`, `public/**`, configs, `package.json`/lockfile, `Dockerfile`); documentation-only commits (README, `docs/`, `AGENTS.md`) do not trigger a deploy.
+
+## Agent permissions
+
+Terminal rules live in VS Code User settings (`chat.tools.terminal.autoApprove`), not in this repository, because that is where the Agent Host reads them. This section records the split so a session neither stalls on routine commands nor assumes more access than it has.
+
+- **Runs without asking:** the verification loop and read-only inspection — `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm doctor`, `pnpm exec biome|vitest|tsc`, `pnpm exec prisma generate|validate|migrate status|migrate diff`, `docker compose up|ps|logs`, read-only `git` (`status`, `log`, `diff`, `show`, `branch`, `remote`), `git add`/`git commit`/`git checkout -b`, read-only `psql`, and the PowerShell inspection cmdlets (`Get-*`, `Select-String`, `Test-Path`, `Measure-Object`).
+- **Always asks:** anything that leaves this machine or rewrites state — `git push`, `git reset`, `git clean`, `git branch -D`, `gh`, `pnpm install|add|remove|publish`, `prisma migrate dev|deploy|reset`, `prisma db push`, `docker exec`, `docker compose down`, `docker volume`, `npm`, `npx`, `curl`, and any `psql` statement that is not a `SELECT`.
+- **Never treat a rule as review.** Auto-approval decides _whether a command runs_, not whether the change is correct; still verify the outcome. Pushing to `main` deploys to production, so it stays a human decision.
 
 ## Commands
 

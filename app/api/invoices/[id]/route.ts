@@ -8,8 +8,10 @@ import { getAuthData } from "@/lib/get-auth-data";
 import { toCompanyAmounts, toInvoiceAmounts } from "@/lib/money";
 import { prisma } from "@/lib/prisma-client";
 
-const paidSchema = z.object({
+const paymentSchema = z.object({
   isPaid: z.boolean({ error: "Bezahlstatus ist erforderlich" }),
+  paidAt: z.iso.datetime().nullish(),
+  paymentMethod: z.string().trim().max(100).nullish(),
 });
 
 /**
@@ -33,7 +35,11 @@ export async function GET(
 
     const invoice = await prisma.invoice.findUnique({
       where: { id, companyId: session.org.companyId },
-      include: { items: true, companySnapshot: true },
+      include: {
+        items: true,
+        companySnapshot: true,
+        stornoOf: { select: { invoiceNumber: true, createdAt: true } },
+      },
     });
 
     if (!invoice) {
@@ -59,30 +65,56 @@ export async function PATCH(
   const t = await getTranslations("apiErrors");
   try {
     const { id } = await context.params;
-    const { isPaid } = paidSchema.parse(await req.json());
+    const { isPaid, paidAt, paymentMethod } = paymentSchema.parse(
+      await req.json(),
+    );
     const session = await getAuthData();
 
-    if (!session?.org) {
+    if (!session?.org?.companyId) {
       return NextResponse.json({ error: t("unauthorized") }, { status: 401 });
     }
 
-    const oldPaidAt = await prisma.invoice.findUnique({
-      where: { id },
-      select: { paidAt: true },
+    const existing = await prisma.invoice.findUnique({
+      where: { id, companyId: session.org.companyId },
+      select: {
+        id: true,
+        status: true,
+        paidAtIssue: true,
+        paidAt: true,
+        paymentMethod: true,
+      },
     });
 
+    if (!existing) {
+      return NextResponse.json({ error: t("noInvoiceFound") }, { status: 404 });
+    }
+
+    if (existing.status === "CANCELLED" || existing.status === "ISSUED") {
+      return NextResponse.json(
+        { error: t("invoiceNotPayable") },
+        { status: 409 },
+      );
+    }
+
+    // A document issued with the "received with thanks" note cannot be turned
+    // back into an open invoice: the customer's copy would contradict the record.
+    if (!isPaid && existing.paidAtIssue) {
+      return NextResponse.json(
+        { error: t("invoicePaidAtIssue") },
+        { status: 409 },
+      );
+    }
+
     const invoice = await prisma.invoice.update({
-      where: { id, companyId: session.org.companyId },
+      where: { id: existing.id },
       data: {
         isPaid,
-        paidAt: isPaid ? new Date() : null,
+        status: isPaid ? "PAID" : "OPEN",
+        paidAt: isPaid ? (paidAt ? new Date(paidAt) : new Date()) : null,
+        paymentMethod: isPaid ? paymentMethod || null : null,
       },
       include: { items: true },
     });
-
-    if (!invoice) {
-      return NextResponse.json({ error: t("noInvoiceFound") }, { status: 404 });
-    }
 
     try {
       const ably = new Ably.Rest(process.env.ABLY_API_KEY as string);
@@ -96,6 +128,7 @@ export async function PATCH(
             number: invoice.invoiceNumber,
             userName: session.user.name,
             isPaid: invoice.isPaid,
+            status: invoice.status,
           },
           clientId: session.user.id,
         })
@@ -105,13 +138,17 @@ export async function PATCH(
     }
 
     const changes = {
-      isPaid: {
-        old: isPaid ? "open" : "paid",
-        new: isPaid ? "paid" : "open",
+      status: {
+        old: existing.status,
+        new: invoice.status,
       },
       paidAt: {
-        old: (oldPaidAt?.paidAt as Date | null)?.toLocaleString() ?? null,
-        new: invoice.paidAt?.toLocaleString() ?? null,
+        old: existing.paidAt?.toISOString() ?? null,
+        new: invoice.paidAt?.toISOString() ?? null,
+      },
+      paymentMethod: {
+        old: existing.paymentMethod,
+        new: invoice.paymentMethod,
       },
     };
 

@@ -42,8 +42,11 @@ export type InvoicePreviewData = {
   customerCity: string;
   customerCountry: string;
   createdAt: string;
-  isPaid: boolean;
-  paidAt: string | null;
+  status: "OPEN" | "PAID" | "ISSUED" | "CANCELLED";
+  documentType: "INVOICE" | "STORNO";
+  paidAtIssue: boolean;
+  paymentMethod: string | null;
+  stornoOf: { invoiceNumber: string; createdAt: string } | null;
   items: InvoicePreviewItem[];
   companySnapshot: InvoicePreviewCompany | null;
 };

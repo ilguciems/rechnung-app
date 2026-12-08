@@ -2,6 +2,12 @@ import Ably from "ably";
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { logActivity } from "@/lib/activity-log";
+import {
+  archiveDocument,
+  getArchivedDocument,
+  markDispatched,
+} from "@/lib/document-archive";
+import { getEmailCapability } from "@/lib/email-capability";
 import { getAuthData } from "@/lib/get-auth-data";
 import { generateInvoicePDF } from "@/lib/pdf";
 import { toPdfCompany, toPdfInvoice } from "@/lib/pdf/invoice-data";
@@ -20,9 +26,21 @@ export async function POST(
     if (!session?.org)
       return NextResponse.json({ error: t("unauthorized") }, { status: 401 });
 
+    const capability = await getEmailCapability(session.org.id);
+    if (!capability.available) {
+      return NextResponse.json(
+        { error: t("emailUnavailable") },
+        { status: 409 },
+      );
+    }
+
     const invoice = await prisma.invoice.findUnique({
       where: { id, companyId: session.org.companyId },
-      include: { items: true, companySnapshot: true },
+      include: {
+        items: true,
+        companySnapshot: true,
+        stornoOf: { select: { invoiceNumber: true, createdAt: true } },
+      },
     });
 
     if (!invoice?.companySnapshot) {
@@ -32,29 +50,47 @@ export async function POST(
       );
     }
 
-    const pdfBuffer = await generateInvoicePDF(
-      toPdfInvoice(invoice),
-      toPdfCompany(invoice.companySnapshot),
-    );
+    if (invoice.dispatchChannel === "POST") {
+      return NextResponse.json(
+        { error: t("invoiceAlreadyPosted") },
+        { status: 409 },
+      );
+    }
+
+    const archiveType =
+      invoice.documentType === "STORNO" ? "STORNO" : "INVOICE";
+    const archived = await getArchivedDocument(invoice.id, archiveType);
+    const pdfBuffer = archived
+      ? archived.bytes
+      : await generateInvoicePDF(
+          toPdfInvoice(invoice),
+          toPdfCompany(invoice.companySnapshot),
+        );
     const base64Attachment = Buffer.from(pdfBuffer).toString("base64");
 
+    const isStorno = invoice.documentType === "STORNO";
+
     await sendOrganizationEmail({
+      organizationId: session.org.id,
       to,
       recipientName: invoice.customerName,
-      subject: subject || `Rechnung ${invoice.invoiceNumber}`,
+      subject:
+        subject ||
+        `${isStorno ? "Stornorechnung" : "Rechnung"} ${invoice.invoiceNumber}`,
       text: message,
-      fileName: `invoice-${invoice.invoiceNumber}.pdf`,
+      fileName: `${isStorno ? "storno" : "invoice"}-${invoice.invoiceNumber}.pdf`,
       attachment: base64Attachment,
       html: message.replace(/\n/g, "<br>"),
     });
 
-    await prisma.invoice.update({
-      where: { id },
-      data: {
-        lastSentAt: new Date(),
-        invoiceSentAt: new Date(),
-      },
-    });
+    const sha256 =
+      archived?.sha256 ??
+      (await archiveDocument({
+        invoiceId: invoice.id,
+        documentType: archiveType,
+        bytes: pdfBuffer,
+      }));
+    await markDispatched(invoice.id, "EMAIL");
 
     try {
       const ably = new Ably.Rest(process.env.ABLY_API_KEY as string);
@@ -85,6 +121,7 @@ export async function POST(
       metadata: {
         type: "invoice",
         invoiceNumber: invoice.invoiceNumber,
+        sha256,
       },
     });
 

@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button, ConfirmationModal, Input } from "@/app/components";
-import { useMailConfig, useMailConfigData } from "@/hooks";
+import { useMailConfig, useMailConfigData, useMailStatus } from "@/hooks";
 import {
   type OrganizationConfigMailType,
   organizationConfigMailSchema,
@@ -14,6 +14,8 @@ import {
 export default function MailJetConfigForm() {
   const t = useTranslations("organization.mailjet");
   const { data: config } = useMailConfigData();
+  const { data: mailStatus } = useMailStatus();
+  const undispatchedEmailInvoices = mailStatus?.undispatchedEmailInvoices ?? 0;
   const { updateOrCreateMailConfig, deleteMailConfig } = useMailConfig(
     Boolean(config),
   );
@@ -47,6 +49,16 @@ export default function MailJetConfigForm() {
   }, [reset, config]);
 
   const onSubmit = async (data: OrganizationConfigMailType) => {
+    const disablesDispatch = Boolean(config?.isEnabled) && !data.isEnabled;
+
+    if (
+      disablesDispatch &&
+      undispatchedEmailInvoices > 0 &&
+      !window.confirm(t("disableWarning", { count: undispatchedEmailInvoices }))
+    ) {
+      return;
+    }
+
     if (!config) {
       // Creating new config - validate all required fields
       if (!data.publicKeyEnc) {
@@ -197,15 +209,24 @@ export default function MailJetConfigForm() {
           </Button>
         </form>
         {config && (
-          <Button
-            type="button"
-            variant="primary"
-            size="full"
-            disabled={deleteMailConfig.isPending}
-            onClick={() => setIsDeleteModalOpen(true)}
-          >
-            {deleteMailConfig.isPending ? t("saving") : t("delete")}
-          </Button>
+          <>
+            {!mailStatus?.canSendEmail && undispatchedEmailInvoices > 0 && (
+              <p className="text-sm text-amber-600 dark:text-amber-400">
+                {t("undispatchedWarning", {
+                  count: undispatchedEmailInvoices,
+                })}
+              </p>
+            )}
+            <Button
+              type="button"
+              variant="primary"
+              size="full"
+              disabled={deleteMailConfig.isPending}
+              onClick={() => setIsDeleteModalOpen(true)}
+            >
+              {deleteMailConfig.isPending ? t("saving") : t("delete")}
+            </Button>
+          </>
         )}
       </div>
       <ConfirmationModal
