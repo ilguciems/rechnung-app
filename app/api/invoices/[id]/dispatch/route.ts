@@ -10,10 +10,13 @@ import { prisma } from "@/lib/prisma-client";
 import { isAllowedRequestOrigin } from "@/lib/verify-request-origin";
 
 /**
- * Marks an invoice as dispatched by post. Needed when email works and the user
- * deliberately prints instead: a plain PDF download would only be a preview in
- * that state, and the document would stay "undispatched" (and could be emailed
- * later as well).
+ * Marks an invoice as dispatched by post and hands the document over.
+ *
+ * Needed when email works and the user deliberately prints instead: a plain
+ * PDF download would only be a preview in that state. Marking and producing
+ * happen in one action on purpose — a record that claims the document went out
+ * must not exist without the file that went out, and the reminder clock starts
+ * from this moment.
  */
 export async function POST(
   req: Request,
@@ -109,5 +112,28 @@ export async function POST(
     },
   });
 
-  return NextResponse.json({ success: true, sha256, channel: "POST" });
+  await logActivity({
+    userId: session.user.id,
+    organizationId: session.org.id,
+    companyId: invoice.companyId,
+    action: "DOWNLOAD",
+    entityType: "INVOICE",
+    entityId: invoice.id,
+    metadata: {
+      type: "invoice",
+      invoiceNumber: invoice.invoiceNumber,
+      format: "pdf",
+      sha256,
+      dispatchChannel: "POST",
+    },
+  });
+
+  return new NextResponse(new Uint8Array(pdfBuffer), {
+    status: 200,
+    headers: {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `attachment; filename="invoice-${invoice.invoiceNumber}.pdf"`,
+      "X-Document-Sha256": sha256,
+    },
+  });
 }

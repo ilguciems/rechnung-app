@@ -212,6 +212,7 @@
     "statusPaid": "Bezahlt",
     "statusOpen": "Offen",
     "statusCancelled": "Storniert",
+    "dispatchedByPost": "Per Post versendet am {date}",
     "qualifiesFor": "für {level} qualifiziert",
     "deleteLast": {
       "button": "Letzte Rechnung löschen",
@@ -285,7 +286,7 @@
       "stornoPdf": "Stornorechnung als PDF",
       "stornoDocumentPdf": "Stornorechnung {number} als PDF",
       "originalPdf": "Originalrechnung als PDF",
-      "dispatchPost": "Per Post versenden",
+      "dispatchPost": "Per Post versenden (PDF)",
       "statusSent": "Versendet",
       "statusDraft": "Entwurf",
       "reminderPdf": "Zahlungserinnerung als PDF",

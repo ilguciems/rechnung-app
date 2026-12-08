@@ -211,6 +211,7 @@
     "statusPaid": "Paid",
     "statusOpen": "Open",
     "statusCancelled": "Cancelled",
+    "dispatchedByPost": "Posted on {date}",
     "statusCancelledBy": "cancelled by {numbers}",
     "qualifiesFor": "qualifies for {level}",
     "deleteLast": {
@@ -285,7 +286,7 @@
       "stornoPdf": "Storno document as PDF",
       "stornoDocumentPdf": "Storno document {number} as PDF",
       "originalPdf": "Original invoice as PDF",
-      "dispatchPost": "Mark as posted",
+      "dispatchPost": "Mark as posted (PDF)",
       "statusSent": "Sent",
       "statusDraft": "Draft",
       "reminderPdf": "Payment reminder as PDF",

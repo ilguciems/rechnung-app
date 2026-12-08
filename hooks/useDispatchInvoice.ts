@@ -4,9 +4,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { ROUTES } from "@/lib/api-routes";
 
+const filenameFrom = (header: string | null, fallback: string) =>
+  header?.match(/filename="?([^";]+)"?/)?.[1] ?? fallback;
+
 /**
- * Marks an invoice as dispatched by post. Used when email works but the user
- * deliberately prints: a plain download is only a preview in that state.
+ * Marks an invoice as dispatched by post. The response is the document itself,
+ * so the marking and the file the user prints cannot drift apart.
  */
 export function useDispatchInvoice() {
   const queryClient = useQueryClient();
@@ -20,7 +23,19 @@ export function useDispatchInvoice() {
         throw new Error(data?.error ?? "Fehler beim Versenden");
       }
 
-      return res.json();
+      const filename = filenameFrom(
+        res.headers.get("Content-Disposition"),
+        `invoice-${id}.pdf`,
+      );
+      const url = URL.createObjectURL(await res.blob());
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      link.click();
+      URL.revokeObjectURL(url);
+
+      return { sha256: res.headers.get("X-Document-Sha256") };
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({
@@ -29,7 +44,7 @@ export function useDispatchInvoice() {
           query.queryKey[0] === "organization-logs" ||
           query.queryKey[0] === "organization-stats",
       });
-      toast.success("Als versendet markiert!");
+      toast.success("Als versendet markiert, PDF heruntergeladen!");
     },
     onError: (error) => {
       toast.error(error.message);

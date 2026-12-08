@@ -81,7 +81,8 @@ payment — the bank statement remains the `Buchungsbeleg` (§147 AO).
   bytes plus `sha256` in `DocumentArchive`, and stamp `dispatchedAt` / `dispatchChannel` in the same
   request.
 - While email is usable, a PDF download is only a preview. Printing a planned email invoice goes through
-  the explicit "Per Post versenden" action, which freezes the document as `POST`.
+  the explicit "Per Post versenden (PDF)" action, which freezes the document as `POST` and hands the
+  file over in the same request — the dispatch record and the document cannot come apart.
 - Rows sent before archiving existed have `dispatchedAt` backfilled from `invoiceSentAt`, but no archive:
   they still render live and are not retroactively frozen.
 - `invoiceSentAt` is still written for the existing readers (`calculateOverduePaymentLevel`, the "sent"

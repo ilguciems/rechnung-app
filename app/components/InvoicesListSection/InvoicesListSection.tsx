@@ -246,6 +246,13 @@ export default function InvoicesListSection() {
                           )}
                         </p>
                       ))}
+                    {inv.dispatchChannel === "POST" && inv.dispatchedAt && (
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        {t("dispatchedByPost", {
+                          date: formatDate(inv.dispatchedAt),
+                        })}
+                      </p>
+                    )}
                   </div>
                   <ActionMenu
                     invoiceId={inv.id}
@@ -274,7 +281,11 @@ export default function InvoicesListSection() {
           disabled={query.isPlaceholderData}
         />
       </div>
-      <PdfLoadingModal isLoading={invoiceLoading || reminderLoading} />
+      <PdfLoadingModal
+        isLoading={
+          invoiceLoading || reminderLoading || dispatchInvoice.isPending
+        }
+      />
       {previewInvoiceId && (
         <InvoicePreviewModal
           invoiceId={previewInvoiceId}

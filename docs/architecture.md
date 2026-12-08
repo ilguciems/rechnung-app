@@ -255,8 +255,13 @@ Effective channel of an undispatched invoice:
   effective channel instead. While email is usable, a PDF download stays a preview without a dispatch
   stamp, so checking the layout before sending is still possible.
 - Printing must stay side-effect free in that state, so a deliberately posted `EMAIL` invoice needs an
-  explicit action: "Per Post versenden" sets `dispatchedAt` and `dispatchChannel = POST`. Without it, a
-  posted invoice would stay "undispatched" and could later be emailed as well — a double delivery.
+  explicit action: "Per Post versenden (PDF)" renders the document, archives it, sets `dispatchedAt` and
+  `dispatchChannel = POST`, and returns the file in the same response. Producing the document and
+  claiming the dispatch are deliberately one step: a record that says the invoice went out must not
+  exist without the file that went out, and `invoiceSentAt` (written here) starts the reminder clock.
+  Without the explicit action a posted invoice would stay "undispatched" and could later be emailed as
+  well — a double delivery. The action logs `UPDATE` plus `DOWNLOAD` so the audit trail shows both the
+  status change and the bytes (`X-Document-Sha256` header, same hash as the archive row).
 - Disabling email or deleting the Mailjet config never rewrites existing invoices. `deliveryMethod`
   stays, the effective channel becomes print, and the invoice can still be dispatched. Once
   `dispatchedAt` is set, the channel is history and is not recomputed — a later print is a copy of the
