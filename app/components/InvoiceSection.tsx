@@ -11,7 +11,11 @@ import {
   PAYMENT_METHOD_LABEL_KEYS,
   PAYMENT_METHODS,
 } from "@/lib/payment-methods";
-import { type Invoice, invoiceSchema as schema } from "@/lib/zod-schema";
+import {
+  type Company,
+  type Invoice,
+  invoiceSchema as schema,
+} from "@/lib/zod-schema";
 import AutoCompleteInput from "./AutoCompleteInput";
 import EmailSettingHint from "./EmailSettingHint";
 import Input from "./Input";
@@ -23,6 +27,13 @@ type Product = {
   unitPrice: number;
   taxRate?: number | null | undefined;
 };
+
+/**
+ * The rate a new position starts with. A company that does not charge VAT has
+ * none: its documents must never show a rate, and the server drops a stray one.
+ */
+const defaultItemTaxRate = (company?: Company | null) =>
+  company?.isSubjectToVAT ? (company.firstTaxRate ?? 19) : null;
 
 export default function InvoiceSection() {
   const t = useTranslations("invoice");
@@ -110,7 +121,7 @@ export default function InvoiceSection() {
           description: "",
           quantity: 1,
           unitPrice: "" as unknown as number,
-          taxRate: company.isSubjectToVAT ? (company.firstTaxRate ?? 19) : null,
+          taxRate: defaultItemTaxRate(company),
         },
       ],
     });
@@ -351,7 +362,14 @@ export default function InvoiceSection() {
 
         <button
           type="button"
-          onClick={() => append({ description: "", quantity: 1, unitPrice: 0 })}
+          onClick={() =>
+            append({
+              description: "",
+              quantity: 1,
+              unitPrice: 0,
+              taxRate: defaultItemTaxRate(company),
+            })
+          }
           className="my-2 cursor-pointer rounded bg-gray-200 px-3 py-1 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-800"
         >
           {t("addItem")}

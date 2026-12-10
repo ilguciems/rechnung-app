@@ -293,7 +293,9 @@ export async function POST(req: Request) {
               description: item.description.trim(),
               quantity: item.quantity,
               unitPrice: item.unitPrice,
-              taxRate: item.taxRate,
+              // A company that does not charge VAT never carries a rate on its
+              // documents, even if the client sends one.
+              taxRate: companyData.isSubjectToVAT ? item.taxRate : null,
             })),
           },
         },

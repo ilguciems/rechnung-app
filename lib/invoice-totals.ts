@@ -16,12 +16,22 @@ export type InvoiceTotals = {
 
 export const getItemTaxRate = (item: TotalsItem): number => item.taxRate ?? 0;
 
-/** Prices are stored VAT included, so the net amount is derived from them. */
-export const getItemNetTotal = (item: TotalsItem): number =>
-  item.quantity * (item.unitPrice / (1 + getItemTaxRate(item) / 100));
-
 export const getItemGrossTotal = (item: TotalsItem): number =>
   item.quantity * item.unitPrice;
+
+/**
+ * Prices are stored VAT included, so the net amount is derived from them. A
+ * company that does not charge VAT never divides: its stored price is already
+ * the amount the customer owes, and a rate that an old item still carries must
+ * not shrink it.
+ */
+export const getItemNetTotal = (
+  item: TotalsItem,
+  { isSubjectToVAT }: { isSubjectToVAT: boolean },
+): number =>
+  isSubjectToVAT
+    ? item.quantity * (item.unitPrice / (1 + getItemTaxRate(item) / 100))
+    : getItemGrossTotal(item);
 
 /**
  * Single source of truth for the invoice totals: the PDF renderer and the HTML
@@ -36,7 +46,7 @@ export function computeInvoiceTotals(
 
   for (const item of items) {
     const rate = getItemTaxRate(item);
-    const itemNet = getItemNetTotal(item);
+    const itemNet = getItemNetTotal(item, { isSubjectToVAT });
 
     netTotal += itemNet;
 

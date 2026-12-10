@@ -22,14 +22,25 @@ describe("computeInvoiceTotals", () => {
     expect(totals.grossTotal).toBeCloseTo(345, 10);
   });
 
-  it("charges no VAT for small businesses and keeps the gross sum", () => {
-    const totals = computeInvoiceTotals([item(2, 119, 19), item(1, 50.5, 7)], {
-      isSubjectToVAT: false,
-    });
+  it("keeps the gross sum for a small business, even with a rate left on an item", () => {
+    // Items created before the form stopped sending a rate keep theirs. A §19
+    // document prints the stored prices as the amounts owed, so the net total
+    // has to be their plain sum — otherwise the rows and the total disagree.
+    const items = [item(2, 119, 19), item(1, 50.5, 7)];
+    const totals = computeInvoiceTotals(items, { isSubjectToVAT: false });
 
     expect(totals.vatByRate).toEqual({});
     expect(totals.vatTotal).toBe(0);
-    expect(totals.grossTotal).toBeCloseTo(totals.netTotal, 10);
+    expect(totals.netTotal).toBeCloseTo(288.5, 10);
+    expect(totals.grossTotal).toBeCloseTo(288.5, 10);
+  });
+
+  it("matches the printed row of a small business invoice", () => {
+    const single = item(1, 20, 19);
+    const totals = computeInvoiceTotals([single], { isSubjectToVAT: false });
+
+    expect(getItemGrossTotal(single)).toBe(20);
+    expect(totals.netTotal).toBe(20);
   });
 
   it("treats a missing tax rate as zero", () => {

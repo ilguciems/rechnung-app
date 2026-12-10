@@ -128,18 +128,18 @@ needs no archive row, can be generated on demand and is reproducible from the fr
 
 This is the real cost of the feature. Each item is a decision, not a bug:
 
-| Gap                   | Today                                                        | EN 16931 needs                                                  |
-| --------------------- | ------------------------------------------------------------ | --------------------------------------------------------------- |
-| Prices                | stored **VAT included** (`getItemNetTotal` divides)          | net unit price (BT-146) and net line amount (BT-131), rounded   |
-| Quantity unit         | free number, no unit                                         | unit code (BT-130), e.g. `C62` (Stück), `HUR` (Stunde), `DAY`   |
-| Country               | free text, `"Deutschland"` from the form default             | ISO 3166-1 alpha-2 (`DE`)                                       |
-| House number          | own field `customerHouseNumber`                              | folded into `StreetName`; `BuildingNumber` is not in the schema |
-| Seller tax identifier | `Company.ustId` **or** `Company.steuernummer`, both optional | at least one is mandatory (BT-31 / BT-32)                       |
-| Contact (XRechnung)   | `Company.phone`, `Company.email`; no contact person          | BG-6: contact point, name (BT-41/42/43)                         |
-| Buyer reference       | none                                                         | `BT-10` is mandatory in XRechnung                               |
-| Delivery date         | not recorded                                                 | optional (BT-72); empty element is accepted but flagged         |
-| Due date              | implied by the payment note ("30 Tage")                      | `cbc:DueDate`, derived from issue date + term                   |
-| Storno amounts        | stored as **negative quantities**                            | 381/384 with positive amounts (see §7)                          |
+| Gap                   | Today                                                                          | EN 16931 needs                                                  |
+| --------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| Prices                | stored **VAT included** (`getItemNetTotal` divides, unless the company is §19) | net unit price (BT-146) and net line amount (BT-131), rounded   |
+| Quantity unit         | free number, no unit                                                           | unit code (BT-130), e.g. `C62` (Stück), `HUR` (Stunde), `DAY`   |
+| Country               | free text, `"Deutschland"` from the form default                               | ISO 3166-1 alpha-2 (`DE`)                                       |
+| House number          | own field `customerHouseNumber`                                                | folded into `StreetName`; `BuildingNumber` is not in the schema |
+| Seller tax identifier | `Company.ustId` **or** `Company.steuernummer`, both optional                   | at least one is mandatory (BT-31 / BT-32)                       |
+| Contact (XRechnung)   | `Company.phone`, `Company.email`; no contact person                            | BG-6: contact point, name (BT-41/42/43)                         |
+| Buyer reference       | none                                                                           | `BT-10` is mandatory in XRechnung                               |
+| Delivery date         | not recorded                                                                   | optional (BT-72); empty element is accepted but flagged         |
+| Due date              | implied by the payment note ("30 Tage")                                        | `cbc:DueDate`, derived from issue date + term                   |
+| Storno amounts        | stored as **negative quantities**                                              | 381/384 with positive amounts (see §7)                          |
 
 Rounding has to be defined once: net line amounts are rounded per line, the tax breakdown sums those
 rounded amounts, and `PayableAmount` must equal `TaxInclusiveAmount`. The engine validates this, so a
