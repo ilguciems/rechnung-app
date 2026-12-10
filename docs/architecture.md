@@ -325,6 +325,9 @@ model DocumentArchive {
   renderer does not run. Before the first dispatch there is no row, and the PDF is a preview.
 - The unique key prevents overwriting a frozen document; rows are never updated or deleted. Retention:
   invoices and storno 8 years, reminders 6 years (§257 Abs. 4 HGB).
+- When e-invoicing lands, the archived bytes **become** the hybrid PDF/A-3 — one document, one `sha256`.
+  Producing a second artifact per invoice would give one invoice two originals. See
+  [e-invoicing.md](e-invoicing.md) §5.
 - Bytes live in their own table on purpose: Prisma selects every column, so a `bytea` column on `Invoice`
   would be pulled into every list query. Postgres TOASTs `bytea` above ~2 KB, so metadata queries stay
   fast and only a download pays for the bytes.

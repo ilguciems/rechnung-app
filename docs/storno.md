@@ -225,7 +225,8 @@ today:
 
 ## 12. Out of scope
 
-- E-invoice export with document type 381/384 — only when e-invoicing lands.
+- E-invoice export is specified in [e-invoicing.md](e-invoicing.md): an archived document becomes a hybrid
+  PDF/A-3 with the XML attached, and a storno is exported as document type 381 (or 384).
 - Tracking the refund payout (date, amount) — separate backlog item, it drives the §17 period.
 - Corrections that are not a reversal (price reduction, wrong address) — same table and flow with
   another `documentType` later.

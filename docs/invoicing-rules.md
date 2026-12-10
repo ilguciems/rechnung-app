@@ -149,6 +149,8 @@ Regardless of whether the invoice is `OPEN` or `PAID`:
 - Issuing in other formats is allowed until 31.12.2026, until 31.12.2027 for a turnover of at most
   800 000 € (§27 Abs. 38). Receiving has been mandatory since 01.01.2025. B2C and Kleinunternehmer are out
   of scope (§34a S. 3 UStDV).
+- How an e-invoice is produced here — engine, data mapping and the phased plan — is in
+  [e-invoicing.md](e-invoicing.md).
 
 ### Retention
 
@@ -174,7 +176,8 @@ document are implemented.
 3. Store the actual refund date — it decides the §17 correction period.
 4. Drop the legacy `isPaid` and `invoiceSentAt` columns once every reader uses `status` and
    `dispatchedAt`.
-5. If e-invoicing is ever added, corrections need document type 381 or 384.
+5. E-invoicing: engine, mapping and the phased plan are specified in
+   [e-invoicing.md](e-invoicing.md). Corrections then need document type 381 or 384.
 
 The audit trail for the "paid" toggle already exists (`logActivity` in `app/api/invoices/[id]/route.ts`
 writes an `UPDATE` entry on `INVOICE` via `ActivityLog`); extend it to the storno and to any new status

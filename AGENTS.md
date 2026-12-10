@@ -7,6 +7,7 @@ This file is the entry point. Deeper material lives in:
 | Doc                                                | Contents                                                                  |
 | -------------------------------------------------- | ------------------------------------------------------------------------- |
 | [docs/architecture.md](docs/architecture.md)       | Auth internals, ACL, invite flows, data layer, debugging recipes          |
+| [docs/e-invoicing.md](docs/e-invoicing.md)         | E-Rechnung: engine choice, data mapping, phased plan                      |
 | [docs/invoicing-rules.md](docs/invoicing-rules.md) | German invoice rules: payment status, corrections, retention, e-invoicing |
 | [docs/storno.md](docs/storno.md)                   | Storno documents: model, numbering, API, PDF, rollout, tests              |
 | [docs/product.md](docs/product.md)                 | Users, brand, design principles, WCAG AA requirements                     |

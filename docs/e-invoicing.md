@@ -1,0 +1,256 @@
+# E-invoicing (E-Rechnung): engine, mapping and rollout
+
+Not implemented. This file records the decision, the evidence behind it and the order in which the work
+makes sense. The legal context — who has to issue and receive e-invoices when, what counts as content —
+is in [invoicing-rules.md](invoicing-rules.md) §3 "E-invoicing"; the frozen-document model we have to fit
+into is in [architecture.md](architecture.md) §F "Document archive".
+
+## 1. Scope and legal frame
+
+- An e-invoice in the sense of EN 16931 is **either** an XML document (UBL or CII syntax, in Germany
+  XRechnung 3.0) **or** a hybrid PDF that carries that XML as an attachment (ZUGFeRD / Factur-X).
+- Germany: receiving is mandatory for domestic B2B since 1 January 2025; issuing becomes mandatory in
+  2027 for companies above €800 000 turnover and in 2028 for everyone else. A PDF alone stops being a
+  valid invoice then.
+- Retention: an e-invoice is retained in the format it was received or sent, for the same 8 years
+  (§14b Abs. 1 UStG). The XML is the legally relevant part; the PDF page is the human-readable view.
+- For this app the hybrid variant is the natural target: we already render a PDF, and a small business
+  sending an e-invoice usually has to hand over something a human can read too.
+
+## 2. Decisions
+
+| Question       | Decision                                                                                     |
+| -------------- | -------------------------------------------------------------------------------------------- |
+| Engine         | `@e-invoice-eu/core` (CII, UBL, XRechnung 3.0, all Factur-X/ZUGFeRD profiles, PDF/A support) |
+| Not            | `pdf-to-einvoice` — it solves PDF **reading**, which we do not need (see §3)                 |
+| First format   | XRechnung XML first (no PDF work), hybrid ZUGFeRD second                                     |
+| Hybrid profile | `Factur-X-EN16931` (alias `ZUGFeRD-EN16931` / `Comfort`)                                     |
+| Archive        | One document, not two: the archived bytes are the hybrid PDF (see §5)                        |
+| Storno         | Type code 381 with positive amounts and a `BillingReference` to the original                 |
+
+## 3. Why not `pdf-to-einvoice`
+
+`pdf-to-einvoice` (0.4.0) is a thin wrapper that exists to turn a PDF somebody else produced — from Word,
+from another tool — into an e-invoice. Its value is heuristic **text extraction** with `pdfjs-dist`, plus
+landing a draft in front of a human. Both are answers to "I have no structured data".
+
+We have the structured data: `Invoice`, `Item`, `CompanySnapshot` and `Customer` in our own database. The
+wrapper's own README says so:
+
+> An invoicing program already has what this tool needs: the PDF it renders and the data it renders it
+> from. Pass that data on instead of reading it back from the PDF.
+
+Taking the wrapper would add `pdfjs-dist` (36 MB unpacked) and the MCP SDK for a code path we never call,
+and would put a one-month-old project between us and the engine. The engine is the interesting part:
+
+|                         | `pdf-to-einvoice`   | `@e-invoice-eu/core`                             |
+| ----------------------- | ------------------- | ------------------------------------------------ |
+| First npm release       | 11.11.2026 (0.1.0)  | 30.03.2025 (2.0.0)                               |
+| Latest                  | 0.4.0               | 3.4.4 (16.11.2026)                               |
+| Repository created      | 10.11.2026          | 21.10.2024                                       |
+| Stars / forks (GitHub)  | 5 / 0               | 394 / 42                                         |
+| Downloads per month     | ~1 980              | ~333 600                                         |
+| Licence                 | MIT                 | WTFPL (permissive)                               |
+| Unpacked, server-side   | 0.4 MB + 36 MB      | ~20 MB                                           |
+| PDF reading, MCP server | yes                 | no                                               |
+| Formats                 | Factur-X, XRechnung | CII, UBL, Factur-X (all profiles), XRechnung 3.0 |
+
+Alternatives considered and rejected:
+
+- **`node-zugferd`** (MIT, 224 k/month, 0.1.1-beta) — renders the PDF itself. Our layout, our
+  `companySnapshot` and every archived document would be replaced by its template.
+- **`factur-x`** (0.0.2, 2 k/month) — too early to depend on.
+- **Own CII generator on top of `@cantoo/pdf-lib`** — we would own EN 16931 correctness: code lists,
+  business terms, rounding, profile rules. That is the part most likely to be wrong.
+- **Java tooling** (Mustang, Konik, KOSIT validator) — production grade, but a JVM in the image. Worth
+  using as a **validator in CI**, not as the runtime.
+
+## 4. What was measured
+
+A probe on 10 December 2026, in a throwaway directory — our real archived PDF from the local database
+(320 474 bytes) plus data hand-mapped to the engine's internal format, generated as
+`Factur-X-EN16931`:
+
+```
+output:            331 126 bytes, 1 page
+factur-x.xml       attached
+/pdfaid:part       3, conformance B
+/fx:DocumentFileName  factur-x.xml, /fx:Version 1.0, /fx:ConformanceLevel  EN 16931
+/OutputIntents     1
+XMP metadata       present
+fonts              32, embedded 0   ← not PDF/A-3 compliant
+```
+
+Three findings that shape the plan:
+
+1. **The engine works with `pdf-lib` output.** Embedding, XMP and the output intent are handled.
+2. **Our PDF is not PDF/A-3** — all 32 fonts are `/Helvetica` `/Type1` standard fonts, which are never
+   embedded. `ISO 19005-3` requires every font embedded, so the file would _claim_ PDF/A-3 and fail
+   veraPDF. That is a defect in **our** renderer, not in the engine, and it blocks any hybrid approach
+   until fixed.
+3. **The engine trusts the input.** Passing an XRechnung customization ID while asking for the EN 16931
+   profile produced XRechnung XML inside a PDF declaring `EN 16931` — a mismatch a validator rejects. The
+   profile ID must be derived from the chosen format, never set by hand at the call site.
+
+## 5. Where the e-invoice lives
+
+The hybrid PDF is **different bytes** than the PDF we render today, and our archive is write-once.
+Producing a second artifact per invoice would give one invoice two "originals" with two `sha256` values,
+which is exactly what the freeze model exists to prevent.
+
+Rule: the archived document **is** the e-invoice. The pipeline becomes
+`render → embed XML → archive → serve`, so `document_archive` keeps one row per `(invoiceId,
+documentType)` and the `sha256` in the row covers the file the customer received. Consequence: the PDF
+renderer must be PDF/A-3 clean _before_ e-invoicing ships, and the preview must show the same bytes that
+will be archived.
+
+XRechnung as a standalone XML file is a second serialization of the same data, not a second document: it
+needs no archive row, can be generated on demand and is reproducible from the frozen PDF's embedded XML.
+
+## 6. Mapping: what our data does not have yet
+
+This is the real cost of the feature. Each item is a decision, not a bug:
+
+| Gap                   | Today                                                        | EN 16931 needs                                                  |
+| --------------------- | ------------------------------------------------------------ | --------------------------------------------------------------- |
+| Prices                | stored **VAT included** (`getItemNetTotal` divides)          | net unit price (BT-146) and net line amount (BT-131), rounded   |
+| Quantity unit         | free number, no unit                                         | unit code (BT-130), e.g. `C62` (Stück), `HUR` (Stunde), `DAY`   |
+| Country               | free text, `"Deutschland"` from the form default             | ISO 3166-1 alpha-2 (`DE`)                                       |
+| House number          | own field `customerHouseNumber`                              | folded into `StreetName`; `BuildingNumber` is not in the schema |
+| Seller tax identifier | `Company.ustId` **or** `Company.steuernummer`, both optional | at least one is mandatory (BT-31 / BT-32)                       |
+| Contact (XRechnung)   | `Company.phone`, `Company.email`; no contact person          | BG-6: contact point, name (BT-41/42/43)                         |
+| Buyer reference       | none                                                         | `BT-10` is mandatory in XRechnung                               |
+| Delivery date         | not recorded                                                 | optional (BT-72); empty element is accepted but flagged         |
+| Due date              | implied by the payment note ("30 Tage")                      | `cbc:DueDate`, derived from issue date + term                   |
+| Storno amounts        | stored as **negative quantities**                            | 381/384 with positive amounts (see §7)                          |
+
+Rounding has to be defined once: net line amounts are rounded per line, the tax breakdown sums those
+rounded amounts, and `PayableAmount` must equal `TaxInclusiveAmount`. The engine validates this, so a
+mismatch surfaces as a hard error rather than as a wrong document.
+
+Small business (§19 UStG) is a supported case, not an exception: tax category `E`, rate `0`, and
+`cbc:TaxExemptionReason` with the wording already used on the PDF
+("Kleinunternehmer gemäß § 19 UStG"). It must be the _same_ wording, or the XML and the page disagree.
+
+## 7. Storno
+
+- `documentType = STORNO` maps to type code **381** (credit note); 384 (corrected invoice) stays the
+  alternative if a Steuerberater prefers it — see [invoicing-rules.md](invoicing-rules.md) §3.
+- Amounts in the XML are **positive**; the mapping negates our stored negative quantities. EN 16931 allows
+  neither a negative quantity (BT-129) nor a negative price (BR-27).
+- `cac:BillingReference/cac:InvoiceDocumentReference` carries the original number and issue date —
+  mandatory for a credit note so the recipient can match it.
+- A storno of a storno is already rejected by the API; nothing changes there.
+
+## 8. Phased plan
+
+Each phase ships on its own and leaves the app in a working state. Phase 1 has value even if the rest is
+never built: embedded fonts make the archived PDFs render identically everywhere.
+
+### Phase 1 — PDF/A-3 foundation
+
+- Embed a real TTF (e.g. DejaVu Sans, Bitstream Vera licence, or Liberation Sans, SIL OFL) in
+  `lib/pdf/pdf.ts` for invoices, storno documents and reminders; keep the layout unchanged.
+- Add a veraPDF run to CI over rendered fixtures (`verapdf/verapdf` image); assert PDF/A-3B.
+- **Done when** veraPDF reports compliant for an invoice, a storno and a reminder, and the rendered text
+  is unchanged.
+
+### Phase 2 — mapping layer
+
+- New `lib/einvoice/` with a pure `toEInvoice(invoice, companySnapshot, customer)` returning the engine's
+  internal format.
+- Gross → net conversion with a single rounding helper, tax breakdown per rate, §19 exemption, address
+  normalisation, unit codes, due date.
+- Golden-file tests: §19, 19 %, 7 %, mixed rates, multiple lines, storno.
+- **Done when** the mapper is covered by tests and contains no `prisma` import.
+
+### Phase 3 — XRechnung XML
+
+- `GET /api/invoices/[id]/e-invoice?format=xrechnung` returning XML, scoped like the PDF route.
+- Refuse with a clear 409 when the company has no tax identifier or the customer country cannot be
+  resolved, instead of emitting a document a validator will reject.
+- Validate the output in CI with an independent implementation (KOSIT validator or Mustang), not only with
+  the engine's own checks.
+- **Done when** fixtures pass the external validator and the route has route tests for 401/403/404/409.
+
+### Phase 4 — hybrid ZUGFeRD PDF
+
+- Generate the PDF/A-3 with the embedded XML in the same request that archives it (§5).
+- Keep `documentType` unchanged; the archived bytes become the hybrid file.
+- Offer the XML of an archived hybrid document by extracting it, so both serializations always agree.
+- **Done when** the archived file passes veraPDF _and_ its XML passes the EN 16931 validator, and the
+  `sha256` matches both.
+
+### Phase 5 — storno e-invoice
+
+- Type code 381, positive amounts, `BillingReference`, original date.
+- **Done when** the storno fixture passes the validator and totals match the PDF line by line.
+
+### Phase 6 — UI and settings
+
+- Company settings: make "USt-IdNr **or** Steuernummer" a requirement for issuing e-invoices, add the
+  contact person if XRechnung is offered.
+- Invoice form: a unit per line (Stück / Stunde / Tag) instead of silently defaulting everything to `C62`.
+- List actions: "E-Rechnung (XML)" and, per Phase 4, "E-Rechnung (PDF)".
+- German copy in `messages/de.json`: `E-Rechnung`, `XRechnung`, `ZUGFeRD`.
+- **Done when** a company without the required fields sees why it cannot issue one, not a validator error.
+
+### Phase 7 — rollout
+
+- Ship behind an organisation-level switch; the format choice (XML, hybrid, both) is a company setting.
+- No retroactive conversion: an existing archived PDF stays as it is. Only the issuer can turn an invoice
+  into an e-invoice, so re-rendering someone else's archived document is out of the question anyway.
+- Migrations hit production on merge (`pnpm start` runs `prisma migrate deploy`) — see
+  [AGENTS.md](../AGENTS.md).
+
+## 9. Dependencies and footprint
+
+- `@e-invoice-eu/core` is ESM, Node ≥ 18, server-side only; our API routes already run on the Node runtime
+  because of Prisma.
+- ~20 MB unpacked, including `@cantoo/pdf-lib`, `ajv`, `xmlbuilder2` and `@e965/xlsx` (the last one only
+  for spreadsheet input, which we never use — it stays in the image but never runs).
+- Pin the version and let Dependabot watch it: the EN 16931 rule sets change (XRechnung 3.0 → 3.0.x), and a
+  new engine version may change output in ways the validators in CI will catch.
+
+## 10. Tests
+
+- `lib/__tests__/einvoice-mapping.test.ts`: golden files per case (§19, 19 %, 7 %, mixed, multi-line,
+  storno), the net conversion and its rounding, address and country normalisation.
+- `app/api/invoices/[id]/e-invoice/__tests__/route.test.tsx`: 401/403/404, 409 for missing tax identifier,
+  the happy path returning `application/xml`.
+- CI job: veraPDF for PDF/A-3, the external validator for the XML.
+- A regression test that the archived hybrid PDF's `sha256` equals the served bytes and the hash recorded
+  in `ActivityLog`.
+
+## 11. Out of scope
+
+- Receiving and reading e-invoices — this is an issuing tool.
+- Peppol or another delivery network; we send email and post.
+- Other countries' mandates (Italy, Poland, Belgium, France route through national platforms).
+- Credit notes that are not a storno (price reductions, wrong address) — same mapper, another type code.
+- Reverse charge, intra-community supplies and exports. The engine supports them; our data model has no
+  field for them yet.
+
+## 12. Open questions
+
+1. **Buyer reference (BT-10)** — mandatory in XRechnung. Small businesses have no Leitweg-ID; using the
+   invoice number or "n/a" is accepted in practice but should be a deliberate choice.
+2. **Contact person (BT-42)** — Company has phone and email but no name. Use the company name, or add a
+   field?
+3. **Units** — default everything to `C62`, or ask per line? Hours (`HUR`) and days (`DAY`) are common in
+   services and change what the recipient reads.
+4. **Reverse charge (§13b UStG)** — construction and similar trades need it; the data model needs a tax
+   category per line first.
+5. **Do we require the hybrid PDF or offer XML only?** Hybrid is friendlier for the recipient; XML alone is
+   cheaper to ship.
+6. **Refund date** — a paid invoice that is stornoed eventually triggers a payout; the XML wants the
+   payment means, the app has no refund tracking (already a backlog item).
+
+## 13. Sources
+
+- EN 16931 / XRechnung 3.0 — https://xeinkauf.de/xrechnung/
+- Factur-X / ZUGFeRD — https://www.ferd-net.de/standards/zugferd
+- BMF FAQ E-Rechnung — https://www.bundesfinanzministerium.de/Content/DE/FAQ/e-rechnung.html
+- `e-invoice-eu` documentation — https://gflohr.github.io/e-invoice-eu/
+- Supported formats (profiles, customization IDs) — https://gflohr.github.io/e-invoice-eu/en/docs/basics/supported-formats/
+- veraPDF — https://verapdf.org/
