@@ -49,6 +49,7 @@ Terminal rules live in VS Code User settings (`chat.tools.terminal.autoApprove`)
 | Path                                   | Contents                                                                                                        |
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `app/`                                 | App Router pages, route handlers in `app/api/**`, shared components                                             |
+| `assets/fonts/`                        | Liberation Sans for the PDF renderer (SIL OFL, see `OFL.txt`); server-side only, never served                   |
 | `lib/`                                 | `auth.ts` / `auth-client.ts` (better-auth), `permissions.ts` (ACL), `prisma-client.ts`, `zod-schema.ts`, `pdf/` |
 | `hooks/`, `store/`, `utils/`, `types/` | TanStack Query hooks, jotai atoms, helpers, shared types                                                        |
 | `i18n/`, `messages/`                   | next-intl config and German translations                                                                        |

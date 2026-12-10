@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { PDFDocument, type PDFPage, rgb, StandardFonts } from "pdf-lib";
+import { PDFDocument, type PDFPage, rgb } from "pdf-lib";
 import type { InvoiceStatus } from "@/app/generated/prisma/client";
 import { formatDate } from "@/lib/format-date";
 import {
@@ -12,6 +12,7 @@ import { getDisplayCompanyName } from "@/lib/legal-form";
 import type { InvoiceWithItems } from "@/lib/money";
 import { getInvoicePaymentNote } from "@/lib/payment-note";
 import type { Company, Invoice } from "@/lib/zod-schema";
+import { embedDocumentFonts } from "./fonts";
 import {
   drawFooter,
   drawTableHeader,
@@ -44,10 +45,7 @@ export async function generateInvoicePDF(
   company: Company,
 ): Promise<Uint8Array> {
   const pdfDoc = await PDFDocument.create();
-  const [font, boldFont] = await Promise.all([
-    pdfDoc.embedFont(StandardFonts.Helvetica),
-    pdfDoc.embedFont(StandardFonts.HelveticaBold),
-  ]);
+  const { font, boldFont } = await embedDocumentFonts(pdfDoc);
 
   const pages: Array<PDFPage> = [];
   let page = pdfDoc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
@@ -417,10 +415,7 @@ export async function generateMahnungPDF(
   const issuedDateStr = formatDate(issuedDate);
 
   const pdfDoc = await PDFDocument.create();
-  const [font, boldFont] = await Promise.all([
-    pdfDoc.embedFont(StandardFonts.Helvetica),
-    pdfDoc.embedFont(StandardFonts.HelveticaBold),
-  ]);
+  const { font, boldFont } = await embedDocumentFonts(pdfDoc);
 
   const page = pdfDoc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
   let y = PAGE_HEIGHT - TOP_MARGIN;

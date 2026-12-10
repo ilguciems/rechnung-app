@@ -92,6 +92,23 @@ Three findings that shape the plan:
    profile produced XRechnung XML inside a PDF declaring `EN 16931` — a mismatch a validator rejects. The
    profile ID must be derived from the chosen format, never set by hand at the call site.
 
+**Font probe, after Phase 1a** — our own renderer, checked with `verapdf/cli -f 3b`:
+
+```
+fonts        32, embedded 32      ← Liberation Sans; subsets add ≈ 21 KB to a 320 KB document
+veraPDF      142 rules pass, 4 fail (70 failed checks)
+  6.1.3-1    trailer has no /ID
+  6.6.2.1-1  catalog has no XMP metadata stream (no pdfaid)
+  6.2.10-2   page has transparency and no OutputIntent
+  6.2.4.3-2  67× DeviceRGB without an RGB OutputIntent
+```
+
+So the rendering is done and what is left is document metadata — Phase 1b. One more thing the probe taught
+us: **pdf-lib 1.17.1's subsetter is broken for some TTFs.** Arimo from Google Fonts renders as scattered
+glyphs, with `subset: true` and with `subset: false`, alone and inside the invoice; `@cantoo/pdf-lib`
+crashes on it inside `@pdf-lib/fontkit`. Liberation Sans subsets correctly. A font swap is never a pure
+configuration change: render a sample and look at it.
+
 ## 5. Where the e-invoice lives
 
 The hybrid PDF is **different bytes** than the PDF we render today, and our archive is write-once.
@@ -147,13 +164,30 @@ Small business (§19 UStG) is a supported case, not an exception: tax category `
 Each phase ships on its own and leaves the app in a working state. Phase 1 has value even if the rest is
 never built: embedded fonts make the archived PDFs render identically everywhere.
 
-### Phase 1 — PDF/A-3 foundation
+### Phase 1a — embedded fonts (done)
 
-- Embed a real TTF (e.g. DejaVu Sans, Bitstream Vera licence, or Liberation Sans, SIL OFL) in
-  `lib/pdf/pdf.ts` for invoices, storno documents and reminders; keep the layout unchanged.
-- Add a veraPDF run to CI over rendered fixtures (`verapdf/verapdf` image); assert PDF/A-3B.
-- **Done when** veraPDF reports compliant for an invoice, a storno and a reminder, and the rendered text
-  is unchanged.
+- `assets/fonts/` holds Liberation Sans Regular and Bold (SIL OFL 1.1, see `OFL.txt` there);
+  `lib/pdf/fonts.ts` registers fontkit and embeds both with `subset: true` for invoices, storno documents
+  and reminders.
+- Liberation Sans is metric-compatible with Helvetica, so line breaks, column widths and the visual
+  result are unchanged; the subsets cost ≈ 21 KB per document.
+- **Verified:** 32 of 32 font objects embedded; invoice, storno and reminder render correctly; veraPDF
+  reports the font rules as passing.
+- Do not swap these files without rendering a sample — pdf-lib's subsetter silently breaks some TTFs
+  (§4).
+
+### Phase 1b — PDF/A-3 metadata
+
+Four rules still fail (§4), all of them document metadata rather than rendering:
+
+- **OutputIntent** with an sRGB ICC profile — fixes `6.2.4.3-2` (67 checks) and `6.2.10-2` together, since
+  both failures are "no RGB destination profile".
+- **XMP metadata stream** with `pdfaid:part = 3`, `pdfaid:conformance = B` and the usual `dc:`/`pdf:`
+  fields — fixes `6.6.2.1-1`.
+- **File identifier** `/ID` in the trailer — fixes `6.1.3-1`.
+- Add the veraPDF CLI run to CI over rendered fixtures (`verapdf/cli`, `-f 3b`) and assert PASS.
+- **Done when** veraPDF reports PASS for an invoice, a storno and a reminder, and the rendered pages are
+  byte-for-byte what they were before the metadata work.
 
 ### Phase 2 — mapping layer
 
@@ -209,6 +243,10 @@ never built: embedded fonts make the archived PDFs render identically everywhere
   because of Prisma.
 - ~20 MB unpacked, including `@cantoo/pdf-lib`, `ajv`, `xmlbuilder2` and `@e965/xlsx` (the last one only
   for spreadsheet input, which we never use — it stays in the image but never runs).
+- Phase 1a added `@pdf-lib/fontkit` (~1 MB server-side) and `assets/fonts/` (~830 KB of TTF). Both are
+  needed at render time, not in the browser bundle.
+- The fonts sit in `assets/`, not `public/`: they are a server-side asset and must not be downloadable.
+  The Dockerfile copies the whole repository, so they are in the image without a build step.
 - Pin the version and let Dependabot watch it: the EN 16931 rule sets change (XRechnung 3.0 → 3.0.x), and a
   new engine version may change output in ways the validators in CI will catch.
 
