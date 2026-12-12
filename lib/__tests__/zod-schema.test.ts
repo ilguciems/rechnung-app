@@ -7,7 +7,7 @@ const base = {
   customerHouseNumber: "1",
   customerCity: "Berlin",
   customerZipCode: "10115",
-  customerCountry: "Deutschland",
+  customerCountry: "DE",
   items: [{ description: "Beratung", quantity: 1, unitPrice: 100 }],
 };
 

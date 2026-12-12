@@ -5,6 +5,7 @@ import type {
   InvoicePreviewCompany,
   InvoicePreviewData,
 } from "@/hooks/useInvoicePreview";
+import { DEFAULT_COUNTRY, getCountryName } from "@/lib/countries";
 import { formatDate } from "@/lib/format-date";
 import { getDisplayCompanyName } from "@/lib/legal-form";
 import { getInvoicePaymentNote } from "@/lib/payment-note";
@@ -13,7 +14,9 @@ import { InvoiceItems, InvoiceTotals } from "./InvoicePreviewItems";
 
 const senderLine = (company: InvoicePreviewCompany) => {
   const country =
-    company.country === "Deutschland" ? "" : `, ${company.country}`;
+    company.country === DEFAULT_COUNTRY
+      ? ""
+      : `, ${getCountryName(company.country)}`;
   return `${getDisplayCompanyName(company)}, ${company.street} ${company.houseNumber}, ${company.zipCode} ${company.city}${country}`;
 };
 
@@ -61,8 +64,8 @@ export function InvoicePreviewSheet({ data }: { data: InvoicePreviewData }) {
         <p>
           {data.customerZipCode} {data.customerCity}
         </p>
-        {data.customerCountry !== "Deutschland" && (
-          <p>{data.customerCountry}</p>
+        {data.customerCountry !== DEFAULT_COUNTRY && (
+          <p>{getCountryName(data.customerCountry)}</p>
         )}
       </address>
 
@@ -113,7 +116,8 @@ function PreviewCompanyFooter({ company }: { company: InvoicePreviewCompany }) {
         </p>
         <p>
           {company.zipCode} {company.city}
-          {company.country !== "Deutschland" && `, ${company.country}`}
+          {company.country !== DEFAULT_COUNTRY &&
+            `, ${getCountryName(company.country)}`}
         </p>
       </div>
 

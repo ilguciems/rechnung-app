@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { PDFDocument, type PDFPage, rgb } from "pdf-lib";
 import type { InvoiceStatus } from "@/app/generated/prisma/client";
+import { DEFAULT_COUNTRY, getCountryName } from "@/lib/countries";
 import { formatDate } from "@/lib/format-date";
 import {
   computeInvoiceTotals,
@@ -115,11 +116,13 @@ export async function generateInvoicePDF(
 
   // top: small company address and invoice address
   y -= 40;
+  const countrySuffix =
+    company.country === DEFAULT_COUNTRY
+      ? ""
+      : `, ${getCountryName(company.country)}`;
   const companyAddress = `${companyName}, ${company.street} ${
     company.houseNumber
-  }, ${company.zipCode} ${company.city} ${
-    company.country === "Deutschland" ? "" : `, ${company.country}`
-  }`;
+  }, ${company.zipCode} ${company.city}${countrySuffix}`;
   y -= 40;
   page.drawText(companyAddress, { x: 50, y, size: 7, font });
   y -= 15;
@@ -139,8 +142,13 @@ export async function generateInvoicePDF(
     font,
   });
   y -= 15;
-  if (invoice.customerCountry !== "Deutschland") {
-    page.drawText(invoice.customerCountry, { x: 50, y, size: 12, font });
+  if (invoice.customerCountry !== DEFAULT_COUNTRY) {
+    page.drawText(getCountryName(invoice.customerCountry), {
+      x: 50,
+      y,
+      size: 12,
+      font,
+    });
   }
 
   y -= 70;

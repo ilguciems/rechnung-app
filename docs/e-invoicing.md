@@ -143,7 +143,7 @@ This is the real cost of the feature. Each item is a decision, not a bug:
 | --------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------- |
 | Prices                | stored **VAT included** (`getItemNetTotal` divides, unless the company is §19) | net unit price (BT-146) and net line amount (BT-131), rounded   |
 | Quantity unit         | free number, no unit                                                           | unit code (BT-130), e.g. `C62` (Stück), `HUR` (Stunde), `DAY`   |
-| Country               | free text, `"Deutschland"` from the form default                               | ISO 3166-1 alpha-2 (`DE`)                                       |
+| Country               | ISO 3166-1 alpha-2 as of 12.12.2026 (`DE`), displayed through ICU              | the same code, copied into BT-40 / BT-55                        |
 | House number          | own field `customerHouseNumber`                                                | folded into `StreetName`; `BuildingNumber` is not in the schema |
 | Seller tax identifier | `Company.ustId` **or** `Company.steuernummer`, both optional                   | at least one is mandatory (BT-31 / BT-32)                       |
 | Contact (XRechnung)   | `Company.phone`, `Company.email`; no contact person                            | BG-6: contact point, name (BT-41/42/43)                         |
@@ -214,12 +214,35 @@ terms are a question no dependency graph should have to answer. veraPDF accepts 
 - Note the realm trap: pdf-lib validates bytes with `instanceof Uint8Array`, so anything from `node:zlib`
   or `TextEncoder` has to be copied into a fresh array before it is handed over.
 
+### Phase 1c — country as ISO code (done)
+
+Country was free text defaulting to `"Deutschland"` in four columns, compared against that literal in six
+places, and resolvable to a code only through a 17-entry map of German _and_ English names kept for IBAN
+validation. EN 16931 wants `BT-40`/`BT-55` as ISO 3166-1 alpha-2, so the mapper would have had to guess.
+
+- `lib/countries.ts` lists every ISO 3166-1 alpha-2 code plus `XK`; the German label comes from
+  `Intl.DisplayNames("de")`, so a country rename arrives with CLDR instead of a code change.
+- `CountrySelect` is a searchable combobox — type `öst` or `at` — with Germany pinned on top and the rest
+  alphabetical. Typing something that is not a country clears the field, so a half-typed name cannot
+  reach a document.
+- Storage, defaults and the payload schema all speak codes; `getCountryName` produces the German text in
+  the PDF and the preview, so documents look exactly as before.
+- The migration converts the four columns and **recomputes `customer.normalizedKey`**, because the
+  country is part of the customer identity (§ the AGENTS.md invariant). It ends with a guard that raises
+  instead of storing a value that is still not a code.
+
+**Verified:** 250 codes, all nameable by ICU, no duplicate labels; keys recomputed by SQL match
+`customerKey()` on live rows; an AT invoice saved through the UI stores `AT` and prints "Österreich";
+veraPDF still PASS 3b; 227 tests, lint, typecheck and build green.
+
 ### Phase 2 — mapping layer
 
 - New `lib/einvoice/` with a pure `toEInvoice(invoice, companySnapshot, customer)` returning the engine's
   internal format.
 - Gross → net conversion with a single rounding helper, tax breakdown per rate, §19 exemption, address
   normalisation, unit codes, due date.
+- Country codes are already stored as ISO 3166-1 alpha-2 (Phase 1c), so `BT-40`/`BT-55` are a copy, not a
+  lookup.
 - Golden-file tests: §19, 19 %, 7 %, mixed rates, multiple lines, storno.
 - **Done when** the mapper is covered by tests and contains no `prisma` import.
 

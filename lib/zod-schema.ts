@@ -1,10 +1,10 @@
 import { z } from "zod";
 
+import { isCountryCode } from "@/lib/countries";
 import {
   bicRegex,
   genericIbanRegex,
   germanIbanRegex,
-  getCountryCode,
   isValidIbanChecksum,
 } from "@/lib/iban-utils";
 
@@ -56,13 +56,20 @@ const taxRateField = z
   .min(0, "Steuersatz muss zwischen 0 und 100 liegen")
   .max(100, "Steuersatz muss zwischen 0 und 100 liegen");
 
+/** ISO 3166-1 alpha-2, the shape an e-invoice expects in BT-40 and BT-55. */
+const countryField = z
+  .string({ error: "Land ist erforderlich" })
+  .trim()
+  .toUpperCase()
+  .refine(isCountryCode, "Land ist erforderlich");
+
 const companyFields = z.object({
   name: z.string().min(2, "Name ist erforderlich"),
   street: z.string().min(2, "Straße ist erforderlich"),
   city: z.string().min(2, "Stadt ist erforderlich"),
   zipCode: z.string().min(2, "PLZ ist erforderlich"),
   houseNumber: z.string().min(1, "Hausnummer ist erforderlich"),
-  country: z.string().min(2, "Land ist erforderlich"),
+  country: countryField,
   phone: z
     .string()
     .min(6, "Telefon ist erforderlich")
@@ -113,10 +120,7 @@ const companyFields = z.object({
 });
 
 export const companySchema = companyFields.superRefine((data, ctx) => {
-  const { iban, bic, country } = data;
-  const countryCode = getCountryCode(country);
-
-  if (!countryCode) return;
+  const { iban, bic, country: countryCode } = data;
 
   // --- IBAN ---
   if (iban) {
@@ -226,7 +230,7 @@ export const invoiceSchema = z
     customerHouseNumber: z.string().min(1, "Hausnummer ist erforderlich"),
     customerCity: z.string().min(2, "Stadt ist erforderlich"),
     customerZipCode: z.string().min(2, "PLZ ist erforderlich"),
-    customerCountry: z.string().min(2, "Land ist erforderlich"),
+    customerCountry: countryField,
     customerPhone: z
       .string()
       .transform((val) => normalizePhone(val))

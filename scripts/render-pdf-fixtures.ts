@@ -24,7 +24,7 @@ const company = {
   houseNumber: "11",
   zipCode: "40670",
   city: "Meerbusch",
-  country: "Deutschland",
+  country: "DE",
   phone: "+49 179 0000000",
   email: "beispiel@example.com",
   iban: "DE72050010517624560000",
@@ -60,7 +60,7 @@ const invoice = {
   customerHouseNumber: "1",
   customerZipCode: "10115",
   customerCity: "Berlin",
-  customerCountry: "Deutschland",
+  customerCountry: "DE",
   customerEmail: "kunde@example.com",
   customerPhone: null,
   items: [

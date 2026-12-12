@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { useAuth, useCompany, useCreateInvoice, useMailStatus } from "@/hooks";
 import { ROUTES } from "@/lib/api-routes";
+import { DEFAULT_COUNTRY } from "@/lib/countries";
 import {
   PAYMENT_METHOD_LABEL_KEYS,
   PAYMENT_METHODS,
@@ -17,6 +18,7 @@ import {
   invoiceSchema as schema,
 } from "@/lib/zod-schema";
 import AutoCompleteInput from "./AutoCompleteInput";
+import { CountrySelect } from "./CountrySelect";
 import EmailSettingHint from "./EmailSettingHint";
 import Input from "./Input";
 import { SelectField } from "./SelectField";
@@ -86,7 +88,7 @@ export default function InvoiceSection() {
       customerHouseNumber: "",
       customerCity: "",
       customerZipCode: "",
-      customerCountry: "Deutschland",
+      customerCountry: DEFAULT_COUNTRY,
       customerEmail: "",
       customerPhone: "",
       paidAtIssue: false,
@@ -111,7 +113,7 @@ export default function InvoiceSection() {
       customerHouseNumber: "",
       customerCity: "",
       customerZipCode: "",
-      customerCountry: "Deutschland",
+      customerCountry: DEFAULT_COUNTRY,
       customerEmail: "",
       customerPhone: "",
       paidAtIssue: false,
@@ -233,13 +235,14 @@ export default function InvoiceSection() {
             register={register}
             errors={errors}
           />
-          <Input
-            bgWhite
+          <CountrySelect
             name="customerCountry"
             label={t("country")}
-            className="col-span-2"
-            register={register}
+            control={control}
+            setValue={setValue}
             errors={errors}
+            bgWhite
+            className="col-span-2"
           />
           <Input
             bgWhite

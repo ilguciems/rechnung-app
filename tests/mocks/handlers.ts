@@ -32,7 +32,7 @@ const customers = [
     customerHouseNumber: "10",
     customerZipCode: "98765",
     customerCity: "Vienna",
-    customerCountry: "Österreich",
+    customerCountry: "AT",
     customerNumber: "KND-123",
   },
   {
@@ -42,7 +42,7 @@ const customers = [
     customerHouseNumber: "20",
     customerZipCode: "54321",
     customerCity: "Hamburg",
-    customerCountry: "Deutschland",
+    customerCountry: "DE",
     customerNumber: "KND-124",
   },
 ];
@@ -69,7 +69,7 @@ const companyPayload = {
   houseNumber: "1",
   zipCode: "12345",
   city: "Test City",
-  country: "Deutschland",
+  country: "DE",
   phone: "+49123456789",
   email: "OZ2m0@example.com",
   iban: "DE12345678901234567890",

@@ -8,7 +8,7 @@ const validCompany = {
   city: "Berlin",
   zipCode: "10115",
   houseNumber: "1",
-  country: "Deutschland",
+  country: "DE",
   phone: "+4915112345678",
   email: "a@b.de",
   isSubjectToVAT: false,
@@ -79,7 +79,7 @@ describe("zod schemas keep their custom messages", () => {
       customerHouseNumber: "1",
       customerCity: "Berlin",
       customerZipCode: "10115",
-      customerCountry: "Deutschland",
+      customerCountry: "DE",
       items: [
         { description: "Arbeit", quantity: "kaputt", unitPrice: "auch kaputt" },
       ],

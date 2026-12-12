@@ -61,7 +61,7 @@ const original = () => ({
   customerHouseNumber: "1",
   customerZipCode: "10115",
   customerCity: "Berlin",
-  customerCountry: "Deutschland",
+  customerCountry: "DE",
   customerEmail: "ada@example.com",
   customerPhone: null,
   items: [

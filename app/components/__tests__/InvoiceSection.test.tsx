@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import toast from "react-hot-toast";
+import { getCountryName } from "@/lib/countries";
 import { renderWithIntl } from "@/tests/test-utils";
 import InvoiceSection from "../InvoiceSection";
 
@@ -63,7 +64,7 @@ describe("InvoiceSection", () => {
     expect(screen.getByLabelText(/Hausnummer/i)).toHaveValue("10");
     expect(screen.getByLabelText(/PLZ/i)).toHaveValue("98765");
     expect(screen.getByLabelText(/Ort/i)).toHaveValue("Vienna");
-    expect(screen.getByLabelText(/Land/i)).toHaveValue("Österreich");
+    expect(screen.getByLabelText(/Land/i)).toHaveValue(getCountryName("AT"));
 
     // ==== AUTOCOMPLETE: Item ====
     const descInput = screen.getByLabelText(/Warenbeschreibung/i);

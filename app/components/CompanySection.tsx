@@ -13,6 +13,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { useCompany, useSaveCompany } from "@/hooks";
+import { DEFAULT_COUNTRY } from "@/lib/countries";
 import { formatPhone } from "@/lib/phone-utils";
 import {
   type Company,
@@ -20,6 +21,7 @@ import {
   HANDELSREGISTER_REQUIRED_FORMS,
   VAT_REQUIRED_FORMS,
 } from "@/lib/zod-schema";
+import { CountrySelect } from "./CountrySelect";
 import Input from "./Input";
 import { SelectField } from "./SelectField";
 
@@ -54,6 +56,7 @@ export default function CompanySection() {
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors, isSubmitting, isDirty, dirtyFields },
     watch,
     setValue,
@@ -69,7 +72,7 @@ export default function CompanySection() {
       city: "",
       zipCode: "",
       houseNumber: "",
-      country: "Deutschland",
+      country: DEFAULT_COUNTRY,
       phone: "",
       email: "",
       iban: "",
@@ -231,12 +234,13 @@ export default function CompanySection() {
             register={register}
             errors={errors}
           />
-          <Input<Company>
+          <CountrySelect
             name="country"
             label={t("country")}
-            className="col-span-2"
-            register={register}
+            control={control}
+            setValue={setValue}
             errors={errors}
+            className="col-span-2"
           />
           <Input<Company>
             name="phone"

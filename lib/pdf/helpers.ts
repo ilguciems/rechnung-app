@@ -1,4 +1,5 @@
 import { type PDFFont, type PDFPage, rgb } from "pdf-lib";
+import { DEFAULT_COUNTRY, getCountryName } from "@/lib/countries";
 import { getDisplayCompanyName } from "@/lib/legal-form";
 import { formatPhone } from "@/lib/phone-utils";
 import type { Company } from "@/lib/zod-schema";
@@ -142,7 +143,9 @@ export function drawFooter(
   });
   page.drawText(
     `${company.zipCode} ${company.city}${
-      company.country !== "Deutschland" ? `, ${company.country}` : ""
+      company.country !== DEFAULT_COUNTRY
+        ? `, ${getCountryName(company.country)}`
+        : ""
     }`,
     { x: leftX, y: footerY, size: 9, font },
   );

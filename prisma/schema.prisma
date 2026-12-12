@@ -227,7 +227,8 @@ model Company {
   houseNumber String
   zipCode     String
   city        String
-  country     String @default("Deutschland")
+  /// ISO 3166-1 alpha-2, see lib/countries.ts
+  country     String @default("DE")
 
   phone   String
   email   String
@@ -268,6 +269,7 @@ model CompanySnapshot {
   houseNumber String
   zipCode     String
   city        String
+  /// ISO 3166-1 alpha-2, see lib/countries.ts
   country     String
 
   phone   String
@@ -316,7 +318,8 @@ model Customer {
   houseNumber String
   zipCode     String
   city        String
-  country     String  @default("Deutschland")
+  /// ISO 3166-1 alpha-2, see lib/countries.ts
+  country     String  @default("DE")
   email       String?
   phone       String?
 
@@ -338,7 +341,8 @@ model Invoice {
   customerHouseNumber String
   customerZipCode     String
   customerCity        String
-  customerCountry     String @default("Deutschland")
+  /// ISO 3166-1 alpha-2, see lib/countries.ts
+  customerCountry     String @default("DE")
 
   customerEmail String?
   customerPhone String?

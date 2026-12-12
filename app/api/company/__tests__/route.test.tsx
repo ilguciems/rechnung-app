@@ -47,7 +47,7 @@ const storedCompany = {
   houseNumber: "1",
   zipCode: "12345",
   city: "Köln",
-  country: "Deutschland",
+  country: "DE",
   phone: "+491701234567",
   email: "a@b.de",
   iban: "DE89 3704 0044 0532 0130 00",

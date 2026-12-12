@@ -1,8 +1,4 @@
-import {
-  formatIbanInput,
-  getCountryCode,
-  isValidIbanChecksum,
-} from "../iban-utils";
+import { formatIbanInput, isValidIbanChecksum } from "../iban-utils";
 
 describe("formatIbanInput", () => {
   it("should format an IBAN input string", () => {
@@ -19,15 +15,5 @@ describe("isValidIbanChecksum", () => {
 
   it("should return false if the IBAN has an invalid checksum", () => {
     expect(isValidIbanChecksum("DE14500105171161985448")).toBe(false);
-  });
-});
-
-describe("getCountryCode", () => {
-  it("should extract the country code from an IBAN", () => {
-    expect(getCountryCode("Germany")).toBe("DE");
-  });
-
-  it("should return null if no country code is found", () => {
-    expect(getCountryCode("Unknown Country")).toBe(null);
   });
 });
