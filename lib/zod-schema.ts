@@ -69,6 +69,12 @@ const companyFields = z.object({
   city: z.string().min(2, "Stadt ist erforderlich"),
   zipCode: z.string().min(2, "PLZ ist erforderlich"),
   houseNumber: z.string().min(1, "Hausnummer ist erforderlich"),
+  addressSupplement: z
+    .string()
+    .trim()
+    .max(60, "Adresszusatz ist zu lang")
+    .optional()
+    .nullable(),
   country: countryField,
   phone: z
     .string()
@@ -228,6 +234,12 @@ export const invoiceSchema = z
     customerName: z.string().min(2, "Name ist erforderlich"),
     customerStreet: z.string().min(2, "Straße ist erforderlich"),
     customerHouseNumber: z.string().min(1, "Hausnummer ist erforderlich"),
+    customerAddressSupplement: z
+      .string()
+      .trim()
+      .max(60, "Adresszusatz ist zu lang")
+      .optional()
+      .nullable(),
     customerCity: z.string().min(2, "Stadt ist erforderlich"),
     customerZipCode: z.string().min(2, "PLZ ist erforderlich"),
     customerCountry: countryField,

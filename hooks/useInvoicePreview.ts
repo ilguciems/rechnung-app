@@ -15,6 +15,7 @@ export type InvoicePreviewCompany = {
   name: string;
   street: string;
   houseNumber: string;
+  addressSupplement: string | null;
   zipCode: string;
   city: string;
   country: string;
@@ -38,6 +39,7 @@ export type InvoicePreviewData = {
   customerName: string;
   customerStreet: string;
   customerHouseNumber: string;
+  customerAddressSupplement: string | null;
   customerZipCode: string;
   customerCity: string;
   customerCountry: string;

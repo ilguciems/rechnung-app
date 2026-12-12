@@ -203,6 +203,7 @@ export async function POST(
             customerName: original.customerName,
             customerStreet: original.customerStreet,
             customerHouseNumber: original.customerHouseNumber,
+            customerAddressSupplement: original.customerAddressSupplement,
             customerZipCode: original.customerZipCode,
             customerCity: original.customerCity,
             customerCountry: original.customerCountry,

@@ -38,6 +38,7 @@ export async function resolveCustomer(
             name: address.name.trim(),
             street: address.street.trim(),
             houseNumber: address.houseNumber.trim(),
+            addressSupplement: address.addressSupplement?.trim() || null,
             zipCode: address.zipCode.trim(),
             city: address.city.trim(),
             country: address.country.trim(),

@@ -4,6 +4,7 @@ const company = (overrides: Record<string, unknown> = {}) => ({
   name: "Beispielfirma",
   street: "Beispielweg",
   houseNumber: "11",
+  addressSupplement: null,
   zipCode: "40670",
   city: "Meerbusch",
   country: "DE",
@@ -28,6 +29,7 @@ const invoice = (overrides: Record<string, unknown> = {}) => ({
   customerName: "Beispielkunde",
   customerStreet: "Kundenstraße",
   customerHouseNumber: "7a",
+  customerAddressSupplement: null,
   customerZipCode: "10115",
   customerCity: "Berlin",
   customerCountry: "DE",
@@ -221,6 +223,14 @@ describe("toEInvoice", () => {
 
     expect(doc.buyer.streetName).toBe("Kundenstraße 7a");
     expect(doc.buyer.countryCode).toBe("DE");
+    expect(doc.buyer.addressLine2).toBeUndefined();
+  });
+
+  it("keeps the address supplement as the second address line", () => {
+    const doc = map({ customerAddressSupplement: "Hinterhaus 2" });
+
+    expect(doc.buyer.streetName).toBe("Kundenstraße 7a");
+    expect(doc.buyer.addressLine2).toBe("Hinterhaus 2");
   });
 
   it("dates an invoice in Berlin, not in UTC", () => {

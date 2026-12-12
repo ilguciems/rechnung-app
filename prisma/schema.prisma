@@ -225,6 +225,8 @@ model Company {
   name        String
   street      String
   houseNumber String
+  /// Optional building/annex line, printed under the street; BT-36 / BT-51.
+  addressSupplement String?
   zipCode     String
   city        String
   /// ISO 3166-1 alpha-2, see lib/countries.ts
@@ -267,6 +269,8 @@ model CompanySnapshot {
   name        String
   street      String
   houseNumber String
+  /// Optional building/annex line, printed under the street; BT-36 / BT-51.
+  addressSupplement String?
   zipCode     String
   city        String
   /// ISO 3166-1 alpha-2, see lib/countries.ts
@@ -316,6 +320,8 @@ model Customer {
   name        String
   street      String
   houseNumber String
+  /// Optional building/annex line, printed under the street; BT-36 / BT-51.
+  addressSupplement String?
   zipCode     String
   city        String
   /// ISO 3166-1 alpha-2, see lib/countries.ts
@@ -339,6 +345,8 @@ model Invoice {
 
   customerStreet      String
   customerHouseNumber String
+  /// Optional building/annex line, printed under the street; BT-36 / BT-51.
+  customerAddressSupplement String?
   customerZipCode     String
   customerCity        String
   /// ISO 3166-1 alpha-2, see lib/countries.ts

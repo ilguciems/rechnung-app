@@ -86,6 +86,7 @@ export default function InvoiceSection() {
       customerName: "",
       customerStreet: "",
       customerHouseNumber: "",
+      customerAddressSupplement: "",
       customerCity: "",
       customerZipCode: "",
       customerCountry: DEFAULT_COUNTRY,
@@ -111,6 +112,7 @@ export default function InvoiceSection() {
       customerName: "",
       customerStreet: "",
       customerHouseNumber: "",
+      customerAddressSupplement: "",
       customerCity: "",
       customerZipCode: "",
       customerCountry: DEFAULT_COUNTRY,
@@ -150,6 +152,10 @@ export default function InvoiceSection() {
     setValue("customerName", customer.customerName);
     setValue("customerStreet", customer.customerStreet);
     setValue("customerHouseNumber", customer.customerHouseNumber);
+    setValue(
+      "customerAddressSupplement",
+      customer.customerAddressSupplement ?? "",
+    );
     setValue("customerCity", customer.customerCity);
     setValue("customerZipCode", customer.customerZipCode);
     setValue("customerCountry", customer.customerCountry);
@@ -216,6 +222,14 @@ export default function InvoiceSection() {
             name="customerHouseNumber"
             label={t("houseNumber")}
             className="col-span-2 sm:col-span-1"
+            register={register}
+            errors={errors}
+          />
+          <Input
+            bgWhite
+            name="customerAddressSupplement"
+            label={t("addressSupplement")}
+            className="col-span-2"
             register={register}
             errors={errors}
           />

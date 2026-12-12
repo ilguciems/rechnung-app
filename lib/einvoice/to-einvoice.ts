@@ -33,6 +33,7 @@ export type EInvoiceInvoiceInput = {
   customerName: string;
   customerStreet: string;
   customerHouseNumber: string;
+  customerAddressSupplement?: string | null;
   customerZipCode: string;
   customerCity: string;
   customerCountry: string;
@@ -43,6 +44,7 @@ export type EInvoiceCompanyInput = {
   name: string;
   street: string;
   houseNumber: string;
+  addressSupplement?: string | null;
   zipCode: string;
   city: string;
   country: string;
@@ -108,6 +110,7 @@ const party = (
     name: string;
     street: string;
     houseNumber: string;
+    addressSupplement?: string | null;
     zipCode: string;
     city: string;
     country: string;
@@ -118,6 +121,7 @@ const party = (
   // EN 16931 has one street field and no building number of its own, so the
   // house number is folded in here rather than dropped.
   streetName: `${source.street.trim()} ${source.houseNumber.trim()}`.trim(),
+  addressLine2: source.addressSupplement?.trim() || undefined,
   city: source.city.trim(),
   postCode: source.zipCode.trim(),
   countryCode: source.country,
@@ -242,6 +246,7 @@ export function toEInvoice({
       name: invoice.customerName,
       street: invoice.customerStreet,
       houseNumber: invoice.customerHouseNumber,
+      addressSupplement: invoice.customerAddressSupplement,
       zipCode: invoice.customerZipCode,
       city: invoice.customerCity,
       country: invoice.customerCountry,

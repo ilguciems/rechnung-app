@@ -72,6 +72,7 @@ export default function CompanySection() {
       city: "",
       zipCode: "",
       houseNumber: "",
+      addressSupplement: "",
       country: DEFAULT_COUNTRY,
       phone: "",
       email: "",
@@ -217,6 +218,13 @@ export default function CompanySection() {
             name="houseNumber"
             label={t("houseNumber")}
             className="col-span-2 sm:col-span-1"
+            register={register}
+            errors={errors}
+          />
+          <Input<Company>
+            name="addressSupplement"
+            label={t("addressSupplement")}
+            className="col-span-2"
             register={register}
             errors={errors}
           />

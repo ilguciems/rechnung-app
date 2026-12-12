@@ -61,6 +61,9 @@ export function InvoicePreviewSheet({ data }: { data: InvoicePreviewData }) {
         <p>
           {data.customerStreet} {data.customerHouseNumber}
         </p>
+        {data.customerAddressSupplement && (
+          <p>{data.customerAddressSupplement}</p>
+        )}
         <p>
           {data.customerZipCode} {data.customerCity}
         </p>
@@ -113,6 +116,7 @@ function PreviewCompanyFooter({ company }: { company: InvoicePreviewCompany }) {
         </p>
         <p>
           {company.street} {company.houseNumber}
+          {company.addressSupplement && `, ${company.addressSupplement}`}
         </p>
         <p>
           {company.zipCode} {company.city}

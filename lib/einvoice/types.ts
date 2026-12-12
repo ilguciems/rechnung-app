@@ -20,6 +20,8 @@ export type Party = {
   name: string;
   /** BT-35 / BT-50: street and house number together, as EN 16931 wants them. */
   streetName: string;
+  /** BT-36 / BT-51: the optional second address line ("Hinterhaus 2"). */
+  addressLine2?: string;
   /** BT-37 / BT-52 */
   city: string;
   /** BT-38 / BT-53 */

@@ -234,6 +234,7 @@ export async function POST(req: Request) {
       name: data.customerName,
       street: data.customerStreet,
       houseNumber: data.customerHouseNumber,
+      addressSupplement: data.customerAddressSupplement,
       zipCode: data.customerZipCode,
       city: data.customerCity,
       country: data.customerCountry,
@@ -282,6 +283,8 @@ export async function POST(req: Request) {
           customerName: data.customerName.trim(),
           customerStreet: data.customerStreet.trim(),
           customerHouseNumber: data.customerHouseNumber.trim(),
+          customerAddressSupplement:
+            data.customerAddressSupplement?.trim() || null,
           customerZipCode: data.customerZipCode.trim(),
           customerCity: data.customerCity.trim(),
           customerCountry: data.customerCountry.trim(),

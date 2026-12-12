@@ -135,6 +135,15 @@ export async function generateInvoicePDF(
     size: 12,
     font,
   });
+  if (invoice.customerAddressSupplement) {
+    y -= 15;
+    page.drawText(invoice.customerAddressSupplement, {
+      x: 50,
+      y,
+      size: 12,
+      font,
+    });
+  }
   y -= 15;
   page.drawText(`${invoice.customerZipCode} ${invoice.customerCity}`, {
     x: 50,

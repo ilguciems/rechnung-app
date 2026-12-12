@@ -135,12 +135,17 @@ export function drawFooter(
     size: 9,
     font: boldFont,
   });
-  page.drawText(`${company.street} ${company.houseNumber}`, {
-    x: leftX,
-    y: footerY + 15,
-    size: 9,
-    font,
-  });
+  page.drawText(
+    `${company.street} ${company.houseNumber}${
+      company.addressSupplement ? `, ${company.addressSupplement}` : ""
+    }`,
+    {
+      x: leftX,
+      y: footerY + 15,
+      size: 9,
+      font,
+    },
+  );
   page.drawText(
     `${company.zipCode} ${company.city}${
       company.country !== DEFAULT_COUNTRY

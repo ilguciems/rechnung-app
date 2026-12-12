@@ -4,6 +4,7 @@ export type CustomerAddress = {
   name: string;
   street: string;
   houseNumber: string;
+  addressSupplement?: string | null;
   zipCode: string;
   city: string;
   country: string;
@@ -16,7 +17,7 @@ const normalize = (value: string | null | undefined) =>
 
 /**
  * Identity of a customer inside a company. The backfill in
- * prisma/migrations/20261115193000_add_customer_table computes the same hash
+ * prisma/migrations/20261212190000_add_address_supplement computes the same hash
  * in SQL (md5 over the normalized fields joined with "|"), so both
  * implementations have to stay in sync.
  */
@@ -27,6 +28,7 @@ export function customerKey(address: CustomerAddress): string {
         address.name,
         address.street,
         address.houseNumber,
+        address.addressSupplement,
         address.zipCode,
         address.city,
         address.country,

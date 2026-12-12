@@ -145,6 +145,7 @@ This is the real cost of the feature. Each item is a decision, not a bug:
 | Quantity unit         | free number, no unit                                                           | unit code (BT-130), e.g. `C62` (Stück), `HUR` (Stunde), `DAY`   |
 | Country               | ISO 3166-1 alpha-2 as of 12.12.2026 (`DE`), displayed through ICU              | the same code, copied into BT-40 / BT-55                        |
 | House number          | own field `customerHouseNumber`                                                | folded into `StreetName`; `BuildingNumber` is not in the schema |
+| Address supplement    | own field `addressSupplement` ("Hinterhaus 2", "c/o Buchhaltung")              | kept as its own line, `BT-36` / `BT-51`                         |
 | Seller tax identifier | `Company.ustId` **or** `Company.steuernummer`, both optional                   | at least one is mandatory (BT-31 / BT-32)                       |
 | Contact (XRechnung)   | `Company.phone`, `Company.email`; no contact person                            | BG-6: contact point, name (BT-41/42/43)                         |
 | Buyer reference       | none                                                                           | `BT-10` is mandatory in XRechnung                               |
