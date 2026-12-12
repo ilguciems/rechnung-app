@@ -110,14 +110,17 @@ export class EInvoiceError extends Error {
   }
 }
 
-/** EN 16931 dates are plain ISO dates, and an invoice is dated where it is issued. */
+/** Formatters are immutable, and building one per call is measurable.
+ * EN 16931 dates are plain ISO dates, and an invoice is dated where it is issued. */
+const berlinDate = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Berlin",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
 const toIsoDate = (value: Date | string): string => {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/Berlin",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date(value));
+  const parts = berlinDate.formatToParts(new Date(value));
 
   const part = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((entry) => entry.type === type)?.value ?? "";
