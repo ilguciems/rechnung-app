@@ -103,11 +103,22 @@ veraPDF      142 rules pass, 4 fail (70 failed checks)
   6.2.4.3-2  67× DeviceRGB without an RGB OutputIntent
 ```
 
-So the rendering is done and what is left is document metadata — Phase 1b. One more thing the probe taught
-us: **pdf-lib 1.17.1's subsetter is broken for some TTFs.** Arimo from Google Fonts renders as scattered
-glyphs, with `subset: true` and with `subset: false`, alone and inside the invoice; `@cantoo/pdf-lib`
+So the rendering was done and what was left was document metadata — Phase 1b. One more thing the probe
+taught us: **pdf-lib 1.17.1's subsetter is broken for some TTFs.** Arimo from Google Fonts renders as
+scattered glyphs, with `subset: true` and with `subset: false`, alone and inside the invoice; `@cantoo/pdf-lib`
 crashes on it inside `@pdf-lib/fontkit`. Liberation Sans subsets correctly. A font swap is never a pure
 configuration change: render a sample and look at it.
+
+**Metadata probe, after Phase 1b** — the same three document kinds, same validator:
+
+```
+invoice.pdf  PASS 3b
+storno.pdf   PASS 3b
+mahnung.pdf  PASS 3b
+```
+
+The page content streams are byte-identical to the files rendered before the metadata work, so the archive
+gains a conformance claim without the customer seeing a different document.
 
 ## 5. Where the e-invoice lives
 
@@ -176,18 +187,32 @@ never built: embedded fonts make the archived PDFs render identically everywhere
 - Do not swap these files without rendering a sample — pdf-lib's subsetter silently breaks some TTFs
   (§4).
 
-### Phase 1b — PDF/A-3 metadata
+### Phase 1b — PDF/A-3 metadata (done)
 
-Four rules still fail (§4), all of them document metadata rather than rendering:
+The four failing rules were all document metadata rather than rendering. `lib/pdf/pdfa.ts` now closes
+them, and every generator calls it before saving — invoice, storno and reminder alike:
 
-- **OutputIntent** with an sRGB ICC profile — fixes `6.2.4.3-2` (67 checks) and `6.2.10-2` together, since
-  both failures are "no RGB destination profile".
-- **XMP metadata stream** with `pdfaid:part = 3`, `pdfaid:conformance = B` and the usual `dc:`/`pdf:`
-  fields — fixes `6.6.2.1-1`.
-- **File identifier** `/ID` in the trailer — fixes `6.1.3-1`.
-- Add the veraPDF CLI run to CI over rendered fixtures (`verapdf/cli`, `-f 3b`) and assert PASS.
-- **Done when** veraPDF reports PASS for an invoice, a storno and a reminder, and the rendered pages are
-  byte-for-byte what they were before the metadata work.
+- **OutputIntent** pointing at an sRGB ICC profile — fixes `6.2.4.3-2` (67 checks) and `6.2.10-2`
+  together, because both were "no RGB destination profile".
+- **XMP metadata stream** with `pdfaid:part = 3`, `pdfaid:conformance = B`, `dc:title`/`dc:creator` and
+  the `xmp:` dates — fixes `6.6.2.1-1`. The values mirror the info dictionary we set immediately before,
+  because PDF/A compares the two.
+- **File identifier** `/ID` in the trailer — fixes `6.1.3-1`. Derived from the document title and its
+  creation date, so re-rendering the same invoice stays reproducible.
+- `scripts/render-pdf-fixtures.ts` renders one document of each kind, and the `pdfa` job in
+  [tests.yml](../.github/workflows/tests.yml) runs veraPDF over them. The image is pinned by digest
+  (1.30.4) because upstream publishes no versioned tags.
+
+The profile is **generated**, not shipped as a file (`lib/pdf/srgb-profile.ts`): a 2.5 KB ICC v2 matrix
+profile with the sRGB primaries, the sRGB tone curve sampled into 1024 entries and the nine tags such a
+profile needs. The widely copied `sRGB IEC61966-2.1` file is Hewlett-Packard's, and its redistribution
+terms are a question no dependency graph should have to answer. veraPDF accepts the generated one.
+
+- **Verified:** PASS 3b for an invoice, a storno and a reminder; the page content streams are
+  byte-identical to the pre-1b renders; the PDF still opens in Chrome and its title bar shows the
+  document number from `/Title`.
+- Note the realm trap: pdf-lib validates bytes with `instanceof Uint8Array`, so anything from `node:zlib`
+  or `TextEncoder` has to be copied into a fresh array before it is handed over.
 
 ### Phase 2 — mapping layer
 
@@ -245,6 +270,7 @@ Four rules still fail (§4), all of them document metadata rather than rendering
   for spreadsheet input, which we never use — it stays in the image but never runs).
 - Phase 1a added `@pdf-lib/fontkit` (~1 MB server-side) and `assets/fonts/` (~830 KB of TTF). Both are
   needed at render time, not in the browser bundle.
+- Phase 1b added no dependency: the sRGB profile is generated at runtime, and veraPDF runs only in CI.
 - The fonts sit in `assets/`, not `public/`: they are a server-side asset and must not be downloadable.
   The Dockerfile copies the whole repository, so they are in the image without a build step.
 - Pin the version and let Dependabot watch it: the EN 16931 rule sets change (XRechnung 3.0 → 3.0.x), and a
@@ -252,6 +278,12 @@ Four rules still fail (§4), all of them document metadata rather than rendering
 
 ## 10. Tests
 
+- `lib/__tests__/pdfa.test.ts`: the generated sRGB profile (signatures, the nine tags, the shared tone
+  curve, tag bounds) and `markAsPdfA3` (the `pdfaid` claim, the info/XMP agreement, the output intent, the
+  trailer identifier, running twice).
+- `scripts/render-pdf-fixtures.ts` + the `pdfa` CI job: veraPDF `-f 3b` over an invoice, a storno and a
+  reminder, and it must PASS. This is the gate that keeps a font or colour regression from reaching the
+  archive.
 - `lib/__tests__/einvoice-mapping.test.ts`: golden files per case (§19, 19 %, 7 %, mixed, multi-line,
   storno), the net conversion and its rounding, address and country normalisation.
 - `app/api/invoices/[id]/e-invoice/__tests__/route.test.tsx`: 401/403/404, 409 for missing tax identifier,

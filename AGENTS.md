@@ -69,6 +69,7 @@ Terminal rules live in VS Code User settings (`chat.tools.terminal.autoApprove`)
 - **A company that does not charge VAT never divides.** With `isSubjectToVAT === false` the stored price is already the amount owed, so `getItemNetTotal` returns the gross sum whatever rate an item still carries — otherwise the printed rows and the total disagree. New positions get no rate either: the form and `POST /api/invoices` both drop it for such a company.
 - **Payment status is not an invoice field.** It is bookkeeping state and must not change the customer-facing document — see [docs/invoicing-rules.md](docs/invoicing-rules.md). (The current `Bezahlt am` line in `lib/pdf/pdf.ts` is a known deviation.)
 - **Issued invoices are immutable.** Corrections are separate documents (`Rechnungskorrektur` / `Stornorechnung`), never an edit or delete of the original; note that `Gutschrift` in §14 Abs. 2 S. 5 UStG means self-billing by the customer.
+- **Every rendered PDF claims PDF/A-3B and has to keep passing.** `markAsPdfA3` from `lib/pdf/pdfa.ts` must run in any new generator, and the `pdfa` CI job runs veraPDF over `scripts/render-pdf-fixtures.ts` output — a font swap or a raw colour space change breaks that gate, not the page. pdf-lib checks bytes with `instanceof Uint8Array`, so bytes from `node:zlib` or `TextEncoder` need a fresh array first.
 
 ## Verification before committing
 

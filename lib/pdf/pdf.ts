@@ -19,6 +19,7 @@ import {
   drawWrappedText,
   measureWrappedHeight,
 } from "./helpers";
+import { markAsPdfA3 } from "./pdfa";
 
 export interface CreatedInvoice extends Invoice {
   invoiceNumber: string;
@@ -365,6 +366,11 @@ export async function generateInvoicePDF(
     });
   });
 
+  markAsPdfA3(pdfDoc, {
+    title: `${isStorno ? "Stornorechnung" : "Rechnung"} Nr. ${invoice.invoiceNumber}`,
+    createdAt: new Date(),
+  });
+
   const pdfBytes = await pdfDoc.save();
   return new Uint8Array(pdfBytes);
 }
@@ -574,6 +580,11 @@ export async function generateMahnungPDF(
   drawWrappedText(page, closingText, 50, y, 500, font, 11);
 
   drawFooter(page, company, FOOTER_Y, font, boldFont);
+
+  markAsPdfA3(pdfDoc, {
+    title: `Mahnung Nr. ${level} zur Rechnung ${invoice.invoiceNumber}`,
+    createdAt: new Date(),
+  });
 
   const pdfBytes = await pdfDoc.save();
   return new Uint8Array(pdfBytes);

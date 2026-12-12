@@ -29,3 +29,41 @@ jobs:
 
       - name: Run tests
         run: pnpm test
+
+  # Fonts, colour space and metadata decide whether an archived document really
+  # is the PDF/A-3B it claims to be; the validator is the only honest judge.
+  pdfa:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma Client
+        run: pnpm exec prisma generate
+        env:
+          DATABASE_URL: "postgresql://fake:fake@localhost:5432/fake"
+
+      - name: Render document fixtures
+        run: pnpm exec tsx scripts/render-pdf-fixtures.ts .pdf-fixtures
+
+      # veraPDF 1.30.4 by digest: the image is not tagged per release, and an
+      # upstream release must not be able to change what this gate accepts.
+      - name: Validate PDF/A-3B
+        run: |
+          docker run --rm -v "$PWD/.pdf-fixtures:/data" \
+            verapdf/cli@sha256:33c75662a7e35b4984b1debb67b6be92aaa7831137d3b78f555f67662f8e2733 \
+            -f 3b --format text --verbose \
+            /data/invoice.pdf /data/storno.pdf /data/mahnung.pdf

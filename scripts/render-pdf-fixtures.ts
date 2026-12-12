@@ -1,0 +1,104 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { generateInvoicePDF, generateMahnungPDF } from "@/lib/pdf";
+
+/**
+ * Renders one document of each kind the app prints, for inspection and for the
+ * PDF/A gate in CI:
+ *
+ *   pnpm exec tsx scripts/render-pdf-fixtures.ts .pdf-fixtures
+ *   docker run --rm -v "$PWD/.pdf-fixtures:/data" verapdf/cli \
+ *     -f 3b --format text --verbose /data/*.pdf
+ *
+ * The data below is synthetic. A fixture that drifts into looking like a real
+ * customer is a fixture nobody dares to change.
+ */
+const company = {
+  name: "Beispielfirma",
+  street: "Beispielweg",
+  houseNumber: "11",
+  zipCode: "40670",
+  city: "Meerbusch",
+  country: "Deutschland",
+  phone: "+49 179 0000000",
+  email: "beispiel@example.com",
+  iban: "DE72050010517624560000",
+  bic: "INGDDEFFXXX",
+  bank: "Beispielbank",
+  isSubjectToVAT: false,
+  firstTaxRate: 19,
+  secondTaxRate: 7,
+  legalForm: "KLEINGEWERBE",
+  logoUrl: null,
+  steuernummer: "123/123/123",
+  ustId: null,
+  handelsregisternummer: null,
+};
+
+const invoice = {
+  id: "fixture-invoice",
+  invoiceNumber: "INV-2026-0001",
+  customerNumber: "KND-0001",
+  createdAt: new Date("2026-01-02T09:00:00Z"),
+  status: "OPEN",
+  paidAtIssue: false,
+  paidAt: null,
+  paymentMethod: null,
+  deliveryMethod: "POST",
+  documentType: "INVOICE",
+  stornoOf: null,
+  firstReminderSentAt: null,
+  secondReminderSentAt: null,
+  thirdReminderSentAt: null,
+  customerName: "Beispielkunde",
+  customerStreet: "Kundenstraße",
+  customerHouseNumber: "1",
+  customerZipCode: "10115",
+  customerCity: "Berlin",
+  customerCountry: "Deutschland",
+  customerEmail: "kunde@example.com",
+  customerPhone: null,
+  items: [
+    { description: "Beratung", quantity: 1, unitPrice: 12, taxRate: null },
+    { description: "Material", quantity: 2, unitPrice: 23.67, taxRate: 19 },
+  ],
+};
+
+const outDir = path.resolve(process.argv[2] ?? ".pdf-fixtures");
+mkdirSync(outDir, { recursive: true });
+
+const write = (name: string, bytes: Uint8Array) => {
+  writeFileSync(path.join(outDir, name), bytes);
+  console.log(`${name}  ${bytes.length} bytes`);
+};
+
+write(
+  "invoice.pdf",
+  await generateInvoicePDF(invoice as never, company as never),
+);
+
+write(
+  "storno.pdf",
+  await generateInvoicePDF(
+    {
+      ...invoice,
+      invoiceNumber: "STO-2026-0001",
+      documentType: "STORNO",
+      status: "ISSUED",
+      items: invoice.items.map((item) => ({
+        ...item,
+        quantity: -item.quantity,
+      })),
+      stornoOf: {
+        invoiceNumber: "INV-2026-0001",
+        createdAt: invoice.createdAt,
+      },
+    } as never,
+    company as never,
+  ),
+);
+
+write(
+  "mahnung.pdf",
+  await generateMahnungPDF(invoice as never, company as never),
+);

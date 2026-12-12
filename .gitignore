@@ -40,6 +40,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# rendered PDF fixtures (scripts/render-pdf-fixtures.ts)
+/.pdf-fixtures
+
 # prisma
 /app/generated/prisma
 
