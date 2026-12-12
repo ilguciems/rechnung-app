@@ -12,11 +12,7 @@ import {
   PAYMENT_METHOD_LABEL_KEYS,
   PAYMENT_METHODS,
 } from "@/lib/payment-methods";
-import {
-  type Company,
-  type Invoice,
-  invoiceSchema as schema,
-} from "@/lib/zod-schema";
+import { type Company, type Invoice, invoiceSchemaFor } from "@/lib/zod-schema";
 import AutoCompleteInput from "./AutoCompleteInput";
 import { CountrySelect } from "./CountrySelect";
 import EmailSettingHint from "./EmailSettingHint";
@@ -47,17 +43,10 @@ export default function InvoiceSection() {
   const deleteButtonsRef = useRef<(HTMLButtonElement | null)[]>([]);
   const canSendEmail = mailStatus?.canSendEmail ?? false;
 
-  const invoiceSchema = useMemo(() => {
-    return schema.superRefine((data, ctx) => {
-      if (canSendEmail && (!data.customerEmail || data.customerEmail === "")) {
-        ctx.addIssue({
-          code: "custom",
-          message: t("emailRequired"),
-          path: ["customerEmail"],
-        });
-      }
-    });
-  }, [canSendEmail, t]);
+  const invoiceSchema = useMemo(
+    () => invoiceSchemaFor(canSendEmail, t("emailRequired")),
+    [canSendEmail, t],
+  );
 
   useEffect(() => {
     if (company) {
@@ -273,7 +262,7 @@ export default function InvoiceSection() {
           <Input
             bgWhite
             name="customerEmail"
-            label={`${t("emailOptional")}${canSendEmail ? "" : " (optional)"}`}
+            label={canSendEmail ? t("email") : t("emailOptional")}
             className="col-span-2 sm:col-span-1"
             register={register}
             errors={errors}

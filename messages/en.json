@@ -165,6 +165,7 @@
     "city": "City",
     "country": "Country",
     "phoneOptional": "Phone (optional)",
+    "email": "Email",
     "emailOptional": "Email (optional)",
     "buyerReference": "Buyer reference (optional)",
     "items": "Items",
@@ -665,6 +666,7 @@
     "einvoiceMissingLine": "An e-invoice needs at least one line",
     "einvoiceInvalidCountry": "An e-invoice needs the country stored as an ISO country code",
     "einvoiceRenderFailed": "The e-invoice could not be created",
-    "einvoiceUnsupportedFormat": "This e-invoice format is not supported"
+    "einvoiceUnsupportedFormat": "This e-invoice format is not supported",
+    "customerEmailRequired": "An email address is required for email delivery"
   }
 }

@@ -7,10 +7,11 @@ import { type InvoiceStatus, Prisma } from "@/app/generated/prisma/client";
 import { logActivity } from "@/lib/activity-log";
 import { auth } from "@/lib/auth";
 import { resolveCustomer } from "@/lib/customer";
+import { isMailConfigured } from "@/lib/email-capability";
 import { toInvoiceAmounts } from "@/lib/money";
 import { prisma } from "@/lib/prisma-client";
 import { validateQuery } from "@/lib/validateQuery";
-import { invoiceSchema as createInvoiceSchema } from "@/lib/zod-schema";
+import { invoiceSchemaFor } from "@/lib/zod-schema";
 
 const querySchema = z.object({
   search: z.string().optional(),
@@ -153,8 +154,9 @@ export async function POST(req: Request) {
     if (!session) {
       return NextResponse.json({ error: t2("unauthorized") }, { status: 401 });
     }
-    // 1. Validate input
-    const data = createInvoiceSchema.parse(await req.json());
+    // 1. Validate input. The organisation decides whether the invoice goes out
+    // by email, and that channel is frozen on creation - so it is fetched before
+    // the body is validated, which is what makes the email address mandatory.
     const userId = session.user.id;
     const organization = await prisma.organization.findFirst({
       where: {
@@ -167,7 +169,7 @@ export async function POST(req: Request) {
       select: {
         id: true,
         mailjet: {
-          select: { isEnabled: true },
+          select: { isEnabled: true, publicKeyEnc: true, privateKeyEnc: true },
         },
         company: {
           select: {
@@ -202,6 +204,11 @@ export async function POST(req: Request) {
         { status: 400 },
       );
     }
+
+    const data = invoiceSchemaFor(
+      isMailConfigured(organization.mailjet),
+      t2("customerEmailRequired"),
+    ).parse(await req.json());
 
     // 2. Check company exists
 

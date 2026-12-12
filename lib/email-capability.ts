@@ -11,6 +11,23 @@ export type EmailCapability = {
   reason: EmailCapabilityReason;
 };
 
+type MailConfig = {
+  isEnabled: boolean;
+  publicKeyEnc: string | null;
+  privateKeyEnc: string | null;
+};
+
+/**
+ * The same rule as `getEmailCapability`, for callers that already hold the
+ * configuration and only need the yes/no. Kept next to it so the two cannot
+ * drift: the UI decides "email is on" with this, and an invoice is refused
+ * without a customer address for the same reason.
+ */
+export const isMailConfigured = (
+  config: MailConfig | null | undefined,
+): boolean =>
+  Boolean(config?.isEnabled && config.publicKeyEnc && config.privateKeyEnc);
+
 /**
  * Whether email delivery is possible right now. Evaluated per request, never
  * cached on an invoice: disabling the dispatch or deleting the keys must not

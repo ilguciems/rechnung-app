@@ -290,6 +290,21 @@ export const invoiceSchema = z
 
 export type Invoice = z.infer<typeof invoiceSchema>;
 
+/**
+ * The delivery channel is frozen when the invoice is created, so an invoice
+ * planned for email has to carry an address at that moment — without one it
+ * silently falls back to post and the customer never gets a mail.
+ */
+export const invoiceSchemaFor = (
+  isEmailDeliveryEnabled: boolean,
+  message: string,
+) =>
+  invoiceSchema.superRefine((data, ctx) => {
+    if (isEmailDeliveryEnabled && !data.customerEmail?.trim()) {
+      ctx.addIssue({ code: "custom", message, path: ["customerEmail"] });
+    }
+  });
+
 const MAX_FILE_SIZE = 5000000;
 const ACCEPTED_IMAGE_TYPES = ["image/png"];
 

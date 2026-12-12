@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { Prisma } from "@/app/generated/prisma/client";
 import { auth } from "@/lib/auth";
+import { isMailConfigured } from "@/lib/email-capability";
 import { prisma } from "@/lib/prisma-client";
 
 export async function GET() {
@@ -59,7 +60,7 @@ export async function GET() {
       : 0;
 
     return NextResponse.json({
-      canSendEmail: isEnabled && hasKeys,
+      canSendEmail: isMailConfigured(organization.mailjet),
       isEnabled,
       hasKeys,
       undispatchedEmailInvoices,

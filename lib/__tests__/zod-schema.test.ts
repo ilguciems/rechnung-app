@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { invoiceSchema } from "../zod-schema";
+import { invoiceSchema, invoiceSchemaFor } from "../zod-schema";
 
 const base = {
   customerName: "Max Mustermann",
@@ -11,14 +11,21 @@ const base = {
   items: [{ description: "Beratung", quantity: 1, unitPrice: 100 }],
 };
 
-const paymentMethodError = (input: unknown) => {
-  const result = invoiceSchema.safeParse(input);
+const issueFor = (
+  schema: typeof invoiceSchema,
+  input: unknown,
+  field: string,
+) => {
+  const result = schema.safeParse(input);
 
   return result.success
     ? null
-    : (result.error.issues.find((issue) => issue.path[0] === "paymentMethod")
-        ?.message ?? null);
+    : (result.error.issues.find((issue) => issue.path[0] === field)?.message ??
+        null);
 };
+
+const paymentMethodError = (input: unknown) =>
+  issueFor(invoiceSchema, input, "paymentMethod");
 
 describe("invoiceSchema payment method", () => {
   it("requires a payment method when the invoice is paid at issuance", () => {
@@ -45,5 +52,36 @@ describe("invoiceSchema payment method", () => {
       invoiceSchema.safeParse({ ...base, paidAtIssue: false }).success,
     ).toBe(true);
     expect(invoiceSchema.safeParse(base).success).toBe(true);
+  });
+});
+
+describe("invoiceSchemaFor", () => {
+  const byEmail = invoiceSchemaFor(true, "E-Mail ist erforderlich");
+
+  it("requires the customer email when the invoice goes out by email", () => {
+    expect(issueFor(byEmail, base, "customerEmail")).toBe(
+      "E-Mail ist erforderlich",
+    );
+    // The form submits an empty input as an empty string, not as "missing".
+    expect(
+      issueFor(byEmail, { ...base, customerEmail: "" }, "customerEmail"),
+    ).toBe("E-Mail ist erforderlich");
+    expect(
+      byEmail.safeParse({ ...base, customerEmail: "kunde@example.com" })
+        .success,
+    ).toBe(true);
+  });
+
+  it("leaves the email optional when the invoice is posted", () => {
+    const byPost = invoiceSchemaFor(false, "E-Mail ist erforderlich");
+
+    expect(byPost.safeParse(base).success).toBe(true);
+    expect(byPost.safeParse({ ...base, customerEmail: "" }).success).toBe(true);
+  });
+
+  it("keeps the rest of the invoice rules", () => {
+    expect(
+      issueFor(byEmail, { ...base, paidAtIssue: true }, "paymentMethod"),
+    ).toBe("Zahlungsart ist erforderlich");
   });
 });
