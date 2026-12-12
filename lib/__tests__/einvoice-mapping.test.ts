@@ -1,0 +1,247 @@
+import { toEInvoice } from "../einvoice/to-einvoice";
+
+const company = (overrides: Record<string, unknown> = {}) => ({
+  name: "Beispielfirma",
+  street: "Beispielweg",
+  houseNumber: "11",
+  zipCode: "40670",
+  city: "Meerbusch",
+  country: "DE",
+  phone: "+49 179 0000000",
+  email: "beispiel@example.com",
+  iban: "DE72 0500 1051 7624 5600 00",
+  bic: "INGDDEFFXXX",
+  ustId: null,
+  steuernummer: "123/123/123",
+  handelsregisternummer: null,
+  isSubjectToVAT: true,
+  ...overrides,
+});
+
+const invoice = (overrides: Record<string, unknown> = {}) => ({
+  invoiceNumber: "INV-2026-0001",
+  createdAt: new Date("2026-01-02T09:00:00Z"),
+  documentType: "INVOICE",
+  items: [
+    { description: "Beratung", quantity: 1, unitPrice: 119, taxRate: 19 },
+  ],
+  customerName: "Beispielkunde",
+  customerStreet: "Kundenstraße",
+  customerHouseNumber: "7a",
+  customerZipCode: "10115",
+  customerCity: "Berlin",
+  customerCountry: "DE",
+  stornoOf: null,
+  ...overrides,
+});
+
+const map = (invoiceOverrides = {}, companyOverrides = {}) =>
+  toEInvoice({
+    invoice: invoice(invoiceOverrides) as never,
+    company: company(companyOverrides) as never,
+  });
+
+describe("toEInvoice", () => {
+  it("maps an invoice with a standard rate", () => {
+    const doc = map();
+
+    expect(doc.documentTypeCode).toBe("380");
+    expect(doc.profile).toBe("EN16931");
+    expect(doc.issueDate).toBe("2026-01-02");
+    expect(doc.dueDate).toBe("2026-02-01");
+    expect(doc.currency).toBe("EUR");
+
+    expect(doc.lines).toEqual([
+      {
+        id: "1",
+        name: "Beratung",
+        quantity: 1,
+        unitCode: "C62",
+        netUnitPrice: 100,
+        netAmount: 100,
+        vatCategory: "S",
+        vatRate: 19,
+      },
+    ]);
+    expect(doc.taxBreakdown).toEqual([
+      {
+        vatCategory: "S",
+        vatRate: 19,
+        basisAmount: 100,
+        taxAmount: 19,
+      },
+    ]);
+    expect(doc.totals).toEqual({
+      lineNetTotal: 100,
+      taxExclusiveAmount: 100,
+      taxTotalAmount: 19,
+      taxInclusiveAmount: 119,
+      payableAmount: 119,
+    });
+  });
+
+  it("turns the stored gross price into a net unit price", () => {
+    const doc = map({
+      items: [
+        { description: "Ware", quantity: 3, unitPrice: 23.67, taxRate: 19 },
+      ],
+    });
+
+    expect(doc.lines[0].netUnitPrice).toBeCloseTo(19.8907563, 6);
+    expect(doc.lines[0].netAmount).toBe(59.67);
+    expect(doc.totals.taxTotalAmount).toBe(11.34);
+    expect(doc.totals.payableAmount).toBe(71.01);
+  });
+
+  it("groups the lines per rate and sums the rounded amounts", () => {
+    const doc = map({
+      items: [
+        { description: "A", quantity: 2, unitPrice: 119, taxRate: 19 },
+        { description: "B", quantity: 1, unitPrice: 107, taxRate: 7 },
+        { description: "C", quantity: 1, unitPrice: 11.9, taxRate: 19 },
+      ],
+    });
+
+    expect(doc.taxBreakdown).toEqual([
+      { vatCategory: "S", vatRate: 19, basisAmount: 210, taxAmount: 39.9 },
+      { vatCategory: "S", vatRate: 7, basisAmount: 100, taxAmount: 7 },
+    ]);
+    expect(doc.totals.taxExclusiveAmount).toBe(310);
+    expect(doc.totals.taxTotalAmount).toBe(46.9);
+    expect(doc.totals.payableAmount).toBe(356.9);
+  });
+
+  it("keeps TaxExclusiveAmount equal to the sum of the lines", () => {
+    const doc = map({
+      items: Array.from({ length: 7 }, (_, index) => ({
+        description: `Position ${index + 1}`,
+        quantity: index + 1,
+        unitPrice: 3.33 + index,
+        taxRate: 19,
+      })),
+    });
+
+    const sum = doc.lines.reduce((total, line) => total + line.netAmount, 0);
+
+    expect(doc.totals.taxExclusiveAmount).toBeCloseTo(sum, 10);
+    expect(doc.totals.payableAmount).toBe(
+      doc.totals.taxExclusiveAmount + doc.totals.taxTotalAmount,
+    );
+  });
+
+  it("exempts a small business and keeps its prices as they are", () => {
+    const doc = map(
+      {
+        items: [
+          { description: "Ware", quantity: 2, unitPrice: 20, taxRate: 19 },
+        ],
+      },
+      { isSubjectToVAT: false, ustId: null, steuernummer: "123/123/123" },
+    );
+
+    expect(doc.lines[0]).toMatchObject({
+      netUnitPrice: 20,
+      netAmount: 40,
+      vatCategory: "E",
+      vatRate: 0,
+    });
+    expect(doc.taxBreakdown).toEqual([
+      {
+        vatCategory: "E",
+        vatRate: 0,
+        basisAmount: 40,
+        taxAmount: 0,
+        exemptionReason:
+          "Hinweis: Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.",
+      },
+    ]);
+    expect(doc.totals.payableAmount).toBe(40);
+  });
+
+  it("marks a zero rate on a taxable company as zero rated, not exempt", () => {
+    const doc = map({
+      items: [{ description: "Ware", quantity: 1, unitPrice: 50, taxRate: 0 }],
+    });
+
+    expect(doc.lines[0].vatCategory).toBe("Z");
+    expect(doc.taxBreakdown[0].exemptionReason).toBeUndefined();
+    expect(doc.totals.payableAmount).toBe(50);
+  });
+
+  it("turns a storno into a credit note with positive amounts", () => {
+    const doc = map({
+      invoiceNumber: "STO-2026-0001",
+      documentType: "STORNO",
+      items: [
+        { description: "Beratung", quantity: -2, unitPrice: 119, taxRate: 19 },
+      ],
+      stornoOf: {
+        invoiceNumber: "INV-2026-0001",
+        createdAt: new Date("2026-01-02T09:00:00Z"),
+      },
+    });
+
+    expect(doc.documentTypeCode).toBe("381");
+    expect(doc.lines[0].quantity).toBe(2);
+    expect(doc.lines[0].netAmount).toBe(200);
+    expect(doc.totals.payableAmount).toBe(238);
+    expect(doc.precedingInvoice).toEqual({
+      number: "INV-2026-0001",
+      issueDate: "2026-01-02",
+    });
+  });
+
+  it("carries the seller identifiers, contact and bank details", () => {
+    const doc = map(
+      {},
+      { ustId: "DE123456789", handelsregisternummer: "HRB 12345" },
+    );
+
+    expect(doc.seller).toEqual({
+      name: "Beispielfirma",
+      streetName: "Beispielweg 11",
+      city: "Meerbusch",
+      postCode: "40670",
+      countryCode: "DE",
+      vatIdentifier: "DE123456789",
+      taxIdentifier: "123/123/123",
+      legalRegistrationId: "HRB 12345",
+      contact: { phone: "+49 179 0000000", email: "beispiel@example.com" },
+    });
+    expect(doc.paymentMeans).toEqual({
+      typeCode: "58",
+      iban: "DE72050010517624560000",
+      bic: "INGDDEFFXXX",
+    });
+    expect(doc.paymentTerms).toBe("Zahlungsziel: 30 Tage ab Rechnungsdatum");
+  });
+
+  it("folds the house number into the street name", () => {
+    const doc = map();
+
+    expect(doc.buyer.streetName).toBe("Kundenstraße 7a");
+    expect(doc.buyer.countryCode).toBe("DE");
+  });
+
+  it("dates an invoice in Berlin, not in UTC", () => {
+    // 23:30 UTC on the 31st is the 1st in Berlin.
+    const doc = map({ createdAt: new Date("2026-01-31T23:30:00Z") });
+
+    expect(doc.issueDate).toBe("2026-02-01");
+    expect(doc.dueDate).toBe("2026-03-03");
+  });
+
+  it("refuses a company without any tax identifier", () => {
+    expect(() => map({}, { ustId: null, steuernummer: null })).toThrow(
+      /VAT ID/,
+    );
+  });
+
+  it("refuses a country that is not an ISO code", () => {
+    expect(() => map({ customerCountry: "Deutschland" })).toThrow(/ISO 3166-1/);
+  });
+
+  it("refuses an invoice without lines", () => {
+    expect(() => map({ items: [] })).toThrow(/at least one line/);
+  });
+});

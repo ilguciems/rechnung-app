@@ -3,6 +3,7 @@ import path from "node:path";
 import { PDFDocument, type PDFPage, rgb } from "pdf-lib";
 import type { InvoiceStatus } from "@/app/generated/prisma/client";
 import { DEFAULT_COUNTRY, getCountryName } from "@/lib/countries";
+import { SMALL_BUSINESS_NOTE } from "@/lib/document-terms";
 import { formatDate } from "@/lib/format-date";
 import {
   computeInvoiceTotals,
@@ -337,10 +338,7 @@ export async function generateInvoicePDF(
       color: rgb(0, 0, 0),
     });
     y -= 30;
-    page.drawText(
-      "Hinweis: Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.",
-      { x: 50, y, size: 11, font },
-    );
+    page.drawText(SMALL_BUSINESS_NOTE, { x: 50, y, size: 11, font });
   }
 
   // final thank you

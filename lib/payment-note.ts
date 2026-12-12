@@ -1,3 +1,5 @@
+import { PAYMENT_TERM_DAYS } from "@/lib/document-terms";
+
 type PaymentNoteInvoice = {
   status: "OPEN" | "PAID" | "ISSUED" | "CANCELLED";
   paidAtIssue?: boolean;
@@ -21,7 +23,7 @@ export function getInvoicePaymentNote(invoice: PaymentNoteInvoice): string {
   }
 
   if (invoice.status === "OPEN") {
-    return "Zahlungsziel: 30 Tage ab Rechnungsdatum";
+    return `Zahlungsziel: ${PAYMENT_TERM_DAYS} Tage ab Rechnungsdatum`;
   }
 
   return "";

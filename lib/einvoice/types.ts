@@ -1,0 +1,123 @@
+/**
+ * Our own semantic model of an EN 16931 invoice.
+ *
+ * It is deliberately not the shape `@e-invoice-eu/core` expects: that format is
+ * a flat Peppol-UBL-ish JSON with attribute keys (`"cbc:TaxAmount@currencyID"`),
+ * an implementation detail of one serializer. Keeping the mapper on neutral
+ * terms means the engine can be swapped — or a second serializer added — without
+ * touching the arithmetic, and it lets the mapper be tested without the engine.
+ * The adapter that turns this into the engine's format arrives with Phase 3.
+ *
+ * Every field names the business term it becomes, so the mapping can be checked
+ * against the standard rather than against someone's memory.
+ */
+
+/** BT-151 / BT-118: S = standard rate, Z = zero rated, E = exempt (§19). */
+export type VatCategory = "S" | "Z" | "E";
+
+export type Party = {
+  /** BT-27 / BT-44 */
+  name: string;
+  /** BT-35 / BT-50: street and house number together, as EN 16931 wants them. */
+  streetName: string;
+  /** BT-37 / BT-52 */
+  city: string;
+  /** BT-38 / BT-53 */
+  postCode: string;
+  /** BT-40 / BT-55: ISO 3166-1 alpha-2. */
+  countryCode: string;
+  /** BT-31, seller only. */
+  vatIdentifier?: string;
+  /** BT-32, seller only. */
+  taxIdentifier?: string;
+  /** BT-30, seller only. */
+  legalRegistrationId?: string;
+  /** BG-6, seller only. */
+  contact?: {
+    name?: string;
+    phone?: string;
+    email?: string;
+  };
+};
+
+export type EInvoiceLine = {
+  /** BT-126 */
+  id: string;
+  /** BT-153 */
+  name: string;
+  /** BT-129, always positive — EN 16931 has no negative quantity. */
+  quantity: number;
+  /** BT-130 */
+  unitCode: string;
+  /** BT-146, net of VAT, not rounded for display. */
+  netUnitPrice: number;
+  /** BT-131, rounded to cents. */
+  netAmount: number;
+  /** BT-151 */
+  vatCategory: VatCategory;
+  /** BT-152, percent. */
+  vatRate: number;
+};
+
+export type TaxBreakdown = {
+  /** BT-118 */
+  vatCategory: VatCategory;
+  /** BT-119, percent. */
+  vatRate: number;
+  /** BT-116 */
+  basisAmount: number;
+  /** BT-117 */
+  taxAmount: number;
+  /** BT-120, required when the category is E. */
+  exemptionReason?: string;
+};
+
+export type EInvoiceTotals = {
+  /** BT-106: the sum of the line amounts. */
+  lineNetTotal: number;
+  /** BT-109: what the lines are worth without VAT. */
+  taxExclusiveAmount: number;
+  /** BT-110 */
+  taxTotalAmount: number;
+  /** BT-112 */
+  taxInclusiveAmount: number;
+  /** BT-115 */
+  payableAmount: number;
+};
+
+export type EInvoiceDocument = {
+  profile: "EN16931";
+  /** BT-3: 380 invoice, 381 credit note (our storno). */
+  documentTypeCode: "380" | "381";
+  /** BT-1 */
+  invoiceNumber: string;
+  /** BT-2, YYYY-MM-DD */
+  issueDate: string;
+  /** BT-9, YYYY-MM-DD */
+  dueDate: string;
+  /** BT-5 */
+  currency: "EUR";
+  seller: Party;
+  buyer: Party;
+  lines: EInvoiceLine[];
+  taxBreakdown: TaxBreakdown[];
+  totals: EInvoiceTotals;
+  /** BG-16 */
+  paymentMeans: {
+    /** BT-81; 58 is a SEPA credit transfer. */
+    typeCode: string;
+    /** BT-84 */
+    iban?: string;
+    /** BT-86 */
+    bic?: string;
+  };
+  /** BT-20 */
+  paymentTerms?: string;
+  /** BG-3, mandatory on a credit note so the recipient can match it. */
+  precedingInvoice?: {
+    /** BT-25 */
+    number: string;
+    /** BT-26 */
+    issueDate: string;
+  };
+};

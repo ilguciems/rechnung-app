@@ -1,9 +1,10 @@
+import { roundAmount } from "@/lib/money";
+
 type TotalsItem = {
   quantity: number;
   unitPrice: number;
   taxRate?: number | null;
 };
-
 export type InvoiceTotals = {
   /** Sum of the line amounts without the VAT they include. */
   netTotal: number;
@@ -34,36 +35,47 @@ export const getItemNetTotal = (
     : getItemGrossTotal(item);
 
 /**
- * Single source of truth for the invoice totals: the PDF renderer and the HTML
- * preview both go through here, so a change can never make them drift apart.
+ * Single source of truth for the invoice totals: the PDF renderer, the HTML
+ * preview and the e-invoice mapper all go through here, so a change can never
+ * make them drift apart.
+ *
+ * Cents are the unit of an invoice, so every line is rounded once and the sums
+ * are built from those rounded amounts. Summing unrounded values and rounding
+ * the result would let a cent appear out of nowhere — and EN 16931 compares
+ * `TaxExclusiveAmount` against the sum of the line amounts, so an e-invoice
+ * built on unrounded lines fails its own arithmetic.
  */
 export function computeInvoiceTotals(
   items: readonly TotalsItem[],
   { isSubjectToVAT }: { isSubjectToVAT: boolean },
 ): InvoiceTotals {
   let netTotal = 0;
-  const vatByRate: Record<number, number> = {};
+  const netByRate = new Map<number, number>();
 
   for (const item of items) {
     const rate = getItemTaxRate(item);
-    const itemNet = getItemNetTotal(item, { isSubjectToVAT });
+    const itemNet = roundAmount(getItemNetTotal(item, { isSubjectToVAT }));
 
     netTotal += itemNet;
-
-    if (isSubjectToVAT && rate > 0) {
-      vatByRate[rate] = (vatByRate[rate] ?? 0) + (itemNet * rate) / 100;
-    }
+    netByRate.set(rate, (netByRate.get(rate) ?? 0) + itemNet);
   }
 
-  const vatTotal = Object.values(vatByRate).reduce(
-    (sum, value) => sum + value,
-    0,
+  const vatByRate: Record<number, number> = {};
+
+  for (const [rate, basis] of netByRate) {
+    if (!isSubjectToVAT || rate <= 0) continue;
+
+    vatByRate[rate] = roundAmount((basis * rate) / 100);
+  }
+
+  const vatTotal = roundAmount(
+    Object.values(vatByRate).reduce((sum, value) => sum + value, 0),
   );
 
   return {
-    netTotal,
+    netTotal: roundAmount(netTotal),
     vatByRate,
     vatTotal,
-    grossTotal: isSubjectToVAT ? netTotal + vatTotal : netTotal,
+    grossTotal: roundAmount(isSubjectToVAT ? netTotal + vatTotal : netTotal),
   };
 }

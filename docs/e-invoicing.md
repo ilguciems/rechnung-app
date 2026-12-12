@@ -152,13 +152,15 @@ This is the real cost of the feature. Each item is a decision, not a bug:
 | Due date              | implied by the payment note ("30 Tage")                                        | `cbc:DueDate`, derived from issue date + term                   |
 | Storno amounts        | stored as **negative quantities**                                              | 381/384 with positive amounts (see §7)                          |
 
-Rounding has to be defined once: net line amounts are rounded per line, the tax breakdown sums those
-rounded amounts, and `PayableAmount` must equal `TaxInclusiveAmount`. The engine validates this, so a
-mismatch surfaces as a hard error rather than as a wrong document.
+Rounding is defined once, in `computeInvoiceTotals`: every line is rounded to cents and the sums are built
+from those rounded amounts, so `TaxExclusiveAmount` equals the sum of the line amounts and `PayableAmount`
+equals `TaxInclusiveAmount` — both of which EN 16931 (and the engine) check. Rounding the sum instead of
+each line would let a cent appear out of nowhere: ten lines of 1.00 € at 7 % are 9.35 € unrounded but
+9.30 € line by line. The PDF, the preview and the e-invoice all read the same function.
 
-Small business (§19 UStG) is a supported case, not an exception: tax category `E`, rate `0`, and
-`cbc:TaxExemptionReason` with the wording already used on the PDF
-("Kleinunternehmer gemäß § 19 UStG"). It must be the _same_ wording, or the XML and the page disagree.
+Small business (§19 UStG) is a supported case, not an exception: tax category `E`, rate `0`, and the
+exemption reason is the wording the page prints, taken from `lib/document-terms.ts` — one constant, so the
+XML and the page cannot disagree. A taxable company with a zero rate becomes category `Z` instead.
 
 ## 7. Storno
 
@@ -235,16 +237,36 @@ validation. EN 16931 wants `BT-40`/`BT-55` as ISO 3166-1 alpha-2, so the mapper 
 `customerKey()` on live rows; an AT invoice saved through the UI stores `AT` and prints "Österreich";
 veraPDF still PASS 3b; 227 tests, lint, typecheck and build green.
 
-### Phase 2 — mapping layer
+### Phase 2 — mapping layer (done)
 
-- New `lib/einvoice/` with a pure `toEInvoice(invoice, companySnapshot, customer)` returning the engine's
-  internal format.
-- Gross → net conversion with a single rounding helper, tax breakdown per rate, §19 exemption, address
-  normalisation, unit codes, due date.
-- Country codes are already stored as ISO 3166-1 alpha-2 (Phase 1c), so `BT-40`/`BT-55` are a copy, not a
-  lookup.
-- Golden-file tests: §19, 19 %, 7 %, mixed rates, multiple lines, storno.
-- **Done when** the mapper is covered by tests and contains no `prisma` import.
+`lib/einvoice/` holds the mapping, and it stops at a **neutral model** rather than at the engine's JSON:
+
+- `types.ts` describes an EN 16931 invoice, every field annotated with the business term it becomes
+  (`BT-146`, `BT-131`, `BG-16` …). The engine's format is a flat Peppol-UBL-ish JSON keyed by attribute
+  (`"cbc:TaxAmount@currencyID"`) — a serializer detail. Mapping straight into it would tie the arithmetic
+  to one library and make the tests assert someone else's conventions; the adapter that converts this
+  model into the engine format belongs to Phase 3 and is a mechanical pass.
+- `toEInvoice({ invoice, company })` is pure: no Prisma, no clock, no I/O. It takes the **frozen** data —
+  the invoice row carries its own copy of the customer address — so the same invoice always maps to the
+  same document.
+- Gross → net per line against the `computeInvoiceTotals` rounding, `BT-130` unit code defaulting to
+  `C62` (`Stück`) until the form has a unit field, `BT-35`/`BT-50` street with the house number folded in,
+  `BT-9` due date as issue date + `PAYMENT_TERM_DAYS`, `BG-16` payment means `58` with the company IBAN.
+- A storno becomes a credit note (`381`) with **positive** amounts and `BG-3` pointing at the original —
+  EN 16931 has no negative quantity, and our rows store the reversal as negative quantities.
+- Missing seller tax identifier (`BT-31`/`BT-32`), a non-ISO country or an empty invoice throw an
+  `EInvoiceError` with a code, so Phase 3 can answer 409 with a readable message instead of emitting a
+  document a validator rejects.
+
+**Verified:** 13 mapper tests — standard rate, gross→net, mixed rates and grouping, the
+`TaxExclusiveAmount` = Σ lines invariant, §19 exemption with the page's wording, zero-rated lines, storno
+sign flip and `BillingReference`, seller identifiers and payment means, house-number folding, the
+Berlin-vs-UTC date and the three refusals. Plus one totals test pinning per-line rounding (ten lines of
+1.00 € at 7 % → 9.30 €, not 9.35 €).
+
+Still open for later phases: a unit per line from the form (Phase 6), a contact person and a buyer
+reference for XRechnung (Phase 6), and the `paymentTerms` of an invoice that was paid at issue — the
+mapper takes the wording as an option instead of inferring it from the bookkeeping status.
 
 ### Phase 3 — XRechnung XML
 
@@ -307,8 +329,9 @@ veraPDF still PASS 3b; 227 tests, lint, typecheck and build green.
 - `scripts/render-pdf-fixtures.ts` + the `pdfa` CI job: veraPDF `-f 3b` over an invoice, a storno, a
   reminder and a multi-page invoice, and it must PASS. This is the gate that keeps a font or colour
   regression from reaching the archive; the long one doubles as the pagination check.
-- `lib/__tests__/einvoice-mapping.test.ts`: golden files per case (§19, 19 %, 7 %, mixed, multi-line,
-  storno), the net conversion and its rounding, address and country normalisation.
+- `lib/__tests__/einvoice-mapping.test.ts`: the mapper — standard rate, gross→net, mixed rates and
+  grouping, the `TaxExclusiveAmount` = Σ lines invariant, §19, zero rated, storno, identifiers, dates and
+  the refusals; and `lib/__tests__/invoice-totals.test.ts` for the per-line rounding it depends on.
 - `app/api/invoices/[id]/e-invoice/__tests__/route.test.tsx`: 401/403/404, 409 for missing tax identifier,
   the happy path returning `application/xml`.
 - CI job: veraPDF for PDF/A-3, the external validator for the XML.
