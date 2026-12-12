@@ -281,9 +281,9 @@ terms are a question no dependency graph should have to answer. veraPDF accepts 
 - `lib/__tests__/pdfa.test.ts`: the generated sRGB profile (signatures, the nine tags, the shared tone
   curve, tag bounds) and `markAsPdfA3` (the `pdfaid` claim, the info/XMP agreement, the output intent, the
   trailer identifier, running twice).
-- `scripts/render-pdf-fixtures.ts` + the `pdfa` CI job: veraPDF `-f 3b` over an invoice, a storno and a
-  reminder, and it must PASS. This is the gate that keeps a font or colour regression from reaching the
-  archive.
+- `scripts/render-pdf-fixtures.ts` + the `pdfa` CI job: veraPDF `-f 3b` over an invoice, a storno, a
+  reminder and a multi-page invoice, and it must PASS. This is the gate that keeps a font or colour
+  regression from reaching the archive; the long one doubles as the pagination check.
 - `lib/__tests__/einvoice-mapping.test.ts`: golden files per case (§19, 19 %, 7 %, mixed, multi-line,
   storno), the net conversion and its rounding, address and country normalisation.
 - `app/api/invoices/[id]/e-invoice/__tests__/route.test.tsx`: 401/403/404, 409 for missing tax identifier,

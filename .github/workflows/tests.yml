@@ -66,4 +66,5 @@ jobs:
           docker run --rm -v "$PWD/.pdf-fixtures:/data" \
             verapdf/cli@sha256:33c75662a7e35b4984b1debb67b6be92aaa7831137d3b78f555f67662f8e2733 \
             -f 3b --format text --verbose \
-            /data/invoice.pdf /data/storno.pdf /data/mahnung.pdf
+            /data/invoice.pdf /data/storno.pdf /data/mahnung.pdf \
+            /data/long-invoice.pdf

@@ -290,17 +290,9 @@ export async function generateInvoicePDF(
   // totals area (ensure fits)
   // ===================
   if (y - 120 < BOTTOM_MARGIN) {
+    // Nothing follows the totals, so the continuation page starts without the
+    // table header — an orphan header above empty space reads like a bug.
     addNewPage();
-    y = drawTableHeader(
-      page,
-      y,
-      headers,
-      colWidths,
-      startX,
-      tableWidth,
-      font,
-      boldFont,
-    );
   }
 
   y -= 20;
@@ -326,7 +318,7 @@ export async function generateInvoicePDF(
       y,
       size: 14,
       font: boldFont,
-      color: rgb(0, 0, 0.8),
+      color: rgb(0, 0, 0),
     });
   } else {
     page.drawText(`Gesamt: ${totals.netTotal.toFixed(2)} €`, {
@@ -334,7 +326,7 @@ export async function generateInvoicePDF(
       y,
       size: 14,
       font: boldFont,
-      color: rgb(0, 0, 0.8),
+      color: rgb(0, 0, 0),
     });
     y -= 30;
     page.drawText(

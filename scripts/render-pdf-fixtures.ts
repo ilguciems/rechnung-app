@@ -10,6 +10,11 @@ import { generateInvoicePDF, generateMahnungPDF } from "@/lib/pdf";
  *   docker run --rm -v "$PWD/.pdf-fixtures:/data" verapdf/cli \
  *     -f 3b --format text --verbose /data/*.pdf
  *
+ * `long-invoice.pdf` is there because pagination is where layout breaks: it
+ * spills over several pages, exercises the row-height estimate with wrapped
+ * descriptions and makes sure the totals never land behind an empty table
+ * header.
+ *
  * The data below is synthetic. A fixture that drifts into looking like a real
  * customer is a fixture nobody dares to change.
  */
@@ -101,4 +106,24 @@ write(
 write(
   "mahnung.pdf",
   await generateMahnungPDF(invoice as never, company as never),
+);
+
+write(
+  "long-invoice.pdf",
+  await generateInvoicePDF(
+    {
+      ...invoice,
+      invoiceNumber: "INV-2026-0002",
+      items: Array.from({ length: 40 }, (_, index) => ({
+        description:
+          index % 4 === 0
+            ? `Position ${index + 1} mit einer längeren Beschreibung, die über mehrere Zeilen umbricht`
+            : `Position ${index + 1}`,
+        quantity: index + 1,
+        unitPrice: 10 + index,
+        taxRate: null,
+      })),
+    } as never,
+    company as never,
+  ),
 );
