@@ -85,6 +85,12 @@ const companyFields = z.object({
       "Bitte geben Sie eine gültige Telefonnummer im internationalen Format ein",
     ),
   email: z.email("Ungültige E-Mail"),
+  contactPoint: z
+    .string()
+    .trim()
+    .max(60, "Ansprechpartner ist zu lang")
+    .optional()
+    .nullable(),
   isSubjectToVAT: z.boolean(),
   firstTaxRate: taxRateField.default(19).optional().nullable(),
   secondTaxRate: taxRateField.default(7).optional().nullable(),
@@ -243,6 +249,12 @@ export const invoiceSchema = z
     customerCity: z.string().min(2, "Stadt ist erforderlich"),
     customerZipCode: z.string().min(2, "PLZ ist erforderlich"),
     customerCountry: countryField,
+    buyerReference: z
+      .string()
+      .trim()
+      .max(60, "Referenz ist zu lang")
+      .optional()
+      .nullable(),
     customerPhone: z
       .string()
       .transform((val) => normalizePhone(val))

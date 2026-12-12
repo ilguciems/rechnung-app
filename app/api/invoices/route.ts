@@ -289,6 +289,7 @@ export async function POST(req: Request) {
           customerCity: data.customerCity.trim(),
           customerCountry: data.customerCountry.trim(),
           customerEmail: data.customerEmail?.trim() || null,
+          buyerReference: data.buyerReference?.trim() || null,
           customerPhone: data.customerPhone?.trim() || null,
 
           items: {

@@ -91,6 +91,7 @@ export default function InvoiceSection() {
       customerZipCode: "",
       customerCountry: DEFAULT_COUNTRY,
       customerEmail: "",
+      buyerReference: "",
       customerPhone: "",
       paidAtIssue: false,
       paymentMethod: "",
@@ -117,6 +118,7 @@ export default function InvoiceSection() {
       customerZipCode: "",
       customerCountry: DEFAULT_COUNTRY,
       customerEmail: "",
+      buyerReference: "",
       customerPhone: "",
       paidAtIssue: false,
       paymentMethod: "",
@@ -276,6 +278,14 @@ export default function InvoiceSection() {
             register={register}
             errors={errors}
             type="email"
+          />
+          <Input
+            bgWhite
+            name="buyerReference"
+            label={t("buyerReference")}
+            className="col-span-2"
+            register={register}
+            errors={errors}
           />
         </div>
 

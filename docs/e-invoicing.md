@@ -147,8 +147,8 @@ This is the real cost of the feature. Each item is a decision, not a bug:
 | House number          | own field `customerHouseNumber`                                                | folded into `StreetName`; `BuildingNumber` is not in the schema |
 | Address supplement    | own field `addressSupplement` ("Hinterhaus 2", "c/o Buchhaltung")              | kept as its own line, `BT-36` / `BT-51`                         |
 | Seller tax identifier | `Company.ustId` **or** `Company.steuernummer`, both optional                   | at least one is mandatory (BT-31 / BT-32)                       |
-| Contact (XRechnung)   | `Company.phone`, `Company.email`; no contact person                            | BG-6: contact point, name (BT-41/42/43)                         |
-| Buyer reference       | none                                                                           | `BT-10` is mandatory in XRechnung                               |
+| Contact (XRechnung)   | `Company.contactPoint`, `Company.phone`, `Company.email` (Phase 3a)            | BG-6: contact point, phone, email (BT-41/42/43)                 |
+| Buyer reference       | `Invoice.buyerReference`, falling back to the invoice number                   | `BT-10` is mandatory in XRechnung                               |
 | Delivery date         | not recorded                                                                   | optional (BT-72); empty element is accepted but flagged         |
 | Due date              | implied by the payment note ("30 Tage")                                        | `cbc:DueDate`, derived from issue date + term                   |
 | Storno amounts        | stored as **negative quantities**                                              | 381/384 with positive amounts (see §7)                          |
@@ -265,17 +265,39 @@ sign flip and `BillingReference`, seller identifiers and payment means, house-nu
 Berlin-vs-UTC date and the three refusals. Plus one totals test pinning per-line rounding (ten lines of
 1.00 € at 7 % → 9.30 €, not 9.35 €).
 
-Still open for later phases: a unit per line from the form (Phase 6), a contact person and a buyer
-reference for XRechnung (Phase 6), and the `paymentTerms` of an invoice that was paid at issue — the
-mapper takes the wording as an option instead of inferring it from the bookkeeping status.
+Still open for later phases: a unit per line from the form (Phase 6) and the `paymentTerms` of an invoice
+that was paid at issue — the mapper takes the wording as an option instead of inferring it from the
+bookkeeping status.
 
-### Phase 3 — XRechnung XML
+### Phase 3a — the fields XRechnung insists on (done)
+
+Verified against the KoSIT Schematron (`itplr-kosit/xrechnung-schematron`,
+`ubl/XRechnung-UBL-validation.sch`), which marks these as `fatal`:
+
+| Rule     | Field                                     | Where it lives now               |
+| -------- | ----------------------------------------- | -------------------------------- |
+| BR-DE-2  | group `SELLER CONTACT` (BG-6)             | company, was already there       |
+| BR-DE-5  | `Seller contact point` (BT-41)            | **new** `Company.contactPoint`   |
+| BR-DE-6  | `Seller contact telephone number` (BT-42) | `Company.phone`                  |
+| BR-DE-7  | `Seller contact email address` (BT-43)    | `Company.email`                  |
+| BR-DE-15 | `Buyer reference` (BT-10)                 | **new** `Invoice.buyerReference` |
+
+The split is deliberate: the contact is a company attribute, the buyer reference is the buyer's own
+(Leitweg-ID, order number, cost centre) and belongs to the document, so it is frozen with the invoice like
+the rest of the buyer's data. An empty reference falls back to the invoice number — valid JSON-free text for
+BR-DE-15, and better than refusing to issue the document — while a missing contact point does refuse.
+
+`toEInvoice` now takes a `profile`: EN 16931 stays lenient (BG-6 is optional there), `XRechnung` throws
+`missingSellerContact` instead of letting a validator reject the file later.
+
+### Phase 3b — the XML
 
 - `GET /api/invoices/[id]/e-invoice?format=xrechnung` returning XML, scoped like the PDF route.
-- Refuse with a clear 409 when the company has no tax identifier or the customer country cannot be
-  resolved, instead of emitting a document a validator will reject.
-- Validate the output in CI with an independent implementation (KOSIT validator or Mustang), not only with
-  the engine's own checks.
+- The adapter from the neutral model to `@e-invoice-eu/core`, and the engine's own profile identifier
+  derived from the format rather than set at the call site (§4, finding 3).
+- Refuse with a clear 409 for every `EInvoiceError` code, instead of emitting a document a validator will
+  reject.
+- Validate the output in CI with the independent KoSIT Schematron, not only with the engine's own checks.
 - **Done when** fixtures pass the external validator and the route has route tests for 401/403/404/409.
 
 ### Phase 4 — hybrid ZUGFeRD PDF

@@ -222,22 +222,24 @@ model Company {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  name        String
-  street      String
-  houseNumber String
+  name              String
+  street            String
+  houseNumber       String
   /// Optional building/annex line, printed under the street; BT-36 / BT-51.
   addressSupplement String?
-  zipCode     String
-  city        String
+  zipCode           String
+  city              String
   /// ISO 3166-1 alpha-2, see lib/countries.ts
-  country     String @default("DE")
+  country           String  @default("DE")
 
-  phone   String
-  email   String
-  iban    String
-  bic     String
-  bank    String
-  logoUrl String?
+  phone        String
+  email        String
+  /// BT-41 contact point; XRechnung makes the seller contact mandatory (BR-DE-5).
+  contactPoint String?
+  iban         String
+  bic          String
+  bank         String
+  logoUrl      String?
 
   isSubjectToVAT Boolean  @default(false)
   firstTaxRate   Decimal? @db.Decimal(5, 2)
@@ -266,15 +268,15 @@ model CompanySnapshot {
   id        String   @id @default(cuid())
   createdAt DateTime @default(now())
 
-  name        String
-  street      String
-  houseNumber String
+  name              String
+  street            String
+  houseNumber       String
   /// Optional building/annex line, printed under the street; BT-36 / BT-51.
   addressSupplement String?
-  zipCode     String
-  city        String
+  zipCode           String
+  city              String
   /// ISO 3166-1 alpha-2, see lib/countries.ts
-  country     String
+  country           String
 
   phone   String
   email   String
@@ -317,17 +319,17 @@ model Customer {
   /// Normalized hash of the address fields, see lib/customer-key.ts
   normalizedKey  String
 
-  name        String
-  street      String
-  houseNumber String
+  name              String
+  street            String
+  houseNumber       String
   /// Optional building/annex line, printed under the street; BT-36 / BT-51.
   addressSupplement String?
-  zipCode     String
-  city        String
+  zipCode           String
+  city              String
   /// ISO 3166-1 alpha-2, see lib/countries.ts
-  country     String  @default("DE")
-  email       String?
-  phone       String?
+  country           String  @default("DE")
+  email             String?
+  phone             String?
 
   invoices Invoice[]
 
@@ -343,17 +345,19 @@ model Invoice {
   customerName   String
   customerNumber String?
 
-  customerStreet      String
-  customerHouseNumber String
+  customerStreet            String
+  customerHouseNumber       String
   /// Optional building/annex line, printed under the street; BT-36 / BT-51.
   customerAddressSupplement String?
-  customerZipCode     String
-  customerCity        String
+  customerZipCode           String
+  customerCity              String
   /// ISO 3166-1 alpha-2, see lib/countries.ts
-  customerCountry     String @default("DE")
+  customerCountry           String  @default("DE")
 
-  customerEmail String?
-  customerPhone String?
+  customerEmail  String?
+  customerPhone  String?
+  /// BT-10, the buyer's own reference (Leitweg-ID, order number).
+  buyerReference String?
 
   createdByUserId String
   createdByUser   User   @relation(fields: [createdByUserId], references: [id])

@@ -208,6 +208,7 @@ export async function POST(
             customerCity: original.customerCity,
             customerCountry: original.customerCountry,
             customerEmail: original.customerEmail,
+            buyerReference: original.buyerReference,
             customerPhone: original.customerPhone,
             items: {
               create: data.items.map((line) => {

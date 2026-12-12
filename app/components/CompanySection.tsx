@@ -76,6 +76,7 @@ export default function CompanySection() {
       country: DEFAULT_COUNTRY,
       phone: "",
       email: "",
+      contactPoint: "",
       iban: "",
       bic: "",
       bank: "",
@@ -266,6 +267,13 @@ export default function CompanySection() {
             register={register}
             errors={errors}
             type="email"
+          />
+          <Input<Company>
+            name="contactPoint"
+            label={t("contactPoint")}
+            className="col-span-2"
+            register={register}
+            errors={errors}
           />
           <Input<Company>
             name="bank"

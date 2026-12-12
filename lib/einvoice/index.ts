@@ -1,10 +1,12 @@
-export type {
-  EInvoiceCompanyInput,
-  EInvoiceInvoiceInput,
-  EInvoiceItemInput,
-  ToEInvoiceInput,
+export {
+  type EInvoiceCompanyInput,
+  EInvoiceError,
+  type EInvoiceInvoiceInput,
+  type EInvoiceItemInput,
+  type EInvoiceProfile,
+  type ToEInvoiceInput,
+  toEInvoice,
 } from "./to-einvoice";
-export { EInvoiceError, toEInvoice } from "./to-einvoice";
 export type {
   EInvoiceDocument,
   EInvoiceLine,

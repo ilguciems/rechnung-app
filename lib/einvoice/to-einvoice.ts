@@ -37,6 +37,8 @@ export type EInvoiceInvoiceInput = {
   customerZipCode: string;
   customerCity: string;
   customerCountry: string;
+  /** BT-10; falls back to the invoice number when empty. */
+  buyerReference?: string | null;
   stornoOf?: { invoiceNumber: string; createdAt: Date | string } | null;
 };
 
@@ -50,6 +52,8 @@ export type EInvoiceCompanyInput = {
   country: string;
   phone: string;
   email: string;
+  /** BT-41; optional in EN 16931, required by XRechnung (BR-DE-5). */
+  contactPoint?: string | null;
   iban: string;
   bic: string;
   ustId?: string | null;
@@ -58,9 +62,17 @@ export type EInvoiceCompanyInput = {
   isSubjectToVAT: boolean;
 };
 
+/**
+ * EN 16931 leaves a few things optional that XRechnung makes mandatory. Asking
+ * for a profile keeps the lenient mapping lenient and refuses only where the
+ * chosen syntax would reject the result anyway.
+ */
+export type EInvoiceProfile = "EN16931" | "XRechnung";
+
 export type ToEInvoiceInput = {
   invoice: EInvoiceInvoiceInput;
   company: EInvoiceCompanyInput;
+  profile?: EInvoiceProfile;
   /** BT-20; defaults to the payment term the page prints. */
   paymentTerms?: string;
 };
@@ -74,6 +86,7 @@ export class EInvoiceError extends Error {
   constructor(
     readonly code:
       | "missingSellerTaxIdentifier"
+      | "missingSellerContact"
       | "missingLine"
       | "invalidCountry",
     message: string,
@@ -148,6 +161,7 @@ const assertCountryCode = (code: string, role: string) => {
 export function toEInvoice({
   invoice,
   company,
+  profile = "EN16931",
   paymentTerms,
 }: ToEInvoiceInput): EInvoiceDocument {
   const isStorno = invoice.documentType === "STORNO";
@@ -160,6 +174,21 @@ export function toEInvoice({
       "missingSellerTaxIdentifier",
       "An e-invoice needs the seller's VAT ID (BT-31) or tax number (BT-32)",
     );
+  }
+
+  if (profile === "XRechnung") {
+    // BR-DE-5/6/7: XRechnung makes the whole BG-6 contact group mandatory,
+    // while EN 16931 itself does not ask for it.
+    const contactPoint = company.contactPoint?.trim();
+    const phone = company.phone?.trim();
+    const email = company.email?.trim();
+
+    if (!contactPoint || !phone || !email) {
+      throw new EInvoiceError(
+        "missingSellerContact",
+        "An XRechnung needs the seller's contact person (BT-41), phone (BT-42) and email (BT-43)",
+      );
+    }
   }
 
   if (invoice.items.length === 0) {
@@ -233,11 +262,16 @@ export function toEInvoice({
     issueDate: toIsoDate(issueDate),
     dueDate: toIsoDate(addDays(issueDate, PAYMENT_TERM_DAYS)),
     currency: "EUR",
+    // BT-10. XRechnung insists on it (BR-DE-15) but accepts any text, so a
+    // document without a reference of its own falls back to its number rather
+    // than failing — the buyer still gets something to quote.
+    buyerReference: invoice.buyerReference?.trim() || invoice.invoiceNumber,
     seller: party(company, {
       vatIdentifier: company.ustId?.trim() || undefined,
       taxIdentifier: company.steuernummer?.trim() || undefined,
       legalRegistrationId: company.handelsregisternummer?.trim() || undefined,
       contact: {
+        name: company.contactPoint?.trim() || undefined,
         phone: company.phone || undefined,
         email: company.email || undefined,
       },

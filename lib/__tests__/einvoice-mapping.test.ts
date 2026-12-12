@@ -218,6 +218,35 @@ describe("toEInvoice", () => {
     expect(doc.paymentTerms).toBe("Zahlungsziel: 30 Tage ab Rechnungsdatum");
   });
 
+  it("uses the buyer reference when there is one and the invoice number otherwise", () => {
+    expect(map().buyerReference).toBe("INV-2026-0001");
+    expect(map({ buyerReference: "Leitweg-ID 1234-5678" }).buyerReference).toBe(
+      "Leitweg-ID 1234-5678",
+    );
+  });
+
+  it("passes the contact point on as the seller contact", () => {
+    const doc = map({}, { contactPoint: "Buchhaltung" });
+
+    expect(doc.seller.contact).toEqual({
+      name: "Buchhaltung",
+      phone: "+49 179 0000000",
+      email: "beispiel@example.com",
+    });
+  });
+
+  it("refuses an XRechnung without the seller contact group", () => {
+    const asXRechnung = (contactPoint: string | null) =>
+      toEInvoice({
+        invoice: invoice() as never,
+        company: company({ contactPoint }) as never,
+        profile: "XRechnung",
+      });
+
+    expect(() => asXRechnung(null)).toThrow(/contact person/);
+    expect(() => asXRechnung("Buchhaltung")).not.toThrow();
+  });
+
   it("folds the house number into the street name", () => {
     const doc = map();
 

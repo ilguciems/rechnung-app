@@ -99,6 +99,8 @@ export type EInvoiceDocument = {
   dueDate: string;
   /** BT-5 */
   currency: "EUR";
+  /** BT-10, the buyer's own reference. */
+  buyerReference: string;
   seller: Party;
   buyer: Party;
   lines: EInvoiceLine[];
