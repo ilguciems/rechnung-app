@@ -280,6 +280,8 @@ model CompanySnapshot {
 
   phone   String
   email   String
+  /// BT-41 contact point; XRechnung makes the seller contact mandatory (BR-DE-5).
+  contactPoint String?
   iban    String
   bic     String
   bank    String
