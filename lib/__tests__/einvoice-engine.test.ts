@@ -12,7 +12,7 @@ const company = (overrides: Record<string, unknown> = {}) => ({
   phone: "+49 179 0000000",
   email: "beispiel@example.com",
   contactPoint: "Buchhaltung",
-  iban: "DE72 0500 1051 7624 5600 00",
+  iban: "DE89 3704 0044 0532 0130 00",
   bic: "INGDDEFFXXX",
   ustId: null,
   steuernummer: "123/123/123",

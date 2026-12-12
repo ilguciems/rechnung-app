@@ -10,7 +10,7 @@ const company = (overrides: Record<string, unknown> = {}) => ({
   country: "DE",
   phone: "+49 179 0000000",
   email: "beispiel@example.com",
-  iban: "DE72 0500 1051 7624 5600 00",
+  iban: "DE89 3704 0044 0532 0130 00",
   bic: "INGDDEFFXXX",
   ustId: null,
   steuernummer: "123/123/123",
@@ -245,7 +245,7 @@ describe("toEInvoice", () => {
     });
     expect(doc.paymentMeans).toEqual({
       typeCode: "58",
-      iban: "DE72050010517624560000",
+      iban: "DE89370400440532013000",
       bic: "INGDDEFFXXX",
     });
     expect(doc.paymentTerms).toBe("Zahlungsziel: 30 Tage ab Rechnungsdatum");

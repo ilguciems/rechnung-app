@@ -30,7 +30,7 @@ const company: EInvoiceCompanyInput = {
   phone: "+49 179 0000000",
   email: "beispiel@example.com",
   contactPoint: "Buchhaltung",
-  iban: "DE72050010517624560000",
+  iban: "DE89370400440532013000",
   bic: "INGDDEFFXXX",
   ustId: "DE123456789",
   steuernummer: "123/123/123",
