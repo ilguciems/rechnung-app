@@ -1,5 +1,3 @@
-/** biome-ignore-all lint/a11y/noNoninteractiveElementToInteractiveRole: <lint-ignore> */
-/** biome-ignore-all lint/a11y/useFocusableInteractive: <lint-ignore> */
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
@@ -55,7 +53,7 @@ export default function AutoCompleteInput<
   const [open, setOpen] = useState(false);
   const [highlightIndex, setHighlightIndex] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
-  const listRef = useRef<HTMLUListElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -198,7 +196,7 @@ export default function AutoCompleteInput<
       />
 
       {open && results.length > 0 && (
-        <ul
+        <div
           id={`${name}-listbox`}
           role="listbox"
           ref={listRef}
@@ -207,11 +205,12 @@ export default function AutoCompleteInput<
           {results.map((item, index) => {
             const { id, ...rest } = item;
             return (
-              <li
+              <div
                 key={String(id)}
                 id={`${name}-option-${index}`}
                 role="option"
                 aria-selected={highlightedIndex === index}
+                tabIndex={-1}
                 onClick={() => handleSelect(item)}
                 onKeyDown={(e) => e.key === "Enter" && handleSelect(item)}
                 className={`px-3 py-2 cursor-pointer border-b border-gray-200 dark:border-gray-800 ${
@@ -225,10 +224,10 @@ export default function AutoCompleteInput<
                   : displayKey === "description"
                     ? String(item[displayKey])
                     : JSON.stringify(item)}
-              </li>
+              </div>
             );
           })}
-        </ul>
+        </div>
       )}
       <p className="h-4 text-xs text-red-500 mt-1">{errorMessage ?? ""}</p>
     </div>

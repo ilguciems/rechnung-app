@@ -1,5 +1,3 @@
-/** biome-ignore-all lint/a11y/noNoninteractiveElementToInteractiveRole: <lint-ignore> */
-/** biome-ignore-all lint/a11y/useKeyWithClickEvents: <lint-ignore> */
 "use client";
 
 import { MoreVertical } from "lucide-react";
@@ -25,7 +23,7 @@ export default function ActionMenu({
   const [isPositioned, setIsPositioned] = useState(false);
 
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLUListElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     if (!open) {
@@ -71,7 +69,7 @@ export default function ActionMenu({
     if (open && isPositioned) {
       setActiveIndex(0);
       requestAnimationFrame(() => {
-        const first = menuRef.current?.children[0] as HTMLLIElement;
+        const first = menuRef.current?.children[0] as HTMLElement | undefined;
         first?.focus({ preventScroll: true });
       });
     }
@@ -80,7 +78,7 @@ export default function ActionMenu({
   // Arrow nav focus
   useEffect(() => {
     if (!open) return;
-    const el = menuRef.current?.children[activeIndex] as HTMLLIElement | null;
+    const el = menuRef.current?.children[activeIndex] as HTMLElement | null;
     el?.focus({ preventScroll: true });
   }, [activeIndex, open]);
 
@@ -104,12 +102,6 @@ export default function ActionMenu({
         e.preventDefault();
         setActiveIndex((i) => (i - 1 + options.length) % options.length);
         break;
-      case "Enter":
-      case " ":
-        e.preventDefault();
-        options[activeIndex].onClick();
-        closeMenu();
-        break;
     }
   };
 
@@ -130,7 +122,7 @@ export default function ActionMenu({
       </button>
 
       {open && (
-        <ul
+        <div
           id="action-menu"
           ref={menuRef}
           role="menu"
@@ -150,12 +142,13 @@ export default function ActionMenu({
           onKeyDown={handleMenuKey}
         >
           {options.map((opt, i) => (
-            <li
+            <button
               key={opt.id}
+              type="button"
               role="menuitem"
               tabIndex={-1}
               aria-label={opt.text}
-              className={`px-3 py-2 cursor-pointer outline-none ${
+              className={`block w-full px-3 py-2 text-left cursor-pointer outline-none ${
                 activeIndex === i
                   ? "bg-gray-200 dark:bg-gray-700"
                   : "hover:bg-gray-100 dark:hover:bg-gray-600"
@@ -168,9 +161,9 @@ export default function ActionMenu({
               onFocus={() => setActiveIndex(i)}
             >
               {opt.node ?? opt.text}
-            </li>
+            </button>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   );
