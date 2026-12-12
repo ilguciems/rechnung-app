@@ -34,6 +34,20 @@ export type Party = {
   taxIdentifier?: string;
   /** BT-30, seller only. */
   legalRegistrationId?: string;
+  /**
+   * BT-29, seller only. EN 16931 wants one of BT-29/30/31 (BR-CO-26, fatal), and
+   * a small business run without a commercial-register entry and without a VAT
+   * ID has neither - so its tax number identifies the seller here as well.
+   */
+  sellerIdentifier?: string;
+  /**
+   * BT-34 / BT-49: the address a receiving system can reach, with its EAS
+   * scheme (BT-34-1 / BT-49-1). XRechnung refuses a document without both.
+   */
+  electronicAddress?: {
+    scheme: string;
+    value: string;
+  };
   /** BG-6, seller only. */
   contact?: {
     name?: string;
@@ -83,6 +97,8 @@ export type EInvoiceTotals = {
   taxTotalAmount: number;
   /** BT-112 */
   taxInclusiveAmount: number;
+  /** BT-113: what the buyer already paid, so BT-115 can be zero. */
+  prepaidAmount: number;
   /** BT-115 */
   payableAmount: number;
 };
@@ -95,8 +111,8 @@ export type EInvoiceDocument = {
   invoiceNumber: string;
   /** BT-2, YYYY-MM-DD */
   issueDate: string;
-  /** BT-9, YYYY-MM-DD */
-  dueDate: string;
+  /** BT-9, YYYY-MM-DD; absent when the document was paid at issue. */
+  dueDate?: string;
   /** BT-5 */
   currency: "EUR";
   /** BT-10, the buyer's own reference. */

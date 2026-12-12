@@ -658,6 +658,13 @@
     "notAdmin": "Not an administrator",
     "userAlreadyInOrg": "User is already in an organization",
     "noFileSelected": "No file selected",
-    "bothKeysRequired": "Both keys (Public and Private) must be updated together"
+    "bothKeysRequired": "Both keys (Public and Private) must be updated together",
+    "einvoiceMissingTaxIdentifier": "An e-invoice needs the company's VAT ID or tax number",
+    "einvoiceMissingSellerContact": "An XRechnung needs the company's contact person, phone number and email",
+    "einvoiceMissingBuyerElectronicAddress": "An XRechnung needs the customer's email address (electronic address)",
+    "einvoiceMissingLine": "An e-invoice needs at least one line",
+    "einvoiceInvalidCountry": "An e-invoice needs the country stored as an ISO country code",
+    "einvoiceRenderFailed": "The e-invoice could not be created",
+    "einvoiceUnsupportedFormat": "This e-invoice format is not supported"
   }
 }

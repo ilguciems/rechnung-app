@@ -33,6 +33,7 @@ const invoice = (overrides: Record<string, unknown> = {}) => ({
   customerZipCode: "10115",
   customerCity: "Berlin",
   customerCountry: "DE",
+  customerEmail: "kunde@example.com",
   stornoOf: null,
   ...overrides,
 });
@@ -78,8 +79,39 @@ describe("toEInvoice", () => {
       taxExclusiveAmount: 100,
       taxTotalAmount: 19,
       taxInclusiveAmount: 119,
+      prepaidAmount: 0,
       payableAmount: 119,
     });
+  });
+
+  it("asks for nothing when the document was paid at issue", () => {
+    const doc = map({
+      paidAtIssue: true,
+      paymentMethod: "Vorkasse",
+      items: [
+        { description: "Beratung", quantity: 1, unitPrice: 119, taxRate: 19 },
+      ],
+    });
+
+    expect(doc.totals).toMatchObject({
+      taxInclusiveAmount: 119,
+      prepaidAmount: 119,
+      payableAmount: 0,
+    });
+    expect(doc.dueDate).toBeUndefined();
+    expect(doc.paymentTerms).toBe(
+      "Betrag bereits dankend erhalten (Vorkasse).",
+    );
+  });
+
+  it("keeps the payment term of a document that was paid later", () => {
+    // The status is bookkeeping: the document was issued with a term and the
+    // e-invoice has to say what the archived PDF says (docs/invoicing-rules.md).
+    const doc = map({ status: "PAID", paidAtIssue: false });
+
+    expect(doc.dueDate).toBe("2026-02-01");
+    expect(doc.paymentTerms).toBe("Zahlungsziel: 30 Tage ab Rechnungsdatum");
+    expect(doc.totals.payableAmount).toBe(119);
   });
 
   it("turns the stored gross price into a net unit price", () => {
@@ -208,6 +240,7 @@ describe("toEInvoice", () => {
       vatIdentifier: "DE123456789",
       taxIdentifier: "123/123/123",
       legalRegistrationId: "HRB 12345",
+      electronicAddress: { scheme: "EM", value: "beispiel@example.com" },
       contact: { phone: "+49 179 0000000", email: "beispiel@example.com" },
     });
     expect(doc.paymentMeans).toEqual({
@@ -245,6 +278,21 @@ describe("toEInvoice", () => {
 
     expect(() => asXRechnung(null)).toThrow(/contact person/);
     expect(() => asXRechnung("Buchhaltung")).not.toThrow();
+  });
+
+  it("refuses an XRechnung for a customer without an electronic address", () => {
+    const asXRechnung = (customerEmail: string | null) =>
+      toEInvoice({
+        invoice: invoice({ customerEmail }) as never,
+        company: company({ contactPoint: "Buchhaltung" }) as never,
+        profile: "XRechnung",
+      });
+
+    expect(() => asXRechnung(null)).toThrow(/electronic address/);
+    // EN 16931 itself does not ask for BT-49.
+    expect(() =>
+      map({ customerEmail: null, buyerReference: "x" }),
+    ).not.toThrow();
   });
 
   it("folds the house number into the street name", () => {

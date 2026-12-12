@@ -290,15 +290,32 @@ BR-DE-15, and better than refusing to issue the document — while a missing con
 `toEInvoice` now takes a `profile`: EN 16931 stays lenient (BG-6 is optional there), `XRechnung` throws
 `missingSellerContact` instead of letting a validator reject the file later.
 
-### Phase 3b — the XML
+### Phase 3b — the XML (done)
 
-- `GET /api/invoices/[id]/e-invoice?format=xrechnung` returning XML, scoped like the PDF route.
-- The adapter from the neutral model to `@e-invoice-eu/core`, and the engine's own profile identifier
-  derived from the format rather than set at the call site (§4, finding 3).
-- Refuse with a clear 409 for every `EInvoiceError` code, instead of emitting a document a validator will
-  reject.
-- Validate the output in CI with the independent KoSIT Schematron, not only with the engine's own checks.
-- **Done when** fixtures pass the external validator and the route has route tests for 401/403/404/409.
+- `GET /api/invoices/[id]/e-invoice?format=xrechnung|xrechnung-ubl` returns the document, scoped like
+  the PDF route. No archive row: the XML is a second serialization of the frozen data (§5).
+- `lib/einvoice/to-engine.ts` maps the semantic model to the engine's internal format,
+  `lib/einvoice/render.ts` owns the engine call. `cbc:CustomizationID` and `cbc:ProfileID` are **not**
+  set — the engine derives both from the requested format (§4, finding 3).
+- Every `EInvoiceError` becomes a 409 with German copy from `apiErrors`, so a company that cannot issue
+  reads why instead of receiving a document a validator rejects.
+- The `xrechnung` CI job renders `scripts/render-einvoice-fixtures.ts` and runs the official KoSIT
+  validator (jar and configuration pinned by sha256) over all six fixtures. It is the external check the
+  engine cannot provide: its `ValidationService` only compares the JSON with ajv.
+
+Five findings from running the validator, each fixed here:
+
+| Rule                       | What it demands                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------- |
+| PEPPOL-EN16931-R120        | `PriceAmount` needs more than cents, or quantity × price misses the line amount |
+| BR-E-05 / BR-48            | an exempt line **and** breakdown carry the rate — and it has to be 0            |
+| PEPPOL-EN16931-R010 / R020 | BT-34 and BT-49, the electronic addresses of both parties, are fatal            |
+| BR-CO-26                   | BT-29, BT-30 or BT-31; the tax number (BT-32) alone is not enough               |
+| BR-DE-TMP-32               | no delivery date — a hint, not an error; the app has no field for BT-72 yet     |
+
+Consequences for the data model: the buyer's email is now part of the document (`BT-49`), and the tax
+number doubles as the seller identifier (`BT-29`) when the company has neither a commercial-register entry
+nor a VAT ID — otherwise a §19 business could not issue at all.
 
 ### Phase 4 — hybrid ZUGFeRD PDF
 
@@ -353,13 +370,20 @@ BR-DE-15, and better than refusing to issue the document — while a missing con
   reminder and a multi-page invoice, and it must PASS. This is the gate that keeps a font or colour
   regression from reaching the archive; the long one doubles as the pagination check.
 - `lib/__tests__/einvoice-mapping.test.ts`: the mapper — standard rate, gross→net, mixed rates and
-  grouping, the `TaxExclusiveAmount` = Σ lines invariant, §19, zero rated, storno, identifiers, dates and
-  the refusals; and `lib/__tests__/invoice-totals.test.ts` for the per-line rounding it depends on.
-- `app/api/invoices/[id]/e-invoice/__tests__/route.test.tsx`: 401/403/404, 409 for missing tax identifier,
-  the happy path returning `application/xml`.
-- CI job: veraPDF for PDF/A-3, the external validator for the XML.
+  grouping, the `TaxExclusiveAmount` = Σ lines invariant, §19, zero rated, storno, identifiers, dates,
+  the paid-at-issue totals and the refusals; and `lib/__tests__/invoice-totals.test.ts` for the per-line
+  rounding it depends on.
+- `lib/__tests__/einvoice-engine.test.ts`: the adapter — no hand-written profile identifier, amount
+  formatting and currency attributes, the price precision R120 needs, the contact and tax schemes, the
+  BT-29 fallback, §19, the paid-at-issue transfer, the payment means fallback and the storno reference.
+- `app/api/invoices/[id]/e-invoice/__tests__/route.test.tsx`: 401, 404 for a foreign invoice, 400 for an
+  unknown format, the happy path returning `application/xml`, and 409 for missing seller data.
+- `scripts/render-einvoice-fixtures.ts` + the `xrechnung` CI job: invoice, paid-at-issue §19 invoice and
+  storno, each as CII and UBL, validated by the KoSIT validator (schema, EN 16931 Schematron,
+  XRechnung 3.0.2 Schematron). This is the gate; a rule change upstream shows up here, not in the inbox
+  of a customer.
 - A regression test that the archived hybrid PDF's `sha256` equals the served bytes and the hash recorded
-  in `ActivityLog`.
+  in `ActivityLog` (Phase 4).
 
 ## 11. Out of scope
 
@@ -384,6 +408,14 @@ BR-DE-15, and better than refusing to issue the document — while a missing con
    cheaper to ship.
 6. **Refund date** — a paid invoice that is stornoed eventually triggers a payout; the XML wants the
    payment means, the app has no refund tracking (already a backlog item).
+7. **Electronic addresses (BT-34 / BT-49)** — the customer's email is the only identifier we hold, so it
+   is sent with EAS scheme `EM` and a customer without an email cannot receive an XRechnung. A Leitweg-ID
+   or GLN would be the real answer for public-sector buyers.
+8. **Delivery date (BT-72)** — BR-DE-TMP-32 hints that one of BT-72, BG-14 or BG-26 belongs in every
+   invoice. We have no field for it and will not invent one; decide whether the form should ask.
+9. **Seller identifier (BT-29)** — filled from the tax number only when BT-30 and BT-31 are both absent,
+   because BR-CO-26 (fatal) does not accept BT-32 on its own. Worth a company field of its own if a buyer
+   ever asks for a supplier number.
 
 ## 13. Sources
 
@@ -393,3 +425,5 @@ BR-DE-15, and better than refusing to issue the document — while a missing con
 - `e-invoice-eu` documentation — https://gflohr.github.io/e-invoice-eu/
 - Supported formats (profiles, customization IDs) — https://gflohr.github.io/e-invoice-eu/en/docs/basics/supported-formats/
 - veraPDF — https://verapdf.org/
+- KoSIT validator — https://github.com/itplr-kosit/validator (release jar pinned by sha256 in CI)
+- XRechnung validator configuration — https://github.com/itplr-kosit/validator-configuration-xrechnung

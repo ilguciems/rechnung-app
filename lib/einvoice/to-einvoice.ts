@@ -1,6 +1,7 @@
 import { PAYMENT_TERM_DAYS, SMALL_BUSINESS_NOTE } from "@/lib/document-terms";
 import { computeInvoiceTotals, getItemTaxRate } from "@/lib/invoice-totals";
 import { roundAmount } from "@/lib/money";
+import { getInvoicePaymentNote } from "@/lib/payment-note";
 import type {
   EInvoiceDocument,
   EInvoiceLine,
@@ -14,6 +15,9 @@ export const DEFAULT_UNIT_CODE = "C62";
 
 /** BT-81: a SEPA credit transfer, which is what our invoices ask for. */
 const SEPA_CREDIT_TRANSFER = "58";
+
+/** BR-DE…: the EAS scheme for a plain email address, which is all we hold. */
+const EMAIL_SCHEME = "EM";
 
 export type EInvoiceItemInput = {
   description: string | null;
@@ -37,8 +41,17 @@ export type EInvoiceInvoiceInput = {
   customerZipCode: string;
   customerCity: string;
   customerCountry: string;
+  /** BT-49; XRechnung insists on it, so a customer without one cannot receive there. */
+  customerEmail?: string | null;
   /** BT-10; falls back to the invoice number when empty. */
   buyerReference?: string | null;
+  /**
+   * The frozen payment state of the document. A document issued as already paid
+   * carries the received-note and nothing left to pay; a later status change is
+   * bookkeeping and never reaches the document.
+   */
+  paidAtIssue?: boolean;
+  paymentMethod?: string | null;
   stornoOf?: { invoiceNumber: string; createdAt: Date | string } | null;
 };
 
@@ -87,6 +100,7 @@ export class EInvoiceError extends Error {
     readonly code:
       | "missingSellerTaxIdentifier"
       | "missingSellerContact"
+      | "missingBuyerElectronicAddress"
       | "missingLine"
       | "invalidCountry",
     message: string,
@@ -166,6 +180,7 @@ export function toEInvoice({
 }: ToEInvoiceInput): EInvoiceDocument {
   const isStorno = invoice.documentType === "STORNO";
   const sign = isStorno ? -1 : 1;
+  const paidAtIssue = invoice.paidAtIssue === true;
 
   const taxIdentifier = company.ustId?.trim() || company.steuernummer?.trim();
 
@@ -189,6 +204,18 @@ export function toEInvoice({
         "An XRechnung needs the seller's contact person (BT-41), phone (BT-42) and email (BT-43)",
       );
     }
+  }
+
+  // BT-49 is the address a receiving system answers to. XRechnung 3.0 keeps the
+  // Peppol rule that wants it (PEPPOL-EN16931-R010, fatal), and our only
+  // identifier is the customer's email.
+  const buyerEmail = invoice.customerEmail?.trim();
+
+  if (profile === "XRechnung" && !buyerEmail) {
+    throw new EInvoiceError(
+      "missingBuyerElectronicAddress",
+      "An XRechnung needs the buyer's electronic address (BT-49); the customer has no email",
+    );
   }
 
   if (invoice.items.length === 0) {
@@ -260,7 +287,11 @@ export function toEInvoice({
     documentTypeCode: isStorno ? "381" : "380",
     invoiceNumber: invoice.invoiceNumber,
     issueDate: toIsoDate(issueDate),
-    dueDate: toIsoDate(addDays(issueDate, PAYMENT_TERM_DAYS)),
+    // BT-9 belongs to a document that asks for money; one paid at issue asks
+    // for nothing, so the term it would state is not the buyer's business.
+    dueDate: paidAtIssue
+      ? undefined
+      : toIsoDate(addDays(issueDate, PAYMENT_TERM_DAYS)),
     currency: "EUR",
     // BT-10. XRechnung insists on it (BR-DE-15) but accepts any text, so a
     // document without a reference of its own falls back to its number rather
@@ -270,21 +301,36 @@ export function toEInvoice({
       vatIdentifier: company.ustId?.trim() || undefined,
       taxIdentifier: company.steuernummer?.trim() || undefined,
       legalRegistrationId: company.handelsregisternummer?.trim() || undefined,
+      // BR-CO-26 (fatal) accepts BT-29, BT-30 or BT-31 and does not count the tax
+      // number, so a small business with no register entry and no VAT ID would be
+      // unable to issue at all without this.
+      sellerIdentifier:
+        company.handelsregisternummer?.trim() || company.ustId?.trim()
+          ? undefined
+          : company.steuernummer?.trim() || undefined,
+      electronicAddress: company.email?.trim()
+        ? { scheme: EMAIL_SCHEME, value: company.email.trim() }
+        : undefined,
       contact: {
         name: company.contactPoint?.trim() || undefined,
         phone: company.phone || undefined,
         email: company.email || undefined,
       },
     }),
-    buyer: party({
-      name: invoice.customerName,
-      street: invoice.customerStreet,
-      houseNumber: invoice.customerHouseNumber,
-      addressSupplement: invoice.customerAddressSupplement,
-      zipCode: invoice.customerZipCode,
-      city: invoice.customerCity,
-      country: invoice.customerCountry,
-    }),
+    buyer: {
+      ...party({
+        name: invoice.customerName,
+        street: invoice.customerStreet,
+        houseNumber: invoice.customerHouseNumber,
+        addressSupplement: invoice.customerAddressSupplement,
+        zipCode: invoice.customerZipCode,
+        city: invoice.customerCity,
+        country: invoice.customerCountry,
+      }),
+      ...(buyerEmail
+        ? { electronicAddress: { scheme: EMAIL_SCHEME, value: buyerEmail } }
+        : {}),
+    },
     lines,
     taxBreakdown: [...breakdown.values()],
     totals: {
@@ -292,18 +338,27 @@ export function toEInvoice({
       taxExclusiveAmount: totals.netTotal,
       taxTotalAmount: totals.vatTotal,
       taxInclusiveAmount: totals.grossTotal,
-      payableAmount: totals.grossTotal,
+      // BT-113: a document paid at issue has nothing left to pay, and saying so
+      // in the totals is what keeps the receiving system from dunning.
+      prepaidAmount: paidAtIssue ? totals.grossTotal : 0,
+      payableAmount: paidAtIssue ? 0 : totals.grossTotal,
     },
     paymentMeans: {
       typeCode: SEPA_CREDIT_TRANSFER,
       iban: company.iban?.replace(/\s+/g, "") || undefined,
       bic: company.bic || undefined,
     },
+    // BT-20 of the document as it was issued: the note never follows a later
+    // payment, which is bookkeeping only (see docs/invoicing-rules.md).
     paymentTerms:
       paymentTerms ??
       (isStorno
         ? undefined
-        : `Zahlungsziel: ${PAYMENT_TERM_DAYS} Tage ab Rechnungsdatum`),
+        : getInvoicePaymentNote({
+            status: paidAtIssue ? "PAID" : "OPEN",
+            paidAtIssue,
+            paymentMethod: invoice.paymentMethod,
+          })),
     precedingInvoice: isStorno
       ? {
           number: invoice.stornoOf?.invoiceNumber ?? "",

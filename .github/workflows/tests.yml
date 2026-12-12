@@ -68,3 +68,64 @@ jobs:
             -f 3b --format text --verbose \
             /data/invoice.pdf /data/storno.pdf /data/mahnung.pdf \
             /data/long-invoice.pdf
+
+  # The engine's own ValidationService only checks its JSON against ajv; whether
+  # the XML is an XRechnung is decided by the KoSIT Schematron, which is the
+  # validator a German receiver is likely to run.
+  xrechnung:
+    runs-on: ubuntu-latest
+
+    env:
+      # Pinned by digest: a new upstream release must not silently change the
+      # rules this gate applies. The configuration bundles the EN 16931 and
+      # XRechnung 3.0.2 Schematron for both syntaxes.
+      VALIDATOR_URL: https://github.com/itplr-kosit/validator/releases/download/v1.6.3/validator-1.6.3-standalone.jar
+      VALIDATOR_SHA256: 799e64befca97d4080e03608c80b85dd5a5ecc5f4ae4f35d1116ec2855b9a7c9
+      CONFIG_URL: https://github.com/itplr-kosit/validator-configuration-xrechnung/releases/download/v2026-08-31/xrechnung-3.0.2-validator-configuration-2026-08-31.zip
+      CONFIG_SHA256: 2530cd107c414511c5d0462ec10f886910395abfca820db82e83d70bf01221a8
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma Client
+        run: pnpm exec prisma generate
+        env:
+          DATABASE_URL: "postgresql://fake:fake@localhost:5432/fake"
+
+      - name: Render e-invoice fixtures
+        run: pnpm exec tsx scripts/render-einvoice-fixtures.ts .xml-fixtures
+
+      - name: Fetch the KoSIT validator
+        run: |
+          curl -sSL -o validator.jar "$VALIDATOR_URL"
+          curl -sSL -o config.zip "$CONFIG_URL"
+          echo "$VALIDATOR_SHA256  validator.jar" | sha256sum -c -
+          echo "$CONFIG_SHA256  config.zip" | sha256sum -c -
+          unzip -q config.zip -d config
+
+      # Exits non-zero as soon as one document is rejected.
+      - name: Validate the XRechnung
+        run: |
+          java -jar validator.jar \
+            -r config -s config/scenarios.xml \
+            -o reports \
+            "$PWD"/.xml-fixtures/*.xml

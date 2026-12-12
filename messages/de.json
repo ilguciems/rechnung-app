@@ -658,6 +658,13 @@
     "notAdmin": "Kein Administrator",
     "userAlreadyInOrg": "Benutzer ist bereits in einer Organisation",
     "noFileSelected": "Kein File gewählt",
+    "einvoiceMissingTaxIdentifier": "Für eine E-Rechnung fehlt die USt-IdNr. bzw. die Steuernummer des Unternehmens",
+    "einvoiceMissingSellerContact": "Für eine XRechnung fehlen Ansprechpartner, Telefonnummer oder E-Mail des Unternehmens",
+    "einvoiceMissingBuyerElectronicAddress": "Für eine XRechnung fehlt die E-Mail-Adresse des Kunden (elektronische Adresse)",
+    "einvoiceMissingLine": "Für eine E-Rechnung braucht die Rechnung mindestens eine Position",
+    "einvoiceInvalidCountry": "Für eine E-Rechnung muss das Land als ISO-Ländercode hinterlegt sein",
+    "einvoiceRenderFailed": "Die E-Rechnung konnte nicht erzeugt werden",
+    "einvoiceUnsupportedFormat": "Dieses E-Rechnungsformat wird nicht unterstützt",
     "bothKeysRequired": "Beide Schlüssel (Public und Private) müssen zusammen aktualisiert werden"
   }
 }

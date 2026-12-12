@@ -1,3 +1,4 @@
+export { renderXRechnung } from "./render";
 export {
   type EInvoiceCompanyInput,
   EInvoiceError,
@@ -7,6 +8,11 @@ export {
   type ToEInvoiceInput,
   toEInvoice,
 } from "./to-einvoice";
+export {
+  toEngineInvoice,
+  XRECHNUNG_FORMATS,
+  type XRechnungFormat,
+} from "./to-engine";
 export type {
   EInvoiceDocument,
   EInvoiceLine,

@@ -43,6 +43,9 @@ next-env.d.ts
 # rendered PDF fixtures (scripts/render-pdf-fixtures.ts)
 /.pdf-fixtures
 
+# rendered e-invoice fixtures (scripts/render-einvoice-fixtures.ts)
+/.xml-fixtures
+
 # prisma
 /app/generated/prisma
 
