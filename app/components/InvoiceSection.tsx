@@ -12,7 +12,7 @@ import {
   PAYMENT_METHOD_LABEL_KEYS,
   PAYMENT_METHODS,
 } from "@/lib/payment-methods";
-import { DEFAULT_UNIT_CODE, UNIT_CODES } from "@/lib/units";
+import { DEFAULT_UNIT_CODE, isUnitCode, UNIT_CODES } from "@/lib/units";
 import { type Company, type Invoice, invoiceSchemaFor } from "@/lib/zod-schema";
 import AutoCompleteInput from "./AutoCompleteInput";
 import { CountrySelect } from "./CountrySelect";
@@ -23,6 +23,8 @@ import { SelectField } from "./SelectField";
 type Product = {
   description: string;
   quantity: number;
+  /** The unit of the most recent position with this description, if it had one. */
+  unitCode?: string | null;
   unitPrice: number;
   taxRate?: number | null | undefined;
 };
@@ -329,6 +331,12 @@ export default function InvoiceSection() {
               displayKey="description"
               onSelect={(product: Product) => {
                 setValue(`items.${idx}.unitPrice`, product.unitPrice);
+                // A description that was always billed in hours should come back
+                // as hours, not fall back to pieces. Anything the unit list does
+                // not know is ignored rather than pushed into the select.
+                if (product.unitCode && isUnitCode(product.unitCode)) {
+                  setValue(`items.${idx}.unitCode`, product.unitCode);
+                }
                 if (withVat && product.taxRate != null) {
                   setValue(`items.${idx}.taxRate`, product.taxRate);
                 }

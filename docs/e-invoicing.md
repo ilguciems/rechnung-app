@@ -397,6 +397,10 @@ Two gaps found while verifying this against the running app:
   string, and the mapper reads the code into `BT-130`. Rows written before the column existed keep
   `null` and print a bare number instead of claiming they were pieces; the XML falls back to `C62`.
   The list is short on purpose: every code in it is a UN/ECE Rec. 20 code a validator knows.
+- Picking a description from the invoice form's autocomplete brings the **unit and price of the most recent
+  position** with that description (`SELECT DISTINCT ON (description) … ORDER BY description,
+  invoice.createdAt DESC`), so a service that is always billed in hours comes back as hours instead of
+  resetting to pieces. A unit the list does not know is ignored rather than pushed into the select.
 - German copy in `messages/de.json`: `E-Rechnung`, `XRechnung` are in use; `ZUGFeRD` appears only in
   documentation so far, because the app never asks the user to choose a hybrid profile.
 - **Done when** a company without the required fields sees why it cannot issue one, not a validator error.

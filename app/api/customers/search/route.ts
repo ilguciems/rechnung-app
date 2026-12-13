@@ -87,6 +87,7 @@ export async function GET(req: Request) {
         {
           id: string;
           description: string;
+          unitCode: string | null;
           unitPrice: Prisma.Decimal;
           taxRate: Prisma.Decimal | null;
         }[]
@@ -94,13 +95,14 @@ export async function GET(req: Request) {
         SELECT DISTINCT ON (it.description)
           it.id,
           it.description,
+          it."unitCode",
           it."unitPrice",
           it."taxRate"
         FROM "item" it
         JOIN "invoice" i ON i.id = it."invoiceId"
         WHERE i."companyId" = ${company.id}
           AND it.description ILIKE ${pattern}
-        ORDER BY it.description
+        ORDER BY it.description, i."createdAt" DESC
         LIMIT 10
       `;
 
@@ -108,6 +110,7 @@ export async function GET(req: Request) {
         products.map((product) => ({
           id: product.id,
           description: product.description,
+          unitCode: product.unitCode,
           unitPrice: toAmount(product.unitPrice),
           taxRate: toRate(product.taxRate),
         })),
