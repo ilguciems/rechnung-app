@@ -44,6 +44,8 @@ export type InvoicePreviewData = {
   customerCity: string;
   customerCountry: string;
   createdAt: string;
+  /** BT-72 from the form; null means "the invoice date". */
+  serviceDate: string | null;
   status: "OPEN" | "PAID" | "ISSUED" | "CANCELLED";
   documentType: "INVOICE" | "STORNO";
   paidAtIssue: boolean;

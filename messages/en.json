@@ -338,6 +338,7 @@
       "error": "The preview could not be loaded",
       "invoiceNumber": "Invoice no.",
       "invoiceDate": "Invoice date",
+      "serviceDate": "Service date",
       "customerNumber": "Customer no.",
       "paidOn": "Paid on",
       "invoiceHeading": "Invoice no. {number}",

@@ -9,6 +9,7 @@ import { DEFAULT_COUNTRY, getCountryName } from "@/lib/countries";
 import { formatDate } from "@/lib/format-date";
 import { getDisplayCompanyName } from "@/lib/legal-form";
 import { getInvoicePaymentNote } from "@/lib/payment-note";
+import { effectiveServiceDate } from "@/lib/pdf/service-date";
 import { formatPhone } from "@/lib/phone-utils";
 import { InvoiceItems, InvoiceTotals } from "./InvoicePreviewItems";
 
@@ -41,6 +42,10 @@ export function InvoicePreviewSheet({ data }: { data: InvoicePreviewData }) {
           <dd className="font-medium">{data.invoiceNumber}</dd>
           <dt className="text-gray-500">{t("invoiceDate")}</dt>
           <dd className="font-medium">{formatDate(data.createdAt)}</dd>
+          <dt className="text-gray-500">{t("serviceDate")}</dt>
+          <dd className="font-medium">
+            {formatDate(effectiveServiceDate(data))}
+          </dd>
           {data.customerNumber && (
             <>
               <dt className="text-gray-500">{t("customerNumber")}</dt>

@@ -11,10 +11,12 @@
  * redundant one.
  */
 export type ServiceDateInput = {
-  serviceDate?: Date | null;
-  createdAt: Date;
-  stornoOf?: { invoiceNumber: string; createdAt: Date } | null;
+  serviceDate?: Date | string | null;
+  createdAt: Date | string;
+  stornoOf?: { invoiceNumber: string; createdAt: Date | string } | null;
 };
 
-export const effectiveServiceDate = (invoice: ServiceDateInput): Date =>
+export const effectiveServiceDate = (
+  invoice: ServiceDateInput,
+): Date | string =>
   invoice.serviceDate ?? invoice.stornoOf?.createdAt ?? invoice.createdAt;

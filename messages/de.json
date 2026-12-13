@@ -338,6 +338,7 @@
       "error": "Vorschau konnte nicht geladen werden",
       "invoiceNumber": "Rechnungs-Nr.",
       "invoiceDate": "Rechnungsdatum",
+      "serviceDate": "Leistungsdatum",
       "customerNumber": "Kunden-Nr.",
       "paidOn": "Bezahlt am",
       "invoiceHeading": "Rechnung Nr. {number}",

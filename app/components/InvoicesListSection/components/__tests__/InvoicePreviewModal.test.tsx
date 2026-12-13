@@ -13,6 +13,7 @@ const preview = {
   customerCity: "Berlin",
   customerCountry: "DE",
   createdAt: "2026-02-01T10:00:00.000Z",
+  serviceDate: "2026-02-15T00:00:00.000Z",
   status: "OPEN",
   documentType: "INVOICE",
   paidAtIssue: false,
@@ -70,6 +71,9 @@ describe("InvoicePreviewModal", () => {
     // Named legal forms are appended to the company name, like in the PDF.
     expect(getByText("Muster GmbH")).toBeInTheDocument();
     expect(getByText("Rechnung Nr. INV-2026-0001")).toBeInTheDocument();
+    // BT-72 is printed like in the PDF, whether or not it differs from the invoice date.
+    expect(getByText("Leistungsdatum")).toBeInTheDocument();
+    expect(getByText("15.02.2026")).toBeInTheDocument();
     // Rendered twice: as a card for phones and as a table row for larger screens.
     expect(await findAllByText(/Beratung/)).toHaveLength(2);
     // The preview prints the same quantity as the document, unit included.
@@ -77,6 +81,25 @@ describe("InvoicePreviewModal", () => {
     expect(getByText("Zwischensumme (Netto)")).toBeInTheDocument();
     expect(getByText("200.00 €")).toBeInTheDocument();
     expect(getByText("Gesamtbetrag (Brutto)")).toBeInTheDocument();
+  });
+
+  it("falls back to the invoice date when no delivery date was recorded", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ ...preview, serviceDate: null }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+
+    // A fresh id: the shared query client caches by id across tests.
+    const { findAllByText, getAllByText, getByText } = renderWithIntl(
+      <InvoicePreviewModal invoiceId="inv-2" onClose={vi.fn()} />,
+    );
+
+    await findAllByText("Leistungsdatum");
+    expect(getByText("Rechnung Nr. INV-2026-0001")).toBeInTheDocument();
+    // Both dates then read the same: the delivery date equals the invoice date.
+    expect(getAllByText("01.02.2026")).toHaveLength(2);
   });
 
   it("closes on Escape", async () => {
