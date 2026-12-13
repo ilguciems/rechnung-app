@@ -225,6 +225,26 @@ describe("toEInvoice", () => {
     });
   });
 
+  it("keeps a credit note's magnitude equal to the page it reverses", () => {
+    // The page prints the reversal with a minus, the XML has to carry positive
+    // amounts (BR-27): same document, same number, opposite sign.
+    const doc = map({
+      invoiceNumber: "STO-2026-0001",
+      documentType: "STORNO",
+      items: [
+        { description: "Beratung", quantity: -2, unitPrice: 119, taxRate: 19 },
+      ],
+      stornoOf: {
+        invoiceNumber: "INV-2026-0001",
+        createdAt: new Date("2026-01-02T09:00:00Z"),
+      },
+    });
+
+    expect(doc.lines[0].quantity).toBe(2);
+    expect(doc.totals.payableAmount).toBe(238);
+    expect(doc.documentTypeCode).toBe("381");
+  });
+
   it("carries the seller identifiers, contact and bank details", () => {
     const doc = map(
       {},
@@ -316,6 +336,26 @@ describe("toEInvoice", () => {
 
     expect(doc.issueDate).toBe("2026-02-01");
     expect(doc.dueDate).toBe("2026-03-03");
+  });
+
+  it("refuses a credit note that does not say what it reverses", () => {
+    // BR-25 would fail the file; an empty reference would look valid and be
+    // useless to the buyer, so the mapper refuses before rendering.
+    expect(() =>
+      map({
+        invoiceNumber: "STO-2026-0001",
+        documentType: "STORNO",
+        items: [
+          {
+            description: "Beratung",
+            quantity: -1,
+            unitPrice: 119,
+            taxRate: 19,
+          },
+        ],
+        stornoOf: null,
+      }),
+    ).toThrow(/it reverses/);
   });
 
   it("refuses a company without any tax identifier", () => {

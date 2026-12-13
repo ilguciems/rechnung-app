@@ -24,6 +24,7 @@ const ERROR_KEYS = {
   missingSellerContact: "einvoiceMissingSellerContact",
   missingBuyerElectronicAddress: "einvoiceMissingBuyerElectronicAddress",
   missingLine: "einvoiceMissingLine",
+  missingPrecedingInvoice: "einvoiceMissingPrecedingInvoice",
   invalidCountry: "einvoiceInvalidCountry",
 } as const;
 

@@ -666,6 +666,7 @@
     "einvoiceMissingSellerContact": "Für eine XRechnung fehlen Ansprechpartner, Telefonnummer oder E-Mail des Unternehmens",
     "einvoiceMissingBuyerElectronicAddress": "Für eine XRechnung fehlt die E-Mail-Adresse des Kunden (elektronische Adresse)",
     "einvoiceMissingLine": "Für eine E-Rechnung braucht die Rechnung mindestens eine Position",
+    "einvoiceMissingPrecedingInvoice": "Für eine Stornorechnung fehlt der Bezug auf die Originalrechnung",
     "einvoiceInvalidCountry": "Für eine E-Rechnung muss das Land als ISO-Ländercode hinterlegt sein",
     "einvoiceRenderFailed": "Die E-Rechnung konnte nicht erzeugt werden",
     "einvoiceUnsupportedFormat": "Dieses E-Rechnungsformat wird nicht unterstützt",

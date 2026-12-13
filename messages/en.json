@@ -667,6 +667,7 @@
     "einvoiceMissingSellerContact": "An XRechnung needs the company's contact person, phone number and email",
     "einvoiceMissingBuyerElectronicAddress": "An XRechnung needs the customer's email address (electronic address)",
     "einvoiceMissingLine": "An e-invoice needs at least one line",
+    "einvoiceMissingPrecedingInvoice": "A credit note needs a reference to the invoice it reverses",
     "einvoiceInvalidCountry": "An e-invoice needs the country stored as an ISO country code",
     "einvoiceRenderFailed": "The e-invoice could not be created",
     "einvoiceUnsupportedFormat": "This e-invoice format is not supported",

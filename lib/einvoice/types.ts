@@ -138,6 +138,6 @@ export type EInvoiceDocument = {
     /** BT-25 */
     number: string;
     /** BT-26 */
-    issueDate: string;
+    issueDate?: string;
   };
 };

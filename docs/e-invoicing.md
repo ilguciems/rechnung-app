@@ -345,7 +345,9 @@ Implementation:
   degrading silently) and `extractEInvoiceXml` (walks `/Names → /EmbeddedFiles` and inflates the file
   stream with `node:zlib`, so production keeps the one PDF library the renderer already uses).
 - `POST /api/invoices/[id]/pdf-invoice` attaches the XML **before** archiving, so `document_archive` keeps
-  one row and one `sha256` per document, and the preview returns exactly the bytes that were archived.
+  one row and one `sha256` per document, and the preview returns exactly the bytes that were archived. The
+  same helper (`lib/archived-document.ts`) serves email dispatch and explicit print dispatch, so no channel
+  can archive a different original.
 - `GET /api/invoices/[id]/e-invoice` serves the XML **out of the archive** when there is one, so the two
   serializations cannot drift; a UBL request is always rendered fresh, because a hybrid file only carries
   CII. The download log records `source: "archive" | "generated"`.
@@ -358,10 +360,26 @@ archived hybrid is not byte-reproducible from the same input. That was already t
 if the trailer identifier is content-derived; either way the archive is write-once, so the file that was
 sent is the file that stays.
 
-### Phase 5 — storno e-invoice
+### Phase 5 — storno e-invoice (done)
 
-- Type code 381, positive amounts, `BillingReference`, original date.
-- **Done when** the storno fixture passes the validator and totals match the PDF line by line.
+A credit note is type 381 with positive amounts and a `BillingReference` to the original; the page prints
+the reversal with a minus. The two representations therefore _can_ disagree, so the fixture script compares
+them: it renders `hybrid-storno.pdf`, extracts the XML and fails unless the magnitudes match to the cent
+(`page -59.34, xml 59.34`) and the reference still points at `INV-2026-0001`. Both gates run over it —
+veraPDF 3b and the KoSIT validator — and the mapping tests cover the type code and the sign flip.
+
+A storno without its original is refused before rendering (`missingPrecedingInvoice`): an empty BT-25 would
+produce a file that looks valid and is useless to the buyer.
+
+Two gaps found while verifying this against the running app:
+
+- **Two of the three archiving paths still wrote a plain PDF.** Email dispatch (`send-invoice`) and the
+  explicit "Per Post versenden" (`dispatch`) both called `generateInvoicePDF` themselves, so an invoice that
+  left by email would have been archived without its XML while the same invoice downloaded as print was
+  archived with it — two originals for one document, depending on the channel. All three now go through
+  `lib/archived-document.ts`, and route tests assert the hybrid is what gets mailed, archived and returned.
+- The download-as-print path only archives when email is unavailable, so the earlier live check had hidden
+  the problem: locally email had been switched back on in the settings.
 
 ### Phase 6 — UI and settings
 
@@ -414,10 +432,11 @@ sent is the file that stays.
 - `scripts/render-pdf-fixtures.ts` + the `pdfa` CI job: veraPDF `-f 3b` over an invoice, a storno, a
   reminder and a multi-page invoice, and it must PASS. This is the gate that keeps a font or colour
   regression from reaching the archive; the long one doubles as the pagination check.
-- `lib/__tests__/einvoice-mapping.test.ts`: the mapper — standard rate, gross→net, mixed rates and
-  grouping, the `TaxExclusiveAmount` = Σ lines invariant, §19, zero rated, storno, identifiers, dates,
-  the paid-at-issue totals and the refusals; and `lib/__tests__/invoice-totals.test.ts` for the per-line
-  rounding it depends on.
+- `lib/einvoice/to-einvoice.ts`: the mapper — standard rate, gross→net, mixed rates and grouping, the
+  `TaxExclusiveAmount` = Σ lines invariant, §19, zero rated, storno (type 381, sign flip, magnitude equal to
+  the page, reference to the original), identifiers, dates, the paid-at-issue totals and the refusals —
+  including a credit note that does not say what it reverses; and `lib/__tests__/invoice-totals.test.ts` for
+  the per-line rounding it depends on.
 - `lib/__tests__/einvoice-engine.test.ts`: the adapter — no hand-written profile identifier, amount
   formatting and currency attributes, the price precision R120 needs, the contact and tax schemes, the
   BT-29 fallback, §19, the paid-at-issue transfer, the payment means fallback and the storno reference.
@@ -427,6 +446,8 @@ sent is the file that stays.
   storno, each as CII and UBL, validated by the KoSIT validator (schema, EN 16931 Schematron,
   XRechnung 3.0.2 Schematron). This is the gate; a rule change upstream shows up here, not in the inbox
   of a customer.
+- `scripts/render-pdf-fixtures.ts` also renders a hybrid storno and compares the credit note's page total
+  with the XML's `DuePayableAmount`, failing on any difference above half a cent.
 - `lib/__tests__/einvoice-hybrid.test.ts`: the walk over the embedded-file tree — both attachment names
   the standard allows, a flat and a nested name tree, a compressed and an uncompressed stream, a plain PDF
   and an unrelated attachment — plus the refusal path of `tryToXRechnung`. The engine itself is covered by
@@ -435,6 +456,10 @@ sent is the file that stays.
 - `app/api/invoices/[id]/pdf-invoice/__tests__/route.test.tsx`: the hybrid is what gets archived and
   served, a preview renders it without archiving, and an invoice that cannot be an e-invoice keeps its
   plain PDF.
+- `app/api/invoices/[id]/send-invoice/__tests__/route.test.tsx`: the emailed attachment and the archive are
+  the hybrid, not the plain rendering — the channel that production actually uses.
+- `app/api/invoices/[id]/dispatch/__tests__/route.test.tsx`: the explicit print dispatch archives and
+  returns the same hybrid.
 - `app/api/invoices/[id]/e-invoice/__tests__/route.test.tsx`: the archived XML wins over a fresh
   rendering, a plain archive falls back to rendering, and a UBL request never reads the archive.
 - Together: the archived hybrid passes veraPDF, its extracted XML passes the KoSIT validator, and both

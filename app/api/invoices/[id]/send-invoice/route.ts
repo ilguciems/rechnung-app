@@ -2,6 +2,7 @@ import Ably from "ably";
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { logActivity } from "@/lib/activity-log";
+import { renderArchivedInvoice } from "@/lib/archived-document";
 import {
   archiveDocument,
   getArchivedDocument,
@@ -9,8 +10,6 @@ import {
 } from "@/lib/document-archive";
 import { getEmailCapability } from "@/lib/email-capability";
 import { getAuthData } from "@/lib/get-auth-data";
-import { generateInvoicePDF } from "@/lib/pdf";
-import { toPdfCompany, toPdfInvoice } from "@/lib/pdf/invoice-data";
 import { prisma } from "@/lib/prisma-client";
 import { sendOrganizationEmail } from "@/utils/organization-email";
 export async function POST(
@@ -62,10 +61,7 @@ export async function POST(
     const archived = await getArchivedDocument(invoice.id, archiveType);
     const pdfBuffer = archived
       ? archived.bytes
-      : await generateInvoicePDF(
-          toPdfInvoice(invoice),
-          toPdfCompany(invoice.companySnapshot),
-        );
+      : await renderArchivedInvoice(invoice, invoice.companySnapshot);
     const base64Attachment = Buffer.from(pdfBuffer).toString("base64");
 
     const isStorno = invoice.documentType === "STORNO";

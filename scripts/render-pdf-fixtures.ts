@@ -5,6 +5,7 @@ import {
   renderHybridInvoice,
   toXRechnung,
 } from "@/lib/einvoice/hybrid";
+import { computeInvoiceTotals } from "@/lib/invoice-totals";
 import { generateInvoicePDF, generateMahnungPDF } from "@/lib/pdf";
 
 /**
@@ -144,24 +145,65 @@ write(
 // The hybrid is the document the archive will hold, so it needs both gates: the
 // PDF has to stay PDF/A-3B and the XML inside it has to pass the XRechnung
 // validator. The XML is written out next to it for the second gate.
-const hybridPdf = await generateInvoicePDF(invoice as never, company as never);
+const writeHybrid = async (name: string, row: Record<string, unknown>) => {
+  const pdf = await generateInvoicePDF(row as never, company as never);
+  const document = toXRechnung(row as never, company as never);
+  const hybrid = await renderHybridInvoice({ document, pdf });
 
-const hybrid = await renderHybridInvoice({
-  document: toXRechnung(invoice as never, company as never),
-  pdf: hybridPdf,
+  if (!hybrid) {
+    throw new Error(`${name}: the fixture has to be issuable as an e-invoice`);
+  }
+
+  write(`${name}.pdf`, hybrid);
+
+  const xml = await extractEInvoiceXml(hybrid);
+
+  if (!xml) {
+    throw new Error(`${name}.pdf carries no e-invoice XML`);
+  }
+
+  writeFileSync(path.join(outDir, `${name}.xml`), xml);
+  console.log(`${name}.xml  ${xml.length} bytes`);
+
+  return { document, xml };
+};
+
+await writeHybrid("hybrid-invoice", invoice);
+
+// A credit note is the case where the two representations can silently disagree:
+// the page prints the reversal with a minus, while EN 16931 forbids a negative
+// quantity (BR-27) and the XML therefore carries positive amounts. Same document,
+// same numbers, opposite sign - so the magnitudes have to match.
+const storno = {
+  ...invoice,
+  invoiceNumber: "STO-2026-0001",
+  status: "ISSUED",
+  documentType: "STORNO",
+  items: invoice.items.map((item) => ({ ...item, quantity: -item.quantity })),
+  stornoOf: { invoiceNumber: "INV-2026-0001", createdAt: invoice.createdAt },
+};
+
+const { document: stornoDocument } = await writeHybrid("hybrid-storno", storno);
+const printed = computeInvoiceTotals(storno.items as never, {
+  isSubjectToVAT: company.isSubjectToVAT,
 });
+const difference = Math.abs(
+  stornoDocument.totals.payableAmount - Math.abs(printed.grossTotal),
+);
 
-if (!hybrid) {
-  throw new Error("The fixture invoice has to be issuable as an e-invoice");
+console.log(
+  `storno totals: page ${printed.grossTotal.toFixed(2)}, xml ${stornoDocument.totals.payableAmount.toFixed(2)}`,
+);
+
+if (difference > 0.005) {
+  throw new Error(
+    `The credit note page and its XML disagree by ${difference.toFixed(2)}`,
+  );
 }
 
-write("hybrid-invoice.pdf", hybrid);
-
-const embedded = await extractEInvoiceXml(hybrid);
-
-if (!embedded) {
-  throw new Error("The hybrid fixture carries no e-invoice XML");
+if (
+  stornoDocument.documentTypeCode !== "381" ||
+  stornoDocument.precedingInvoice?.number !== "INV-2026-0001"
+) {
+  throw new Error("The credit note lost its type code or its reference");
 }
-
-writeFileSync(path.join(outDir, "hybrid-invoice.xml"), embedded);
-console.log(`hybrid-invoice.xml  ${embedded.length} bytes`);

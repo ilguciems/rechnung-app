@@ -2,17 +2,15 @@ import Ably from "ably";
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { logActivity } from "@/lib/activity-log";
+import { renderArchivedInvoice } from "@/lib/archived-document";
 import { resolveDispatchPlan } from "@/lib/dispatch-channel";
 import {
   archiveDocument,
   getArchivedDocument,
   markDispatched,
 } from "@/lib/document-archive";
-import { renderHybridInvoice, tryToXRechnung } from "@/lib/einvoice/hybrid";
 import { getEmailCapability } from "@/lib/email-capability";
 import { getAuthData } from "@/lib/get-auth-data";
-import { generateInvoicePDF } from "@/lib/pdf";
-import { toPdfCompany, toPdfInvoice } from "@/lib/pdf/invoice-data";
 import { prisma } from "@/lib/prisma-client";
 import { isAllowedRequestOrigin } from "@/lib/verify-request-origin";
 
@@ -73,19 +71,13 @@ export async function POST(
     const plan = resolveDispatchPlan(invoice, {
       emailAvailable: capability.available,
     });
-    const rendered = await generateInvoicePDF(
-      toPdfInvoice(invoice),
-      toPdfCompany(invoice.companySnapshot),
-    );
 
-    // The archived file is the e-invoice (§5). Attaching the XML here, before the
-    // archive row exists, keeps one original and one hash per document; an
-    // invoice that cannot be an e-invoice stays a plain PDF.
-    const eInvoice = tryToXRechnung(invoice, invoice.companySnapshot);
-    const pdfBuffer = eInvoice
-      ? ((await renderHybridInvoice({ document: eInvoice, pdf: rendered })) ??
-        rendered)
-      : rendered;
+    // The archived file is the e-invoice (§5): the helper attaches the XML before
+    // the archive row exists, so one document keeps one original and one hash.
+    const pdfBuffer = await renderArchivedInvoice(
+      invoice,
+      invoice.companySnapshot,
+    );
 
     if (plan.dispatchesOnDownload) {
       sha256Hash = await archiveDocument({

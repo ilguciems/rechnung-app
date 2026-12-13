@@ -2,10 +2,9 @@ import Ably from "ably";
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { logActivity } from "@/lib/activity-log";
+import { renderArchivedInvoice } from "@/lib/archived-document";
 import { archiveDocument, markDispatched } from "@/lib/document-archive";
 import { getAuthData } from "@/lib/get-auth-data";
-import { generateInvoicePDF } from "@/lib/pdf";
-import { toPdfCompany, toPdfInvoice } from "@/lib/pdf/invoice-data";
 import { prisma } from "@/lib/prisma-client";
 import { isAllowedRequestOrigin } from "@/lib/verify-request-origin";
 
@@ -62,9 +61,9 @@ export async function POST(
     );
   }
 
-  const pdfBuffer = await generateInvoicePDF(
-    toPdfInvoice(invoice),
-    toPdfCompany(invoice.companySnapshot),
+  const pdfBuffer = await renderArchivedInvoice(
+    invoice,
+    invoice.companySnapshot,
   );
 
   const archiveType = invoice.documentType === "STORNO" ? "STORNO" : "INVOICE";

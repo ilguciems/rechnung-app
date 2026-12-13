@@ -102,6 +102,7 @@ export class EInvoiceError extends Error {
       | "missingSellerContact"
       | "missingBuyerElectronicAddress"
       | "missingLine"
+      | "missingPrecedingInvoice"
       | "invalidCountry",
     message: string,
   ) {
@@ -225,6 +226,15 @@ export function toEInvoice({
     throw new EInvoiceError(
       "missingLine",
       "An invoice needs at least one line",
+    );
+  }
+
+  // BT-25. A credit note is matched against the invoice it reverses, and an
+  // empty reference would produce a document that looks valid and is not.
+  if (isStorno && !invoice.stornoOf?.invoiceNumber) {
+    throw new EInvoiceError(
+      "missingPrecedingInvoice",
+      "A credit note has to reference the invoice it reverses (BT-25)",
     );
   }
 
@@ -365,9 +375,11 @@ export function toEInvoice({
     precedingInvoice: isStorno
       ? {
           number: invoice.stornoOf?.invoiceNumber ?? "",
-          issueDate: invoice.stornoOf?.createdAt
+          // BT-26 is optional in EN 16931; the original's date is known, so it is
+          // always sent, and the guard above has already refused a missing one.
+          issueDate: invoice.stornoOf
             ? toIsoDate(invoice.stornoOf.createdAt)
-            : "",
+            : undefined,
         }
       : undefined,
   };

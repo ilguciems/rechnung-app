@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   archiveDocument: vi.fn(),
   markDispatched: vi.fn(),
   generateInvoicePDF: vi.fn(),
+  tryToXRechnung: vi.fn(),
+  renderHybridInvoice: vi.fn(),
   isAllowedRequestOrigin: vi.fn(),
 }));
 
@@ -31,6 +33,10 @@ vi.mock("@/lib/pdf/invoice-data", () => ({
   toPdfInvoice: (invoice: unknown) => invoice,
   toPdfCompany: (company: unknown) => company,
 }));
+vi.mock("@/lib/einvoice/hybrid", () => ({
+  tryToXRechnung: mocks.tryToXRechnung,
+  renderHybridInvoice: mocks.renderHybridInvoice,
+}));
 vi.mock("@/lib/verify-request-origin", () => ({
   isAllowedRequestOrigin: mocks.isAllowedRequestOrigin,
 }));
@@ -47,6 +53,7 @@ vi.mock("ably", () => ({
 const { POST } = await import("../route");
 
 const renderedBytes = new Uint8Array([37, 80, 68, 70, 45, 78, 69, 87]);
+const hybridBytes = new Uint8Array([37, 80, 68, 70, 45, 72, 89, 66]);
 
 const invoice = {
   id: "inv-1",
@@ -78,6 +85,8 @@ beforeEach(() => {
   mocks.markDispatched.mockResolvedValue(undefined);
   mocks.logActivity.mockResolvedValue(undefined);
   mocks.generateInvoicePDF.mockResolvedValue(renderedBytes);
+  mocks.tryToXRechnung.mockReturnValue(undefined);
+  mocks.renderHybridInvoice.mockResolvedValue(hybridBytes);
 });
 
 describe("POST /api/invoices/[id]/dispatch", () => {
@@ -120,6 +129,19 @@ describe("POST /api/invoices/[id]/dispatch", () => {
 
     expect(mocks.archiveDocument).toHaveBeenCalledWith(
       expect.objectContaining({ documentType: "STORNO" }),
+    );
+  });
+
+  it("archives the hybrid, not a plain PDF", async () => {
+    // Every dispatch path has to archive the same original; the email route is
+    // the one production actually uses.
+    mocks.tryToXRechnung.mockReturnValue({ invoiceNumber: "INV-2026-0001" });
+
+    const response = await dispatch();
+
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(hybridBytes);
+    expect(mocks.archiveDocument).toHaveBeenCalledWith(
+      expect.objectContaining({ bytes: hybridBytes }),
     );
   });
 
