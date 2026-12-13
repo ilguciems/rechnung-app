@@ -658,6 +658,8 @@
     "invoiceNotDunnable": "Für Korrektur-Dokumente gibt es keine Mahnung",
     "lastInvoiceSent": "Die letzte Rechnung wurde bereits versendet und kann daher nicht gelöscht werden.",
     "lastInvoiceOtherUser": "Die letzte Rechnung wurde von einem anderen Benutzer erstellt und kann daher nicht gelöscht werden.",
+    "lastInvoiceStornoed": "Die letzte Rechnung ist durch {stornos} storniert und kann daher nicht gelöscht werden.",
+    "lastInvoiceArchived": "Die letzte Rechnung liegt bereits als archiviertes PDF vor und kann daher nicht gelöscht werden.",
     "noCompanyData": "Keine Unternehmensdaten gefunden",
     "noOrganizationFound": "Keine Organisation gefunden",
     "noOrganizationOrPermission": "Keine Organisation gefunden bzw. keine Berechtigung",

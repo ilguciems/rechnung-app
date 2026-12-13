@@ -32,7 +32,11 @@ export async function DELETE() {
     const lastInvoice = await prisma.invoice.findFirst({
       where: { companyId: company.id, documentType: "INVOICE" },
       orderBy: { createdAt: "desc" },
-      include: { items: true },
+      include: {
+        items: true,
+        stornos: { select: { invoiceNumber: true } },
+        archives: { select: { documentType: true }, take: 1 },
+      },
     });
 
     if (!lastInvoice) {
@@ -44,6 +48,33 @@ export async function DELETE() {
         {
           error: t("lastInvoiceSent"),
         },
+        { status: 403 },
+      );
+    }
+
+    // A storno is a document of its own that references this invoice, and the
+    // relation is `onDelete: Restrict` on purpose: deleting the original would
+    // leave a correction that reverses nothing. Say so instead of letting the
+    // database answer with "Datenbankfehler".
+    if (lastInvoice.stornos.length > 0) {
+      return NextResponse.json(
+        {
+          error: t("lastInvoiceStornoed", {
+            stornos: lastInvoice.stornos
+              .map((storno) => storno.invoiceNumber)
+              .join(", "),
+          }),
+        },
+        { status: 403 },
+      );
+    }
+
+    // The archive is the original the customer received; once a document has one
+    // it is issued, not a draft that can be undone (`document_archive` is
+    // `onDelete: Restrict` as well).
+    if (lastInvoice.archives.length > 0) {
+      return NextResponse.json(
+        { error: t("lastInvoiceArchived") },
         { status: 403 },
       );
     }

@@ -658,6 +658,8 @@
     "invoiceNotDunnable": "Correction documents cannot be dunned",
     "lastInvoiceSent": "The last invoice has already been sent and cannot be deleted.",
     "lastInvoiceOtherUser": "The last invoice was created by another user and cannot be deleted.",
+    "lastInvoiceStornoed": "The last invoice has been reversed by {stornos} and cannot be deleted.",
+    "lastInvoiceArchived": "The last invoice already exists as an archived PDF and cannot be deleted.",
     "noCompanyData": "No company data found",
     "noOrganizationFound": "No organization found",
     "noOrganizationOrPermission": "No organization found or no permission",
