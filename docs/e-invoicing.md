@@ -460,10 +460,10 @@ later).
   changes for anyone who leaves the field alone, and a December job invoiced in January can say December.
 - The page prints `Leistungsdatum: …` on **every** document (`lib/pdf/service-date.ts`): the recorded date,
   else the invoice date, and on a storno the date of the document it reverses — never the day of the
-  cancellation. The XML states `BT-72` the same way (`serviceDate ?? issue date`), so the page cannot know
-  less than its own machine-readable copy; printing nothing would leave the reader to infer a date the
-  file already asserts. The invoice preview (`InvoicePreviewSheet`) prints the same line from the same
-  helper, so page, preview and XML never disagree.
+  cancellation. It sits in the header block next to the invoice date, the same place the invoice preview
+  (`InvoicePreviewSheet`) puts it, and both read the same helper. The XML states `BT-72` the same way
+  (`serviceDate ?? issue date`), so the page cannot know less than its own machine-readable copy; printing
+  nothing would leave the reader to infer a date the file already asserts.
 - A storno copies the date of the document it reverses: the performance it takes back happened then.
 - The XML gets the delivery group (`cac:Delivery` → `cbc:ActualDeliveryDate`), not a root element — the
   engine maps it to `ram:ActualDeliverySupplyChainEvent` in CII; writing it at the root is a type error

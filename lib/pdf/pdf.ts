@@ -133,6 +133,18 @@ export async function generateInvoicePDF(
     size: 9,
     font,
   });
+  // BT-72 on every document: see `effectiveServiceDate` for why the page states
+  // it even when the form left the field empty.
+  y -= 15;
+  page.drawText(
+    `Leistungsdatum: ${formatDate(effectiveServiceDate(invoice))}`,
+    {
+      x: 400,
+      y,
+      size: 9,
+      font,
+    },
+  );
   if (invoice.customerNumber) {
     y -= 15;
     page.drawText(`Kunden-Nr.: ${invoice.customerNumber}`, {
@@ -218,17 +230,6 @@ export async function generateInvoicePDF(
 
   // metadata
   y -= 30;
-  // BT-72 on every document: see `effectiveServiceDate` for why the page states
-  // it even when the form left the field empty.
-  const serviceDate = formatDate(effectiveServiceDate(invoice));
-
-  page.drawText(`Leistungsdatum: ${serviceDate}`, {
-    x: 50,
-    y,
-    size: 9,
-    font,
-  });
-  y -= 15;
 
   const paymentText = getInvoicePaymentNote(invoice);
   if (paymentText) {
