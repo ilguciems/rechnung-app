@@ -342,7 +342,8 @@ Implementation:
 
 - `lib/einvoice/hybrid.ts`: `tryToXRechnung` (undefined when the document cannot be an e-invoice),
   `renderHybridInvoice` (attaches the XML; a refusal degrades to a plain PDF, a bug throws rather than
-  degrading silently) and `extractEInvoiceXml` (reads the attachment back).
+  degrading silently) and `extractEInvoiceXml` (walks `/Names → /EmbeddedFiles` and inflates the file
+  stream with `node:zlib`, so production keeps the one PDF library the renderer already uses).
 - `POST /api/invoices/[id]/pdf-invoice` attaches the XML **before** archiving, so `document_archive` keeps
   one row and one `sha256` per document, and the preview returns exactly the bytes that were archived.
 - `GET /api/invoices/[id]/e-invoice` serves the XML **out of the archive** when there is one, so the two
@@ -395,9 +396,11 @@ sent is the file that stays.
 - Phase 1a added `@pdf-lib/fontkit` (~1 MB server-side) and `assets/fonts/` (~830 KB of TTF). Both are
   needed at render time, not in the browser bundle.
 - Phase 1b added no dependency: the sRGB profile is generated at runtime, and veraPDF runs only in CI.
-- Phase 4 added `@cantoo/pdf-lib` as a direct dependency. It was already installed as a dependency of the
-  engine, so the image grows by nothing; it is declared because we read the XML attachment back out of the
-  archived file, and that is a public API rather than a transitive accident.
+- Phase 4 added no dependency either. The engine brings `@cantoo/pdf-lib` for building the hybrid, but
+  declaring it directly scored 45/100 on Socket's supply-chain axis (the project's floor is 50), and the
+  only thing we needed from it was reading an attachment back. `extractEInvoiceXml` now does that with the
+  `pdf-lib` the renderer already uses, plus `node:zlib`, and the fixture script checks it against a real
+  engine-produced hybrid on every push.
 - The fonts sit in `assets/`, not `public/`: they are a server-side asset and must not be downloadable.
   The Dockerfile copies the whole repository, so they are in the image without a build step.
 - Pin the version and let Dependabot watch it: the EN 16931 rule sets change (XRechnung 3.0 → 3.0.x), and a
@@ -424,10 +427,11 @@ sent is the file that stays.
   storno, each as CII and UBL, validated by the KoSIT validator (schema, EN 16931 Schematron,
   XRechnung 3.0.2 Schematron). This is the gate; a rule change upstream shows up here, not in the inbox
   of a customer.
-- `lib/__tests__/einvoice-hybrid.test.ts`: reading the XML back out of an archived PDF (both attachment
-  names the standard allows, a plain PDF, an unrelated attachment) and the refusal path of `tryToXRechnung`.
-  The engine itself is covered by the fixtures, not here: it builds buffers with `TextEncoder`, which in
-  jsdom runs into the cross-realm `instanceof Uint8Array` trap.
+- `lib/__tests__/einvoice-hybrid.test.ts`: the walk over the embedded-file tree — both attachment names
+  the standard allows, a flat and a nested name tree, a compressed and an uncompressed stream, a plain PDF
+  and an unrelated attachment — plus the refusal path of `tryToXRechnung`. The engine itself is covered by
+  the fixtures, not here: it builds buffers with `TextEncoder`, which in jsdom runs into the cross-realm
+  `instanceof Uint8Array` trap.
 - `app/api/invoices/[id]/pdf-invoice/__tests__/route.test.tsx`: the hybrid is what gets archived and
   served, a preview renders it without archiving, and an invoice that cannot be an e-invoice keeps its
   plain PDF.

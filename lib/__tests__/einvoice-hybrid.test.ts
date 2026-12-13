@@ -1,4 +1,4 @@
-import { AFRelationship, PDFDocument } from "@cantoo/pdf-lib";
+import { PDFDocument, PDFName, PDFString } from "pdf-lib";
 import {
   extractEInvoiceXml,
   renderHybridInvoice,
@@ -11,7 +11,8 @@ import {
  * buffers with `TextEncoder`, and under jsdom that meets the cross-realm
  * `instanceof Uint8Array` trap. `scripts/render-pdf-fixtures.ts` renders the real
  * hybrid and CI runs veraPDF and the XRechnung validator over it, which is the
- * stronger check anyway. What is tested here is our own logic around it.
+ * stronger check anyway. What is tested here is our own logic around it: the walk
+ * over the embedded-file tree, and the refusal path.
  */
 
 const company = (overrides: Record<string, unknown> = {}) => ({
@@ -70,22 +71,81 @@ const invoice = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const pdfWith = async (attachments: { name: string; xml: string }[] = []) => {
+const XML =
+  '<?xml version="1.0"?><rsm:CrossIndustryInvoice>INV-2026-0001</rsm:CrossIndustryInvoice>';
+
+/** `flat` is the tree the engine writes; `kids` is the nested variant a reader must also handle. */
+type Attachment = {
+  name: string;
+  xml: string;
+  tree?: "flat" | "kids";
+  compressed?: boolean;
+};
+
+/**
+ * Builds the structure a reader has to walk: catalog → `/Names` →
+ * `/EmbeddedFiles` → `/Names` pairs or `/Kids` → file spec → `/EF` → `/F`.
+ */
+const pdfWith = async (attachments: Attachment[] = []) => {
   const pdfDoc = await PDFDocument.create();
   pdfDoc.addPage([595, 842]);
 
-  for (const { name, xml } of attachments) {
-    await pdfDoc.attach(new TextEncoder().encode(xml), name, {
-      mimeType: "application/xml",
-      afRelationship: AFRelationship.Alternative,
-    });
+  const { context } = pdfDoc;
+
+  const filespecOf = ({ name, xml, compressed = true }: Attachment) => {
+    // The string overload is not a shortcut: `TextEncoder` in jsdom produces a
+    // different `Uint8Array` class than pdf-lib expects.
+    const data = context.register(
+      compressed
+        ? context.flateStream(xml, { Type: "EmbeddedFile" })
+        : context.stream(xml, { Type: "EmbeddedFile" }),
+    );
+
+    return context.register(
+      context.obj({
+        Type: "Filespec",
+        F: PDFString.of(name),
+        UF: PDFString.of(name),
+        EF: context.obj({ F: data }),
+      }),
+    );
+  };
+
+  const namesOf = (group: Attachment[]) =>
+    context.obj(
+      group.flatMap((attachment) => [
+        PDFString.of(attachment.name),
+        filespecOf(attachment),
+      ]),
+    );
+
+  const flat = attachments.filter((a) => (a.tree ?? "flat") === "flat");
+  const nested = attachments.filter((a) => a.tree === "kids");
+
+  const tree = nested.length
+    ? context.register(
+        context.obj({
+          Kids: context.obj([
+            ...(flat.length
+              ? [context.register(context.obj({ Names: namesOf(flat) }))]
+              : []),
+            context.register(context.obj({ Names: namesOf(nested) })),
+          ]),
+        }),
+      )
+    : flat.length
+      ? context.register(context.obj({ Names: namesOf(flat) }))
+      : undefined;
+
+  if (tree) {
+    pdfDoc.catalog.set(
+      PDFName.of("Names"),
+      context.obj({ EmbeddedFiles: tree }),
+    );
   }
 
   return pdfDoc.save();
 };
-
-const XML =
-  '<?xml version="1.0"?><rsm:CrossIndustryInvoice>INV-2026-0001</rsm:CrossIndustryInvoice>';
 
 describe("extractEInvoiceXml", () => {
   it("reads the Factur-X attachment out of the archived bytes", async () => {
@@ -96,6 +156,23 @@ describe("extractEInvoiceXml", () => {
 
   it("recognises the attachment name the engine uses for XRechnung", async () => {
     const pdf = await pdfWith([{ name: "xrechnung.xml", xml: XML }]);
+
+    expect(await extractEInvoiceXml(pdf)).toBe(XML);
+  });
+
+  it("walks a nested name tree", async () => {
+    const pdf = await pdfWith([
+      { name: "notes.txt", xml: "not an invoice", tree: "kids" },
+      { name: "xrechnung.xml", xml: XML, tree: "kids" },
+    ]);
+
+    expect(await extractEInvoiceXml(pdf)).toBe(XML);
+  });
+
+  it("finds an uncompressed attachment too", async () => {
+    const pdf = await pdfWith([
+      { name: "xrechnung.xml", xml: XML, compressed: false },
+    ]);
 
     expect(await extractEInvoiceXml(pdf)).toBe(XML);
   });

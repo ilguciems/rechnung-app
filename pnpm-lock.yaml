@@ -14,9 +14,6 @@ importers:
 
   .:
     dependencies:
-      '@cantoo/pdf-lib':
-        specifier: ^2.11.1
-        version: 2.11.1(html-entities@2.6.0)
       '@e-invoice-eu/core':
         specifier: ^3.4.4
         version: 3.4.4(html-entities@2.6.0)

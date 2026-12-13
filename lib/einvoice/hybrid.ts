@@ -9,8 +9,16 @@
  * two serializations cannot drift apart.
  */
 
-import { PDFDocument } from "@cantoo/pdf-lib";
+import { inflateSync } from "node:zlib";
 import { InvoiceService } from "@e-invoice-eu/core";
+import {
+  PDFArray,
+  PDFDict,
+  PDFDocument,
+  PDFName,
+  PDFRawStream,
+  PDFString,
+} from "pdf-lib";
 import { toPdfCompany, toPdfInvoice } from "@/lib/pdf/invoice-data";
 import { EInvoiceError, toEInvoice } from "./to-einvoice";
 import { toEngineInvoice } from "./to-engine";
@@ -106,6 +114,12 @@ export async function renderHybridInvoice({
 /**
  * Reads the e-invoice XML back out of an archived hybrid document.
  *
+ * Walks the `/Names → /EmbeddedFiles` tree of the PDF and inflates the file
+ * stream. Written against `pdf-lib` rather than the library the engine uses to
+ * build the file, so production code keeps one PDF dependency; the fixture script
+ * exercises this against a real engine-produced hybrid in CI, which is what keeps
+ * the walk honest.
+ *
  * Returns `undefined` for a plain PDF, which is what an invoice that cannot be an
  * e-invoice is archived as. The bytes returned are the ones the customer holds,
  * not a fresh rendering of the same data.
@@ -113,14 +127,95 @@ export async function renderHybridInvoice({
 export async function extractEInvoiceXml(
   pdf: Uint8Array,
 ): Promise<string | undefined> {
-  const parsed = await PDFDocument.load(new Uint8Array(pdf));
-  const attachments = parsed.getAttachments() ?? {};
+  const parsed = await PDFDocument.load(new Uint8Array(pdf), {
+    updateMetadata: false,
+  });
 
-  for (const attachment of Object.values(attachments)) {
-    if (!EINVOICE_ATTACHMENTS.includes(attachment.name.toLowerCase())) continue;
+  const names = dictOf(parsed.catalog, "Names");
+  const tree = names ? dictOf(names, "EmbeddedFiles") : undefined;
 
-    return new TextDecoder().decode(attachment.data);
+  if (!tree) return undefined;
+
+  for (const spec of collectFilespecs(tree, parsed)) {
+    const name = stringOf(spec, "UF") ?? stringOf(spec, "F");
+
+    if (!name || !EINVOICE_ATTACHMENTS.includes(name)) continue;
+
+    const files = dictOf(spec, "EF");
+    const entry = files?.get(PDFName.of("F"));
+    const decoded = entry
+      ? decodeAttachment(parsed.context.lookup(entry))
+      : undefined;
+
+    if (decoded) return new TextDecoder().decode(decoded);
   }
 
   return undefined;
+}
+
+/** `/EmbeddedFiles` may hold one flat `Names` array or nested `Kids`. */
+function collectFilespecs(
+  node: PDFDict,
+  doc: PDFDocument,
+  found: PDFDict[] = [],
+): PDFDict[] {
+  const names = arrayOf(node, "Names");
+
+  if (names) {
+    for (let index = 1; index < names.size(); index += 2) {
+      const spec = doc.context.lookup(names.get(index));
+
+      if (spec instanceof PDFDict) found.push(spec);
+    }
+  }
+
+  const kids = arrayOf(node, "Kids");
+
+  if (kids) {
+    for (let index = 0; index < kids.size(); index++) {
+      const kid = doc.context.lookup(kids.get(index));
+
+      if (kid instanceof PDFDict) collectFilespecs(kid, doc, found);
+    }
+  }
+
+  return found;
+}
+
+const dictOf = (node: PDFDict, key: string): PDFDict | undefined => {
+  const value = node.get(PDFName.of(key));
+  const resolved = value ? node.context.lookup(value) : undefined;
+
+  return resolved instanceof PDFDict ? resolved : undefined;
+};
+
+const arrayOf = (node: PDFDict, key: string): PDFArray | undefined => {
+  const value = node.get(PDFName.of(key));
+  const resolved = value ? node.context.lookup(value) : undefined;
+
+  return resolved instanceof PDFArray ? resolved : undefined;
+};
+
+const stringOf = (node: PDFDict, key: string): string | undefined => {
+  const value = node.get(PDFName.of(key));
+  const resolved = value ? node.context.lookup(value) : undefined;
+
+  return resolved instanceof PDFString ? resolved.decodeText() : undefined;
+};
+
+/**
+ * The engine writes the attachment with `FlateDecode` and nothing else. Anything
+ * else is treated as "not readable" rather than guessed at: the caller falls back
+ * to rendering the XML from the frozen data.
+ */
+function decodeAttachment(stream: unknown): Uint8Array | undefined {
+  if (!(stream instanceof PDFRawStream)) return undefined;
+
+  const filter = stream.dict.get(PDFName.of("Filter"))?.toString();
+
+  if (filter === "/FlateDecode") {
+    return new Uint8Array(inflateSync(stream.contents));
+  }
+
+  return filter ? undefined : new Uint8Array(stream.contents);
 }
