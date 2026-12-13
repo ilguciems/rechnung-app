@@ -274,7 +274,14 @@ export default function CompanySection() {
             className="col-span-2"
             register={register}
             errors={errors}
+            aria-describedby="einvoice-contact"
           />
+          <p
+            id="einvoice-contact"
+            className="col-span-2 text-xs text-gray-700 dark:text-gray-300"
+          >
+            {t("contactPointNote")}
+          </p>
           <Input<Company>
             name="bank"
             label={t("bank")}

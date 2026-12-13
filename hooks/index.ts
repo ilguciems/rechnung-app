@@ -22,6 +22,7 @@ import { useCreateInvoice } from "./useCreateInvoice";
 import { useCreateStorno } from "./useCreateStorno";
 import { useDispatchInvoice } from "./useDispatchInvoice";
 import { useDownloadInvoicePdf } from "./useDownloadInvoicePdf";
+import { useDownloadInvoiceXml } from "./useDownloadInvoiceXml";
 import { useDownloadReminderPdf } from "./useDownloadReminderPdf";
 import {
   type InvoicePreviewData,
@@ -61,6 +62,7 @@ export {
   useCreateStorno,
   useDispatchInvoice,
   useDownloadInvoicePdf,
+  useDownloadInvoiceXml,
   useDownloadReminderPdf,
   useGlobalUsersList,
   useInviteAccept,

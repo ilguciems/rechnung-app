@@ -7,6 +7,7 @@ import {
   INVOICES_PER_PAGE,
   useDispatchInvoice,
   useDownloadInvoicePdf,
+  useDownloadInvoiceXml,
   useDownloadReminderPdf,
   useInvoicesList,
   useMailStatus,
@@ -76,6 +77,7 @@ export default function InvoicesListSection() {
   const [stornoInvoice, setStornoInvoice] = useState<Invoice | null>(null);
 
   const { downloadInvoice, loading: invoiceLoading } = useDownloadInvoicePdf();
+  const { downloadXml, loading: xmlLoading } = useDownloadInvoiceXml();
   const { downloadReminder, loading: reminderLoading } =
     useDownloadReminderPdf();
 
@@ -267,6 +269,7 @@ export default function InvoicesListSection() {
                     options={getInvoiceActions({
                       inv,
                       downloadInvoice,
+                      downloadXml,
                       downloadReminder,
                       setEmailModalConfig,
                       onPreview: setPreviewInvoiceId,
@@ -298,7 +301,10 @@ export default function InvoicesListSection() {
       </div>
       <PdfLoadingModal
         isLoading={
-          invoiceLoading || reminderLoading || dispatchInvoice.isPending
+          invoiceLoading ||
+          reminderLoading ||
+          xmlLoading ||
+          dispatchInvoice.isPending
         }
       />
       {previewInvoiceId && (

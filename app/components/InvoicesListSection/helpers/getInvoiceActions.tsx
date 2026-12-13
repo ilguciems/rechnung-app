@@ -2,6 +2,7 @@ import {
   Bell,
   Clock,
   Eye,
+  FileCode,
   FileText,
   Mail,
   Square,
@@ -86,6 +87,7 @@ function getAvailableMahnungLevel(invoice: Invoice) {
 export function getInvoiceActions({
   inv,
   downloadInvoice,
+  downloadXml,
   downloadReminder,
   setEmailModalConfig,
   onPreview,
@@ -97,6 +99,7 @@ export function getInvoiceActions({
 }: {
   inv: Invoice;
   downloadInvoice: (id: string) => void;
+  downloadXml: (id: string, invoiceNumber?: string) => void;
   downloadReminder: (id: string, level: number) => void;
   setEmailModalConfig: (config: {
     invoice: Invoice;
@@ -209,6 +212,25 @@ export function getInvoiceActions({
     ),
     onClick: () => downloadInvoice(inv.id),
   });
+
+  // The XML is the machine-readable copy; for a cancelled document it would be a
+  // document the buyer cannot book, so it is not offered.
+  if (inv.status !== "CANCELLED") {
+    const isStorno = inv.documentType === "STORNO";
+    const label = isStorno ? t("stornoEinvoiceXml") : t("einvoiceXml");
+
+    actions.push({
+      id: `${inv.id}-einvoice`,
+      text: label,
+      node: (
+        <span className="flex items-center">
+          <FileCode className="w-4 h-4 mr-2" />
+          <span>{label}</span>
+        </span>
+      ),
+      onClick: () => downloadXml(inv.id, inv.invoiceNumber),
+    });
+  }
 
   const canEmailInvoice =
     canSendEmail &&

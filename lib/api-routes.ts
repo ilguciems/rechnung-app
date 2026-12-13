@@ -10,6 +10,8 @@ export const ROUTES = {
   INVOICE_DISPATCH: (id: string) => `/api/invoices/${id}/dispatch`,
   INVOICE_STORNO: (id: string) => `/api/invoices/${id}/storno`,
   INVOICE_PDF: (id: string) => `/api/invoices/${id}/pdf-invoice`,
+  INVOICE_EINVOICE: (id: string, format?: string) =>
+    `/api/invoices/${id}/e-invoice${format ? `?format=${format}` : ""}`,
   REMINDER_PDF: (id: string) => `/api/invoices/${id}/payment-reminder`,
   INVOICE_SEND_EMAIL: (invoiceId: string) =>
     `/api/invoices/${invoiceId}/send-invoice`,

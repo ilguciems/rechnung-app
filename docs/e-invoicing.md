@@ -364,11 +364,18 @@ sent is the file that stays.
 
 ### Phase 6 — UI and settings
 
-- Company settings: make "USt-IdNr **or** Steuernummer" a requirement for issuing e-invoices, add the
-  contact person if XRechnung is offered.
+- List actions: **done**. "E-Rechnung (XML)" sits next to the PDF action for every document that is not
+  cancelled, and the server's German 409 message becomes the toast — "Für eine E-Rechnung fehlt die
+  USt-IdNr. bzw. die Steuernummer des Unternehmens" — so the user learns what is missing instead of
+  reading a validator error. The download log records the format and whether the XML came from the archive.
+- Company settings: **done** for the explanation. The contact person carries the note that it is required
+  for an e-invoice together with phone and email, and the tax-number note now says that one of
+  "Steuernummer / USt-IdNr" is required. Nothing is enforced in the form: a plain invoice does not need any
+  of it, and refusing the whole company form would be the wrong place to insist.
 - Invoice form: a unit per line (Stück / Stunde / Tag) instead of silently defaulting everything to `C62`.
-- List actions: "E-Rechnung (XML)" and, per Phase 4, "E-Rechnung (PDF)".
-- German copy in `messages/de.json`: `E-Rechnung`, `XRechnung`, `ZUGFeRD`.
+  **Open** — it needs a column on `item`, a migration and a print concept, so it is its own slice.
+- German copy in `messages/de.json`: `E-Rechnung`, `XRechnung` are in use; `ZUGFeRD` appears only in
+  documentation so far, because the app never asks the user to choose a hybrid profile.
 - **Done when** a company without the required fields sees why it cannot issue one, not a validator error.
 
 ### Phase 7 — rollout
