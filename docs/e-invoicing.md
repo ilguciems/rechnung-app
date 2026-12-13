@@ -317,13 +317,45 @@ Consequences for the data model: the buyer's email is now part of the document (
 number doubles as the seller identifier (`BT-29`) when the company has neither a commercial-register entry
 nor a VAT ID — otherwise a §19 business could not issue at all.
 
-### Phase 4 — hybrid ZUGFeRD PDF
+### Phase 4 — hybrid ZUGFeRD PDF (done)
 
-- Generate the PDF/A-3 with the embedded XML in the same request that archives it (§5).
-- Keep `documentType` unchanged; the archived bytes become the hybrid file.
-- Offer the XML of an archived hybrid document by extracting it, so both serializations always agree.
-- **Done when** the archived file passes veraPDF _and_ its XML passes the EN 16931 validator, and the
-  `sha256` matches both.
+Measured before writing any of it, because the risk was the metadata rather than the code: the engine
+attaches the XML with its own PDF/A machinery, so the question was whether our rendered document survives
+that. It does, and the two gates pass on the same file:
+
+```
+hybrid-invoice.pdf   PASS 3b            (veraPDF)
+hybrid-invoice.xml   Acceptable         (KoSIT, XRechnung 3.0.2)
+```
+
+What the engine does to our file, in case a future version changes it:
+
+- It **replaces** the XMP packet: its own `pdfaid:part 3` / `conformance B`, its own `Producer`, its own
+  `dc:title` (`Invoice INV-2026-0001 dated … issued by …`), new `xmp:CreateDate`, and it writes a fresh
+  trailer `/ID`. Our `markAsPdfA3` output is therefore the input, not the claim of the hybrid.
+- It adds `/MarkInfo`, a structure tree and the Factur-X extension schema, and attaches the XML as
+  `xrechnung.xml` (not `factur-x.xml`) with `/AFRelationship /Alternative`; the XMP says
+  `fx:Version 3.0`, `fx:ConformanceLevel XRECHNUNG`.
+- The page content is untouched: the customer sees the same invoice, 28 KB → 39 KB.
+
+Implementation:
+
+- `lib/einvoice/hybrid.ts`: `tryToXRechnung` (undefined when the document cannot be an e-invoice),
+  `renderHybridInvoice` (attaches the XML; a refusal degrades to a plain PDF, a bug throws rather than
+  degrading silently) and `extractEInvoiceXml` (reads the attachment back).
+- `POST /api/invoices/[id]/pdf-invoice` attaches the XML **before** archiving, so `document_archive` keeps
+  one row and one `sha256` per document, and the preview returns exactly the bytes that were archived.
+- `GET /api/invoices/[id]/e-invoice` serves the XML **out of the archive** when there is one, so the two
+  serializations cannot drift; a UBL request is always rendered fresh, because a hybrid file only carries
+  CII. The download log records `source: "archive" | "generated"`.
+- `scripts/render-pdf-fixtures.ts` renders `hybrid-invoice.pdf` and writes the extracted
+  `hybrid-invoice.xml` next to it. CI: the `pdfa` job runs veraPDF over the hybrid, the `xrechnung` job
+  validates the extracted XML. Both come from the same file that the app archives.
+
+Consequence worth knowing: the engine stamps `CreateDate`/`ModifyDate` when it builds the file, so the
+archived hybrid is not byte-reproducible from the same input. That was already true of the plain PDF only
+if the trailer identifier is content-derived; either way the archive is write-once, so the file that was
+sent is the file that stays.
 
 ### Phase 5 — storno e-invoice
 
@@ -356,6 +388,9 @@ nor a VAT ID — otherwise a §19 business could not issue at all.
 - Phase 1a added `@pdf-lib/fontkit` (~1 MB server-side) and `assets/fonts/` (~830 KB of TTF). Both are
   needed at render time, not in the browser bundle.
 - Phase 1b added no dependency: the sRGB profile is generated at runtime, and veraPDF runs only in CI.
+- Phase 4 added `@cantoo/pdf-lib` as a direct dependency. It was already installed as a dependency of the
+  engine, so the image grows by nothing; it is declared because we read the XML attachment back out of the
+  archived file, and that is a public API rather than a transitive accident.
 - The fonts sit in `assets/`, not `public/`: they are a server-side asset and must not be downloadable.
   The Dockerfile copies the whole repository, so they are in the image without a build step.
 - Pin the version and let Dependabot watch it: the EN 16931 rule sets change (XRechnung 3.0 → 3.0.x), and a
@@ -382,8 +417,17 @@ nor a VAT ID — otherwise a §19 business could not issue at all.
   storno, each as CII and UBL, validated by the KoSIT validator (schema, EN 16931 Schematron,
   XRechnung 3.0.2 Schematron). This is the gate; a rule change upstream shows up here, not in the inbox
   of a customer.
-- A regression test that the archived hybrid PDF's `sha256` equals the served bytes and the hash recorded
-  in `ActivityLog` (Phase 4).
+- `lib/__tests__/einvoice-hybrid.test.ts`: reading the XML back out of an archived PDF (both attachment
+  names the standard allows, a plain PDF, an unrelated attachment) and the refusal path of `tryToXRechnung`.
+  The engine itself is covered by the fixtures, not here: it builds buffers with `TextEncoder`, which in
+  jsdom runs into the cross-realm `instanceof Uint8Array` trap.
+- `app/api/invoices/[id]/pdf-invoice/__tests__/route.test.tsx`: the hybrid is what gets archived and
+  served, a preview renders it without archiving, and an invoice that cannot be an e-invoice keeps its
+  plain PDF.
+- `app/api/invoices/[id]/e-invoice/__tests__/route.test.tsx`: the archived XML wins over a fresh
+  rendering, a plain archive falls back to rendering, and a UBL request never reads the archive.
+- Together: the archived hybrid passes veraPDF, its extracted XML passes the KoSIT validator, and both
+  come from the bytes whose `sha256` is in `ActivityLog`.
 
 ## 11. Out of scope
 

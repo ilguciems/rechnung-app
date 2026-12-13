@@ -1,5 +1,10 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import {
+  extractEInvoiceXml,
+  renderHybridInvoice,
+  toXRechnung,
+} from "@/lib/einvoice/hybrid";
 import { generateInvoicePDF, generateMahnungPDF } from "@/lib/pdf";
 
 /**
@@ -15,6 +20,11 @@ import { generateInvoicePDF, generateMahnungPDF } from "@/lib/pdf";
  * descriptions and makes sure the totals never land behind an empty table
  * header.
  *
+ * `hybrid-invoice.pdf` is the document the archive actually holds once an
+ * invoice can be an e-invoice: the same PDF with the XRechnung XML attached.
+ * Both gates apply to it, so the XML is written next to it as
+ * `hybrid-invoice.xml` for the XRechnung validator.
+ *
  * The data below is synthetic. A fixture that drifts into looking like a real
  * customer is a fixture nobody dares to change.
  */
@@ -28,6 +38,7 @@ const company = {
   country: "DE",
   phone: "+49 179 0000000",
   email: "beispiel@example.com",
+  contactPoint: "Buchhaltung",
   iban: "DE89370400440532013000",
   bic: "INGDDEFFXXX",
   bank: "Beispielbank",
@@ -129,3 +140,28 @@ write(
     company as never,
   ),
 );
+
+// The hybrid is the document the archive will hold, so it needs both gates: the
+// PDF has to stay PDF/A-3B and the XML inside it has to pass the XRechnung
+// validator. The XML is written out next to it for the second gate.
+const hybridPdf = await generateInvoicePDF(invoice as never, company as never);
+
+const hybrid = await renderHybridInvoice({
+  document: toXRechnung(invoice as never, company as never),
+  pdf: hybridPdf,
+});
+
+if (!hybrid) {
+  throw new Error("The fixture invoice has to be issuable as an e-invoice");
+}
+
+write("hybrid-invoice.pdf", hybrid);
+
+const embedded = await extractEInvoiceXml(hybrid);
+
+if (!embedded) {
+  throw new Error("The hybrid fixture carries no e-invoice XML");
+}
+
+writeFileSync(path.join(outDir, "hybrid-invoice.xml"), embedded);
+console.log(`hybrid-invoice.xml  ${embedded.length} bytes`);

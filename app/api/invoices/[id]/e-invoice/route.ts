@@ -1,15 +1,15 @@
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { logActivity } from "@/lib/activity-log";
+import { getArchivedDocument } from "@/lib/document-archive";
 import {
   type EInvoiceDocument,
   EInvoiceError,
   renderXRechnung,
-  toEInvoice,
   type XRechnungFormat,
 } from "@/lib/einvoice";
+import { extractEInvoiceXml, toXRechnung } from "@/lib/einvoice/hybrid";
 import { getAuthData } from "@/lib/get-auth-data";
-import { toPdfCompany, toPdfInvoice } from "@/lib/pdf/invoice-data";
 import { prisma } from "@/lib/prisma-client";
 
 /** The syntaxes the query string may name; CII is the default for German buyers. */
@@ -77,26 +77,41 @@ export async function GET(
     );
   }
 
-  let document: EInvoiceDocument;
+  // An archived hybrid document already contains the XML the customer holds, and
+  // that copy is the authoritative one: regenerating it could produce different
+  // bytes than the PDF in the same archive row. Only CII exists in a Factur-X
+  // file, so a UBL request is always a fresh serialization.
+  const archiveType = invoice.documentType === "STORNO" ? "STORNO" : "INVOICE";
+  const archived =
+    format === "xrechnung"
+      ? await getArchivedDocument(invoice.id, archiveType)
+      : null;
+  const archivedXml = archived
+    ? await extractEInvoiceXml(archived.bytes)
+    : undefined;
 
-  try {
-    document = toEInvoice({
-      profile: "XRechnung",
-      invoice: toPdfInvoice(invoice),
-      company: toPdfCompany(invoice.companySnapshot),
-    });
-  } catch (error) {
-    if (error instanceof EInvoiceError) {
-      return NextResponse.json(
-        { error: t(ERROR_KEYS[error.code]), code: error.code },
-        { status: 409 },
-      );
+  let xml: string;
+
+  if (archivedXml) {
+    xml = archivedXml;
+  } else {
+    let document: EInvoiceDocument;
+
+    try {
+      document = toXRechnung(invoice, invoice.companySnapshot);
+    } catch (error) {
+      if (error instanceof EInvoiceError) {
+        return NextResponse.json(
+          { error: t(ERROR_KEYS[error.code]), code: error.code },
+          { status: 409 },
+        );
+      }
+
+      throw error;
     }
 
-    throw error;
+    xml = await renderXRechnung(document, format);
   }
-
-  const xml = await renderXRechnung(document, format);
 
   await logActivity({
     userId: session.user.id,
@@ -110,6 +125,7 @@ export async function GET(
       invoiceNumber: invoice.invoiceNumber,
       format: "xml",
       einvoiceFormat: format,
+      source: archivedXml ? "archive" : "generated",
     },
   });
 

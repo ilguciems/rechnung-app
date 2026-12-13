@@ -8,6 +8,7 @@ import {
   getArchivedDocument,
   markDispatched,
 } from "@/lib/document-archive";
+import { renderHybridInvoice, tryToXRechnung } from "@/lib/einvoice/hybrid";
 import { getEmailCapability } from "@/lib/email-capability";
 import { getAuthData } from "@/lib/get-auth-data";
 import { generateInvoicePDF } from "@/lib/pdf";
@@ -72,10 +73,19 @@ export async function POST(
     const plan = resolveDispatchPlan(invoice, {
       emailAvailable: capability.available,
     });
-    const pdfBuffer = await generateInvoicePDF(
+    const rendered = await generateInvoicePDF(
       toPdfInvoice(invoice),
       toPdfCompany(invoice.companySnapshot),
     );
+
+    // The archived file is the e-invoice (§5). Attaching the XML here, before the
+    // archive row exists, keeps one original and one hash per document; an
+    // invoice that cannot be an e-invoice stays a plain PDF.
+    const eInvoice = tryToXRechnung(invoice, invoice.companySnapshot);
+    const pdfBuffer = eInvoice
+      ? ((await renderHybridInvoice({ document: eInvoice, pdf: rendered })) ??
+        rendered)
+      : rendered;
 
     if (plan.dispatchesOnDownload) {
       sha256Hash = await archiveDocument({

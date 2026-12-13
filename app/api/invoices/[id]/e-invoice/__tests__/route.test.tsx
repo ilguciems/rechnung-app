@@ -5,6 +5,8 @@ const mocks = vi.hoisted(() => ({
   findUnique: vi.fn(),
   logActivity: vi.fn(),
   renderXRechnung: vi.fn(),
+  getArchivedDocument: vi.fn(),
+  extractEInvoiceXml: vi.fn(),
 }));
 
 vi.mock("@/lib/get-auth-data", () => ({ getAuthData: mocks.getAuthData }));
@@ -15,11 +17,21 @@ vi.mock("@/lib/prisma-client", () => ({
   prisma: { invoice: { findUnique: mocks.findUnique } },
 }));
 vi.mock("@/lib/activity-log", () => ({ logActivity: mocks.logActivity }));
+vi.mock("@/lib/document-archive", () => ({
+  getArchivedDocument: mocks.getArchivedDocument,
+}));
 vi.mock("@/lib/einvoice", async () => {
   const actual =
     await vi.importActual<typeof import("@/lib/einvoice")>("@/lib/einvoice");
 
   return { ...actual, renderXRechnung: mocks.renderXRechnung };
+});
+vi.mock("@/lib/einvoice/hybrid", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/einvoice/hybrid")>(
+    "@/lib/einvoice/hybrid",
+  );
+
+  return { ...actual, extractEInvoiceXml: mocks.extractEInvoiceXml };
 });
 
 const { GET } = await import("../route");
@@ -91,6 +103,8 @@ beforeEach(() => {
   mocks.findUnique.mockResolvedValue(invoice);
   mocks.renderXRechnung.mockResolvedValue("<xml />");
   mocks.logActivity.mockResolvedValue(undefined);
+  mocks.getArchivedDocument.mockResolvedValue(null);
+  mocks.extractEInvoiceXml.mockResolvedValue(undefined);
 });
 
 describe("GET /api/invoices/[id]/e-invoice", () => {
@@ -185,5 +199,52 @@ describe("GET /api/invoices/[id]/e-invoice", () => {
     mocks.findUnique.mockResolvedValue({ ...invoice, companySnapshot: null });
 
     expect((await request()).status).toBe(500);
+  });
+
+  it("serves the XML out of the archived hybrid document", async () => {
+    // The archived bytes are the original the customer holds, so they win over
+    // a fresh rendering that could differ in a byte.
+    mocks.getArchivedDocument.mockResolvedValue({
+      bytes: new Uint8Array([37, 80, 68, 70]),
+      sha256: "hash",
+    });
+    mocks.extractEInvoiceXml.mockResolvedValue("<archived />");
+
+    const response = await request();
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("<archived />");
+    expect(mocks.getArchivedDocument).toHaveBeenCalledWith("inv-1", "INVOICE");
+    expect(mocks.renderXRechnung).not.toHaveBeenCalled();
+    expect(mocks.logActivity).toHaveBeenCalledWith(
+      expect.objectContaining({
+        metadata: expect.objectContaining({ source: "archive" }),
+      }),
+    );
+  });
+
+  it("renders fresh when the archived document is a plain PDF", async () => {
+    mocks.getArchivedDocument.mockResolvedValue({
+      bytes: new Uint8Array([37, 80, 68, 70]),
+      sha256: "hash",
+    });
+
+    expect(await (await request()).text()).toBe("<xml />");
+    expect(mocks.renderXRechnung).toHaveBeenCalled();
+  });
+
+  it("renders UBL even when a CII copy is archived", async () => {
+    // A Factur-X file only ever carries CII, so UBL cannot come from the archive.
+    mocks.getArchivedDocument.mockResolvedValue({
+      bytes: new Uint8Array([37, 80, 68, 70]),
+      sha256: "hash",
+    });
+
+    const response = await request(
+      "http://localhost/api/invoices/inv-1/e-invoice?format=xrechnung-ubl",
+    );
+
+    expect(await response.text()).toBe("<xml />");
+    expect(mocks.extractEInvoiceXml).not.toHaveBeenCalled();
   });
 });

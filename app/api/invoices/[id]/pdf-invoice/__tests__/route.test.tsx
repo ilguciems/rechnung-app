@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   getEmailCapability: vi.fn(),
   generateInvoicePDF: vi.fn(),
   isAllowedRequestOrigin: vi.fn(),
+  tryToXRechnung: vi.fn(),
+  renderHybridInvoice: vi.fn(),
 }));
 
 vi.mock("@/lib/get-auth-data", () => ({ getAuthData: mocks.getAuthData }));
@@ -41,6 +43,10 @@ vi.mock("@/lib/pdf/invoice-data", () => ({
 vi.mock("@/lib/verify-request-origin", () => ({
   isAllowedRequestOrigin: mocks.isAllowedRequestOrigin,
 }));
+vi.mock("@/lib/einvoice/hybrid", () => ({
+  tryToXRechnung: mocks.tryToXRechnung,
+  renderHybridInvoice: mocks.renderHybridInvoice,
+}));
 vi.mock("ably", () => ({
   default: {
     Rest: class {
@@ -55,6 +61,7 @@ const { POST } = await import("../route");
 
 const archivedBytes = new Uint8Array([37, 80, 68, 70]);
 const renderedBytes = new Uint8Array([37, 80, 68, 70, 45, 78, 69, 87]);
+const hybridBytes = new Uint8Array([37, 80, 68, 70, 45, 72, 89, 66]);
 
 const invoice = {
   id: "inv-1",
@@ -93,6 +100,9 @@ beforeEach(() => {
   mocks.markDispatched.mockResolvedValue(undefined);
   mocks.logActivity.mockResolvedValue(undefined);
   mocks.generateInvoicePDF.mockResolvedValue(renderedBytes);
+  // Default: the invoice cannot be an e-invoice, so the plain PDF is the document.
+  mocks.tryToXRechnung.mockReturnValue(undefined);
+  mocks.renderHybridInvoice.mockResolvedValue(hybridBytes);
 });
 
 describe("POST /api/invoices/[id]/pdf-invoice", () => {
@@ -134,5 +144,43 @@ describe("POST /api/invoices/[id]/pdf-invoice", () => {
       expect.objectContaining({ invoiceId: "inv-1", documentType: "INVOICE" }),
     );
     expect(mocks.markDispatched).toHaveBeenCalledWith("inv-1", "POST");
+  });
+
+  it("archives the hybrid and serves exactly those bytes", async () => {
+    mocks.getEmailCapability.mockResolvedValue({
+      available: false,
+      reason: "DISABLED",
+    });
+    mocks.tryToXRechnung.mockReturnValue({ invoiceNumber: "INV-2026-0001" });
+
+    const { bytes } = await download();
+
+    // The original the customer receives *is* the e-invoice (§5): one artifact,
+    // one hash, and the preview shows what went into the archive.
+    expect(bytes).toEqual(hybridBytes);
+    expect(mocks.archiveDocument).toHaveBeenCalledWith(
+      expect.objectContaining({ bytes: hybridBytes }),
+    );
+  });
+
+  it("previews the hybrid without archiving it", async () => {
+    mocks.tryToXRechnung.mockReturnValue({ invoiceNumber: "INV-2026-0001" });
+
+    const { bytes } = await download();
+
+    expect(bytes).toEqual(hybridBytes);
+    expect(mocks.archiveDocument).not.toHaveBeenCalled();
+  });
+
+  it("keeps a plain PDF when the invoice cannot be an e-invoice", async () => {
+    mocks.getEmailCapability.mockResolvedValue({
+      available: false,
+      reason: "DISABLED",
+    });
+
+    const { bytes } = await download();
+
+    expect(bytes).toEqual(renderedBytes);
+    expect(mocks.renderHybridInvoice).not.toHaveBeenCalled();
   });
 });

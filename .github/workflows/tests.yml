@@ -67,7 +67,7 @@ jobs:
             verapdf/cli@sha256:33c75662a7e35b4984b1debb67b6be92aaa7831137d3b78f555f67662f8e2733 \
             -f 3b --format text --verbose \
             /data/invoice.pdf /data/storno.pdf /data/mahnung.pdf \
-            /data/long-invoice.pdf
+            /data/long-invoice.pdf /data/hybrid-invoice.pdf
 
   # The engine's own ValidationService only checks its JSON against ajv; whether
   # the XML is an XRechnung is decided by the KoSIT Schematron, which is the
@@ -114,6 +114,11 @@ jobs:
       - name: Render e-invoice fixtures
         run: pnpm exec tsx scripts/render-einvoice-fixtures.ts .xml-fixtures
 
+      # The XML inside the hybrid PDF is the one the customer holds, so it is
+      # validated exactly as it was extracted from the archived bytes.
+      - name: Render the hybrid fixture
+        run: pnpm exec tsx scripts/render-pdf-fixtures.ts .pdf-fixtures
+
       - name: Fetch the KoSIT validator
         run: |
           curl -sSL -o validator.jar "$VALIDATOR_URL"
@@ -128,4 +133,5 @@ jobs:
           java -jar validator.jar \
             -r config -s config/scenarios.xml \
             -o reports \
-            "$PWD"/.xml-fixtures/*.xml
+            "$PWD"/.xml-fixtures/*.xml \
+            "$PWD"/.pdf-fixtures/hybrid-invoice.xml
