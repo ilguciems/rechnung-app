@@ -55,9 +55,30 @@ describe("invoiceSchema payment method", () => {
   });
 });
 
+describe("invoiceSchema service date", () => {
+  it("accepts an ISO date and an empty field", () => {
+    expect(
+      invoiceSchema.safeParse({ ...base, serviceDate: "2025-12-28" }).success,
+    ).toBe(true);
+    expect(invoiceSchema.safeParse({ ...base, serviceDate: "" }).success).toBe(
+      true,
+    );
+    expect(invoiceSchema.safeParse(base).success).toBe(true);
+  });
+
+  it("rejects a date a native date input would never produce", () => {
+    expect(
+      issueFor(
+        invoiceSchema,
+        { ...base, serviceDate: "28.12.2025" },
+        "serviceDate",
+      ),
+    ).toBe("Ungültiges Leistungsdatum");
+  });
+});
+
 describe("invoiceSchemaFor", () => {
   const byEmail = invoiceSchemaFor(true, "E-Mail ist erforderlich");
-
   it("requires the customer email when the invoice goes out by email", () => {
     expect(issueFor(byEmail, base, "customerEmail")).toBe(
       "E-Mail ist erforderlich",

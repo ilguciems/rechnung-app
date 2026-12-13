@@ -149,7 +149,7 @@ This is the real cost of the feature. Each item is a decision, not a bug:
 | Seller tax identifier | `Company.ustId` **or** `Company.steuernummer`, both optional                   | at least one is mandatory (BT-31 / BT-32)                       |
 | Contact (XRechnung)   | `Company.contactPoint`, `Company.phone`, `Company.email` (Phase 3a)            | BG-6: contact point, phone, email (BT-41/42/43)                 |
 | Buyer reference       | `Invoice.buyerReference`, falling back to the invoice number                   | `BT-10` is mandatory in XRechnung                               |
-| Delivery date         | not recorded                                                                   | optional (BT-72); empty element is accepted but flagged         |
+| Delivery date         | `Invoice.serviceDate` (Phase 8); empty means the invoice date                  | optional (BT-72); `BG-14` only if a period is ever needed       |
 | Due date              | implied by the payment note ("30 Tage")                                        | `cbc:DueDate`, derived from issue date + term                   |
 | Storno amounts        | stored as **negative quantities**                                              | 381/384 with positive amounts (see §7)                          |
 
@@ -443,6 +443,29 @@ leaves documents already issued alone.
   `BOTH`, the XML read out of the archived bytes, one file when there is no XML, a storno's filename) and
   the `send-invoice` route tests, which now assert the attachment list the mail provider receives.
 
+### Phase 8 — the delivery date (done)
+
+`BT-72` is the date the goods or services were **actually** delivered, which is neither the invoice date
+nor the day the email left — and it is the date §14 Abs. 4 Nr. 6 UStG asks for when the two differ. The
+German CIUS flags a document without it (`BR-DE-TMP-32`, a temporary rule: a hint today, a requirement
+later).
+
+- `Invoice.serviceDate` (a `date` column, nullable) with one optional field in the invoice form, a native
+  `<input type="date">` — no picker dependency, and the value is already `YYYY-MM-DD`.
+- **Empty means "the invoice date"**: the mapper states `serviceDate ?? createdAt` as `BT-72`, so nothing
+  changes for anyone who leaves the field alone, and a December job invoiced in January can say December.
+- The page prints `Leistungsdatum: …` on **every** document (`lib/pdf/service-date.ts`): the recorded date,
+  else the invoice date, and on a storno the date of the document it reverses — never the day of the
+  cancellation. The XML states `BT-72` the same way (`serviceDate ?? issue date`), so the page cannot know
+  less than its own machine-readable copy; printing nothing would leave the reader to infer a date the
+  file already asserts.
+- A storno copies the date of the document it reverses: the performance it takes back happened then.
+- The XML gets the delivery group (`cac:Delivery` → `cbc:ActualDeliveryDate`), not a root element — the
+  engine maps it to `ram:ActualDeliverySupplyChainEvent` in CII; writing it at the root is a type error
+  there, which is how the difference was found.
+- `BG-14` (a period instead of a single date) stays open: needed only for services billed per period, and
+  a second date pair for a case nobody has asked for yet.
+
 - Migrations hit production on merge (`pnpm start` runs `prisma migrate deploy`) — see
   [AGENTS.md](../AGENTS.md).
 
@@ -538,8 +561,8 @@ leaves documents already issued alone.
 7. **Electronic addresses (BT-34 / BT-49)** — the customer's email is the only identifier we hold, so it
    is sent with EAS scheme `EM` and a customer without an email cannot receive an XRechnung. A Leitweg-ID
    or GLN would be the real answer for public-sector buyers.
-8. **Delivery date (BT-72)** — BR-DE-TMP-32 hints that one of BT-72, BG-14 or BG-26 belongs in every
-   invoice. We have no field for it and will not invent one; decide whether the form should ask.
+8. **Delivery date (BT-72)** — answered in Phase 8: the form asks, and an empty field means the invoice
+   date. `BG-14` (a period) stays open, because it is only needed for services billed per period.
 9. **Seller identifier (BT-29)** — filled from the tax number only when BT-30 and BT-31 are both absent,
    because BR-CO-26 (fatal) does not accept BT-32 on its own. Worth a company field of its own if a buyer
    ever asks for a supplier number.

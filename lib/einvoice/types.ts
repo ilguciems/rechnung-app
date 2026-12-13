@@ -111,6 +111,12 @@ export type EInvoiceDocument = {
   invoiceNumber: string;
   /** BT-2, YYYY-MM-DD */
   issueDate: string;
+  /**
+   * BT-72, YYYY-MM-DD: when the goods or services were actually delivered. The
+   * German CIUS asks for it (BR-DE-TMP-32 flags its absence), and a document
+   * without one states the invoice date.
+   */
+  deliveryDate: string;
   /** BT-9, YYYY-MM-DD; absent when the document was paid at issue. */
   dueDate?: string;
   /** BT-5 */

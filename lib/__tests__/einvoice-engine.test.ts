@@ -59,6 +59,17 @@ describe("toEngineInvoice", () => {
     expect(document["cbc:ProfileID"]).toBeUndefined();
   });
 
+  it("puts the delivery date in the BG-13 group, not at the root", () => {
+    const document = engine({
+      serviceDate: new Date("2025-12-28T00:00:00Z"),
+    }) as Record<string, unknown>;
+
+    expect(document["cac:Delivery"]).toEqual({
+      "cbc:ActualDeliveryDate": "2025-12-28",
+    });
+    expect(document["cbc:ActualDeliveryDate"]).toBeUndefined();
+  });
+
   it("writes amounts as strings with a currency attribute", () => {
     const document = engine();
 

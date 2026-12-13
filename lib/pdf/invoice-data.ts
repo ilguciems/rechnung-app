@@ -5,6 +5,7 @@ import type { CreatedInvoice, InvoiceRow } from "./pdf";
 /** Turns a database invoice into the plain-number shape the PDF renderer uses. */
 export const toPdfInvoice = (invoice: InvoiceRow): CreatedInvoice => ({
   ...invoice,
+  ...invoice,
   items: invoice.items.map((item) => ({
     description: item.description,
     quantity: item.quantity,

@@ -223,6 +223,8 @@ export function toEngineInvoice(document: EInvoiceDocument): Invoice {
     "cbc:ID": document.invoiceNumber,
     "cbc:IssueDate": document.issueDate,
     ...(document.dueDate ? { "cbc:DueDate": document.dueDate } : {}),
+    // BT-72 sits in the BG-13 delivery group, not at the document root.
+    "cac:Delivery": { "cbc:ActualDeliveryDate": document.deliveryDate },
     "cbc:InvoiceTypeCode": document.documentTypeCode,
     "cbc:DocumentCurrencyCode": document.currency,
     "cbc:BuyerReference": document.buyerReference,

@@ -182,6 +182,8 @@
     "email": "E-Mail",
     "emailOptional": "E-Mail (optional)",
     "buyerReference": "Referenz des Käufers (optional)",
+    "serviceDate": "Leistungsdatum (optional)",
+    "serviceDateHint": "Tag der Leistung. Leer heißt: wie das Rechnungsdatum.",
     "items": "Positionen",
     "position": "Position {number}",
     "description": "Warenbeschreibung",

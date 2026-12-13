@@ -24,7 +24,7 @@ type InputProps<T extends FieldValues> = {
   errors: FieldErrors<T>;
   /** Shown in the message slot under the field while there is no error. */
   hint?: string;
-  type?: "text" | "email" | "iban" | "number" | "password" | "phone";
+  type?: "text" | "email" | "iban" | "number" | "password" | "phone" | "date";
   placeholder?: string;
   step?: string;
   inputMode?:
@@ -123,6 +123,7 @@ export default function Input<T extends FieldValues>({
           className={`border p-2 rounded w-full 
           ${errorMessage ? "border-red-500" : "border-gray-300"}
           ${isPassword ? "pr-10" : ""}
+          ${type === "date" ? "dark:scheme-dark" : ""}
           dark:bg-gray-950 dark:text-white dark:border-gray-700 dark:placeholder:text-gray-500
           `}
         />

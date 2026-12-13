@@ -278,6 +278,13 @@ export const invoiceSchema = z
       .nullish(),
     paidAtIssue: z.boolean().optional(),
     paymentMethod: z.string().trim().max(100).optional().nullish(),
+    // BT-72 from a plain `<input type="date">`: an ISO date or nothing, which
+    // means "the day of the invoice".
+    serviceDate: z.iso
+      .date("Ungültiges Leistungsdatum")
+      .or(z.literal(""))
+      .optional()
+      .nullable(),
     items: z
       .array(invoiceItemSchema)
       .min(1, "Mindestens eine Position erforderlich"),

@@ -293,6 +293,11 @@ export async function POST(req: Request) {
           paidAt: paidAtIssue ? new Date() : null,
           paidAtIssue,
           paymentMethod,
+          // BT-72. An empty field means "the day the invoice was written"; the
+          // mapper and the page then state exactly that.
+          serviceDate: data.serviceDate
+            ? new Date(`${data.serviceDate}T00:00:00Z`)
+            : null,
           createdByUserId: session.user.id,
           deliveryMethod: deliveryMethod,
 

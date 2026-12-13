@@ -392,8 +392,12 @@ model Invoice {
   createdByUser   User   @relation(fields: [createdByUserId], references: [id])
 
   createdAt DateTime  @default(now())
-  isPaid    Boolean   @default(false)
-  paidAt    DateTime?
+  /// BT-72, the date the goods or services were actually delivered/performed.
+  /// Null means "the same day as the invoice date", which is what the page and
+  /// the XML then state.
+  serviceDate DateTime? @db.Date
+  isPaid      Boolean   @default(false)
+  paidAt      DateTime?
 
   status        InvoiceStatus @default(OPEN)
   paymentMethod String?

@@ -50,6 +50,8 @@ export type EInvoiceInvoiceInput = {
    */
   paidAtIssue?: boolean;
   paymentMethod?: string | null;
+  /** BT-72; a document without one states the invoice date. */
+  serviceDate?: Date | string | null;
   stornoOf?: { invoiceNumber: string; createdAt: Date | string } | null;
 };
 
@@ -298,6 +300,12 @@ export function toEInvoice({
     documentTypeCode: isStorno ? "381" : "380",
     invoiceNumber: invoice.invoiceNumber,
     issueDate: toIsoDate(issueDate),
+    // BT-72: the performance date the document records, or the day it was written.
+    // A credit note keeps the date of what it reverses, because that is when the
+    // performance it takes back happened.
+    deliveryDate: invoice.serviceDate
+      ? toIsoDate(invoice.serviceDate)
+      : toIsoDate(issueDate),
     // BT-9 belongs to a document that asks for money; one paid at issue asks
     // for nothing, so the term it would state is not the buyer's business.
     dueDate: paidAtIssue

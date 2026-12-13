@@ -77,6 +77,8 @@ const invoice = {
   customerCountry: "DE",
   customerEmail: "kunde@example.com",
   customerPhone: null,
+  // BT-72: a December job invoiced in January, so the page has to show the date.
+  serviceDate: new Date("2025-12-28T00:00:00Z"),
   items: [
     {
       description: "Beratung",

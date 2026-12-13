@@ -101,6 +101,20 @@ describe("toEInvoice", () => {
     expect(doc.lines.map((line) => line.unitCode)).toEqual(["HUR", "C62"]);
   });
 
+  it("states the date the work was done as the delivery date", () => {
+    const doc = map({ serviceDate: new Date("2025-12-28T00:00:00Z") });
+
+    // BT-72, a different day than the invoice date: the December job invoiced in
+    // January has to say December.
+    expect(doc.deliveryDate).toBe("2025-12-28");
+    expect(doc.issueDate).toBe("2026-01-02");
+  });
+
+  it("falls back to the invoice date when no delivery date is recorded", () => {
+    expect(map().deliveryDate).toBe("2026-01-02");
+    expect(map({ serviceDate: null }).deliveryDate).toBe("2026-01-02");
+  });
+
   it("asks for nothing when the document was paid at issue", () => {
     const doc = map({
       paidAtIssue: true,

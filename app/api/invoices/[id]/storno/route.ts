@@ -210,6 +210,8 @@ export async function POST(
             customerEmail: original.customerEmail,
             buyerReference: original.buyerReference,
             customerPhone: original.customerPhone,
+            // A credit note states the same performance date as what it reverses.
+            serviceDate: original.serviceDate,
             items: {
               create: data.items.map((line) => {
                 const item = itemsById.get(line.itemId);

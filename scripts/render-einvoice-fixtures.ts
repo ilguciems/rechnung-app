@@ -51,6 +51,9 @@ const invoice = {
   customerCountry: "DE",
   customerEmail: "kunde@example.com",
   buyerReference: "Leitweg-ID 04011000-12345-34",
+  // BT-72: the work was done in the previous month, which is the case the field
+  // exists for; the validator has to accept the delivery group as well.
+  serviceDate: new Date("2025-12-28T00:00:00Z"),
 };
 
 const cases = [

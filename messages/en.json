@@ -182,6 +182,8 @@
     "email": "Email",
     "emailOptional": "Email (optional)",
     "buyerReference": "Buyer reference (optional)",
+    "serviceDate": "Service date (optional)",
+    "serviceDateHint": "Day the work was done. Empty means: the invoice date.",
     "items": "Items",
     "position": "Item {number}",
     "description": "Description",

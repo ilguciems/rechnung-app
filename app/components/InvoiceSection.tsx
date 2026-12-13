@@ -265,9 +265,18 @@ export default function InvoiceSection() {
           <Input
             name="buyerReference"
             label={t("buyerReference")}
-            className="col-span-2"
+            className="col-span-2 sm:col-span-1"
             register={register}
             errors={errors}
+          />
+          <Input
+            name="serviceDate"
+            type="date"
+            label={t("serviceDate")}
+            className="col-span-2 sm:col-span-1"
+            register={register}
+            errors={errors}
+            hint={t("serviceDateHint")}
           />
         </div>
 

@@ -23,8 +23,11 @@ import {
   measureWrappedHeight,
 } from "./helpers";
 import { markAsPdfA3 } from "./pdfa";
+import { effectiveServiceDate } from "./service-date";
 
-export interface CreatedInvoice extends Omit<Invoice, "items"> {
+export interface CreatedInvoice extends Omit<Invoice, "items" | "serviceDate"> {
+  /** BT-72; null means "the day the invoice was written". */
+  serviceDate?: Date | null;
   items: {
     description: string;
     quantity: number;
@@ -215,6 +218,18 @@ export async function generateInvoicePDF(
 
   // metadata
   y -= 30;
+  // BT-72 on every document: see `effectiveServiceDate` for why the page states
+  // it even when the form left the field empty.
+  const serviceDate = formatDate(effectiveServiceDate(invoice));
+
+  page.drawText(`Leistungsdatum: ${serviceDate}`, {
+    x: 50,
+    y,
+    size: 9,
+    font,
+  });
+  y -= 15;
+
   const paymentText = getInvoicePaymentNote(invoice);
   if (paymentText) {
     page.drawText(paymentText, { x: 50, y, size: 12, font });
