@@ -8,6 +8,7 @@ export const toPdfInvoice = (invoice: InvoiceRow): CreatedInvoice => ({
   items: invoice.items.map((item) => ({
     description: item.description,
     quantity: item.quantity,
+    unitCode: item.unitCode,
     unitPrice: toAmount(item.unitPrice),
     taxRate: toRate(item.taxRate),
   })),

@@ -12,6 +12,7 @@ import {
   PAYMENT_METHOD_LABEL_KEYS,
   PAYMENT_METHODS,
 } from "@/lib/payment-methods";
+import { DEFAULT_UNIT_CODE, UNIT_CODES } from "@/lib/units";
 import { type Company, type Invoice, invoiceSchemaFor } from "@/lib/zod-schema";
 import AutoCompleteInput from "./AutoCompleteInput";
 import { CountrySelect } from "./CountrySelect";
@@ -88,6 +89,7 @@ export default function InvoiceSection() {
         {
           description: "",
           quantity: 1,
+          unitCode: DEFAULT_UNIT_CODE,
           unitPrice: "" as unknown as number,
           taxRate: null,
         },
@@ -115,6 +117,7 @@ export default function InvoiceSection() {
         {
           description: "",
           quantity: 1,
+          unitCode: DEFAULT_UNIT_CODE,
           unitPrice: "" as unknown as number,
           taxRate: defaultItemTaxRate(company),
         },
@@ -281,7 +284,10 @@ export default function InvoiceSection() {
         {/* Items */}
         <h3 className="text-lg font-semibold">{t("items")}</h3>
         {fields.map((field, idx) => (
-          <div key={field.id} className="mb-2 grid grid-cols-12 gap-2">
+          <div
+            key={field.id}
+            className="mb-2 grid grid-cols-12 gap-2 sm:grid-cols-[repeat(14,minmax(0,1fr))]"
+          >
             <AutoCompleteInput
               bgWhite
               name={`items.${idx}.description`}
@@ -313,6 +319,20 @@ export default function InvoiceSection() {
               register={register}
               errors={errors}
             />
+            <SelectField
+              name={`items.${idx}.unitCode`}
+              label={t("unit")}
+              options={UNIT_CODES.map((code) => ({
+                label: t(`units.${code}`),
+                value: code,
+              }))}
+              register={register}
+              errors={errors}
+              className={`${
+                withVat ? "col-span-3" : "col-span-4"
+              } mt-2 sm:col-span-2 sm:mt-0`}
+              bgWhite
+            />
             {withVat && (
               <SelectField
                 name={`items.${idx}.taxRate`}
@@ -325,7 +345,7 @@ export default function InvoiceSection() {
                 register={register}
                 errors={errors}
                 setValueAs={(v) => (v === "" ? null : Number(v))}
-                className="col-span-4 mt-2 sm:col-span-2 sm:mt-0"
+                className="col-span-3 mt-2 sm:col-span-2 sm:mt-0"
                 bgWhite
               />
             )}
@@ -342,16 +362,14 @@ export default function InvoiceSection() {
               register={register}
               errors={errors}
             />
-            <div>
+            <div className="col-span-12 mt-2 flex justify-end sm:col-span-1 sm:mt-0">
               <button
                 ref={(el) => {
                   deleteButtonsRef.current[idx] = el;
                 }}
                 aria-label={t("removeItem")}
                 type="button"
-                className={`grid ${
-                  withVat ? "col-span-3" : "col-span-4"
-                } text-xxl mt-2 cursor-pointer rounded border bg-red-600 p-2 font-bold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50 sm:col-span-1 sm:mt-0`}
+                className="grid cursor-pointer rounded border bg-red-600 p-2 font-bold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
                 disabled={fields.length === 1}
                 onClick={() => {
                   const willBeSingleItem = fields.length === 2;
@@ -382,6 +400,7 @@ export default function InvoiceSection() {
             append({
               description: "",
               quantity: 1,
+              unitCode: DEFAULT_UNIT_CODE,
               unitPrice: 0,
               taxRate: defaultItemTaxRate(company),
             })

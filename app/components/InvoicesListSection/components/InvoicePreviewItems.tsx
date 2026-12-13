@@ -6,6 +6,7 @@ import {
   getItemGrossTotal,
   getItemTaxRate,
 } from "@/lib/invoice-totals";
+import { unitShortLabel } from "@/lib/units";
 
 const euro = (value: number) => `${value.toFixed(2)} €`;
 
@@ -13,8 +14,16 @@ type Item = {
   id: string;
   description: string;
   quantity: number;
+  unitCode?: string | null;
   unitPrice: number;
   taxRate: number | null;
+};
+
+/** The quantity as the document prints it, unit included. */
+const quantityWithUnit = (item: Item) => {
+  const unit = unitShortLabel(item.unitCode);
+
+  return unit ? `${item.quantity} ${unit}` : String(item.quantity);
 };
 
 export function InvoiceItems({
@@ -41,7 +50,7 @@ export function InvoiceItems({
             <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
               <div className="flex gap-1.5">
                 <dt className="text-gray-500">{t("quantity")}</dt>
-                <dd>{item.quantity}</dd>
+                <dd>{quantityWithUnit(item)}</dd>
               </div>
               <div className="flex gap-1.5">
                 <dt className="text-gray-500">{t("unitPrice")}</dt>
@@ -92,7 +101,7 @@ export function InvoiceItems({
             <tr key={item.id} className="align-top">
               <td className="py-2 pr-2">{index + 1}</td>
               <td className="py-2 pr-2 wrap-break-word">{item.description}</td>
-              <td className="py-2 pr-2 text-right">{item.quantity}</td>
+              <td className="py-2 pr-2 text-right">{quantityWithUnit(item)}</td>
               <td className="py-2 pr-2 text-right">{euro(item.unitPrice)}</td>
               {isSubjectToVAT && (
                 <td className="py-2 pr-2 text-right">

@@ -217,6 +217,8 @@ export async function POST(
                 return {
                   description: item?.description ?? "",
                   quantity: -line.quantity,
+                  // A reversal keeps the unit of the line it reverses.
+                  unitCode: item?.unitCode ?? null,
                   unitPrice: item?.unitPrice ?? 0,
                   taxRate: item?.taxRate ?? null,
                   sourceItemId: line.itemId,

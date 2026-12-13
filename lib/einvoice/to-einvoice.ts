@@ -2,6 +2,7 @@ import { PAYMENT_TERM_DAYS, SMALL_BUSINESS_NOTE } from "@/lib/document-terms";
 import { computeInvoiceTotals, getItemTaxRate } from "@/lib/invoice-totals";
 import { roundAmount } from "@/lib/money";
 import { getInvoicePaymentNote } from "@/lib/payment-note";
+import { DEFAULT_UNIT_CODE } from "@/lib/units";
 import type {
   EInvoiceDocument,
   EInvoiceLine,
@@ -9,9 +10,6 @@ import type {
   TaxBreakdown,
   VatCategory,
 } from "./types";
-
-/** EN 16931 unit code for "Stück"; the form has no unit field yet (Phase 6). */
-export const DEFAULT_UNIT_CODE = "C62";
 
 /** BT-81: a SEPA credit transfer, which is what our invoices ask for. */
 const SEPA_CREDIT_TRANSFER = "58";
@@ -24,8 +22,8 @@ export type EInvoiceItemInput = {
   quantity: number;
   unitPrice: number;
   taxRate?: number | null;
-  /** BT-130; anything other than a piece has to come from the form (Phase 6). */
-  unitCode?: string;
+  /** BT-130; a row without one is billed as a piece, as it always was. */
+  unitCode?: string | null;
 };
 
 /** The frozen document data; structurally what the invoice row and its snapshot hold. */

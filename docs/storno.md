@@ -79,7 +79,7 @@ Rules per row type:
 - `documentType` and `status` must stay consistent — a `STORNO` never leaves `ISSUED`, an `INVOICE` never
   enters it. Enforce it in the small number of write paths (creation, mark-paid, storno) and cover each
   with a test.
-- Storno items copy `description`, `unitPrice` and `taxRate` unchanged and store a **negative
+- Storno items copy `description`, `unitCode`, `unitPrice` and `taxRate` unchanged and store a **negative
   `quantity`**. Prices stay positive: EN 16931 forbids a negative unit price (Peppol BR-27), and
   `computeInvoiceTotals` already yields negative totals from a negative quantity. Partial storno is a
   smaller negative quantity, not a smaller price.

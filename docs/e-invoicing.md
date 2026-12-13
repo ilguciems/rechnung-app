@@ -142,7 +142,7 @@ This is the real cost of the feature. Each item is a decision, not a bug:
 | Gap                   | Today                                                                          | EN 16931 needs                                                  |
 | --------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------- |
 | Prices                | stored **VAT included** (`getItemNetTotal` divides, unless the company is §19) | net unit price (BT-146) and net line amount (BT-131), rounded   |
-| Quantity unit         | free number, no unit                                                           | unit code (BT-130), e.g. `C62` (Stück), `HUR` (Stunde), `DAY`   |
+| Quantity unit         | own column `Item.unitCode` (Phase 6), codes in `lib/units.ts`                  | unit code (BT-130), e.g. `C62` (Stück), `HUR` (Stunde), `DAY`   |
 | Country               | ISO 3166-1 alpha-2 as of 12.12.2026 (`DE`), displayed through ICU              | the same code, copied into BT-40 / BT-55                        |
 | House number          | own field `customerHouseNumber`                                                | folded into `StreetName`; `BuildingNumber` is not in the schema |
 | Address supplement    | own field `addressSupplement` ("Hinterhaus 2", "c/o Buchhaltung")              | kept as its own line, `BT-36` / `BT-51`                         |
@@ -250,9 +250,10 @@ veraPDF still PASS 3b; 227 tests, lint, typecheck and build green.
 - `toEInvoice({ invoice, company })` is pure: no Prisma, no clock, no I/O. It takes the **frozen** data —
   the invoice row carries its own copy of the customer address — so the same invoice always maps to the
   same document.
-- Gross → net per line against the `computeInvoiceTotals` rounding, `BT-130` unit code defaulting to
-  `C62` (`Stück`) until the form has a unit field, `BT-35`/`BT-50` street with the house number folded in,
-  `BT-9` due date as issue date + `PAYMENT_TERM_DAYS`, `BG-16` payment means `58` with the company IBAN.
+- Gross → net per line against the `computeInvoiceTotals` rounding, `BT-130` unit code from
+  `Item.unitCode` and `C62` (`Stück`) when a historical line carries none, `BT-35`/`BT-50` street with
+  the house number folded in, `BT-9` due date as issue date + `PAYMENT_TERM_DAYS`, `BG-16` payment means
+  `58` with the company IBAN.
 - A storno becomes a credit note (`381`) with **positive** amounts and `BG-3` pointing at the original —
   EN 16931 has no negative quantity, and our rows store the reversal as negative quantities.
 - Missing seller tax identifier (`BT-31`/`BT-32`), a non-ISO country or an empty invoice throw an
@@ -265,9 +266,8 @@ sign flip and `BillingReference`, seller identifiers and payment means, house-nu
 Berlin-vs-UTC date and the three refusals. Plus one totals test pinning per-line rounding (ten lines of
 1.00 € at 7 % → 9.30 €, not 9.35 €).
 
-Still open for later phases: a unit per line from the form (Phase 6) and the `paymentTerms` of an invoice
-that was paid at issue — the mapper takes the wording as an option instead of inferring it from the
-bookkeeping status.
+Still open for later phases: the `paymentTerms` of an invoice that was paid at issue — the mapper takes
+the wording as an option instead of inferring it from the bookkeeping status.
 
 ### Phase 3a — the fields XRechnung insists on (done)
 
@@ -381,7 +381,7 @@ Two gaps found while verifying this against the running app:
 - The download-as-print path only archives when email is unavailable, so the earlier live check had hidden
   the problem: locally email had been switched back on in the settings.
 
-### Phase 6 — UI and settings
+### Phase 6 — UI and settings (done)
 
 - List actions: **done**. "E-Rechnung (XML)" sits next to the PDF action for every document that is not
   cancelled, and the server's German 409 message becomes the toast — "Für eine E-Rechnung fehlt die
@@ -391,8 +391,12 @@ Two gaps found while verifying this against the running app:
   for an e-invoice together with phone and email, and the tax-number note now says that one of
   "Steuernummer / USt-IdNr" is required. Nothing is enforced in the form: a plain invoice does not need any
   of it, and refusing the whole company form would be the wrong place to insist.
-- Invoice form: a unit per line (Stück / Stunde / Tag) instead of silently defaulting everything to `C62`.
-  **Open** — it needs a column on `item`, a migration and a print concept, so it is its own slice.
+- Invoice form: **done**. Every position carries a unit — Stück (`C62`), Stunde (`HUR`), Tag (`DAY`),
+  Pauschal (`LS`) — selected in the form and stored in `Item.unitCode`; `lib/units.ts` is the one list.
+  The PDF prints the abbreviation next to the quantity ("2 Std."), the invoice preview prints the same
+  string, and the mapper reads the code into `BT-130`. Rows written before the column existed keep
+  `null` and print a bare number instead of claiming they were pieces; the XML falls back to `C62`.
+  The list is short on purpose: every code in it is a UN/ECE Rec. 20 code a validator knows.
 - German copy in `messages/de.json`: `E-Rechnung`, `XRechnung` are in use; `ZUGFeRD` appears only in
   documentation so far, because the app never asks the user to choose a hybrid profile.
 - **Done when** a company without the required fields sees why it cannot issue one, not a validator error.
@@ -446,6 +450,11 @@ Two gaps found while verifying this against the running app:
   storno, each as CII and UBL, validated by the KoSIT validator (schema, EN 16931 Schematron,
   XRechnung 3.0.2 Schematron). This is the gate; a rule change upstream shows up here, not in the inbox
   of a customer.
+- `lib/__tests__/units.test.ts`: the unit list — the default `C62` is in it, every abbreviation is
+  printed, a missing code prints nothing, and only the offered codes are accepted.
+- `lib/__tests__/einvoice-mapping.test.ts` also pins `BT-130`: a chosen unit reaches the line, a line
+  without one becomes `C62`. The PDF fixtures use `HUR`/`C62` on the invoice and cycle all four codes
+  through the 40-line invoice, so both print paths and the pagination are covered by the `pdfa` job.
 - `scripts/render-pdf-fixtures.ts` also renders a hybrid storno and compares the credit note's page total
   with the XML's `DuePayableAmount`, failing on any difference above half a cent.
 - `lib/__tests__/einvoice-hybrid.test.ts`: the walk over the embedded-file tree — both attachment names
@@ -480,8 +489,9 @@ Two gaps found while verifying this against the running app:
    invoice number or "n/a" is accepted in practice but should be a deliberate choice.
 2. **Contact person (BT-42)** — Company has phone and email but no name. Use the company name, or add a
    field?
-3. **Units** — default everything to `C62`, or ask per line? Hours (`HUR`) and days (`DAY`) are common in
-   services and change what the recipient reads.
+3. **Units** — answered in Phase 6: asked per line, because hours (`HUR`) and days (`DAY`) are common in
+   services and change what the recipient reads. The list is four codes; a fifth is a one-line change in
+   `lib/units.ts` plus its label in the messages.
 4. **Reverse charge (§13b UStG)** — construction and similar trades need it; the data model needs a tax
    category per line first.
 5. **Do we require the hybrid PDF or offer XML only?** Hybrid is friendlier for the recipient; XML alone is

@@ -9,6 +9,7 @@ import {
 } from "@/lib/iban-utils";
 
 import { normalizePhone } from "@/lib/phone-utils";
+import { UNIT_CODES } from "@/lib/units";
 
 export const LegalFormEnum = z.enum([
   "KLEINGEWERBE",
@@ -226,6 +227,7 @@ export const invoiceItemSchema = z.object({
   quantity: z
     .number({ error: "Menge erforderlich" })
     .min(1, "Menge muss mindestens 1 sein"),
+  unitCode: z.enum(UNIT_CODES).nullish(),
   unitPrice: z
     .number({ error: "Preis erforderlich" })
     .min(0.01, "Preis muss positiv sein")

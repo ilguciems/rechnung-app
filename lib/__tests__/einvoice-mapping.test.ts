@@ -84,6 +84,23 @@ describe("toEInvoice", () => {
     });
   });
 
+  it("passes the unit chosen for a line and falls back to pieces", () => {
+    const doc = map({
+      items: [
+        {
+          description: "Beratung",
+          quantity: 2,
+          unitPrice: 119,
+          taxRate: 19,
+          unitCode: "HUR",
+        },
+        { description: "Material", quantity: 1, unitPrice: 119, taxRate: 19 },
+      ],
+    });
+
+    expect(doc.lines.map((line) => line.unitCode)).toEqual(["HUR", "C62"]);
+  });
+
   it("asks for nothing when the document was paid at issue", () => {
     const doc = map({
       paidAtIssue: true,

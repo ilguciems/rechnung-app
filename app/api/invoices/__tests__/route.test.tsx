@@ -75,6 +75,17 @@ describe("POST /api/invoices", () => {
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
+  it("rejects a unit code the e-invoice standard does not know", async () => {
+    const response = await create({
+      ...body,
+      customerEmail: "kunde@example.com",
+      items: [{ ...body.items[0], unitCode: "PCS" }],
+    });
+
+    expect(response.status).toBe(400);
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
   it("accepts an invoice without an address when the keys are gone", async () => {
     // Same rule as the mail status the form reads: enabled without keys is not
     // "email is on", so the field stays optional and must not be refused here.

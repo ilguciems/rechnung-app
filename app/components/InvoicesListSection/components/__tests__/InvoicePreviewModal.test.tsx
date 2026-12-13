@@ -23,6 +23,7 @@ const preview = {
       id: "item-1",
       description: "Beratung",
       quantity: 2,
+      unitCode: "HUR",
       unitPrice: 119,
       taxRate: 19,
     },
@@ -71,6 +72,8 @@ describe("InvoicePreviewModal", () => {
     expect(getByText("Rechnung Nr. INV-2026-0001")).toBeInTheDocument();
     // Rendered twice: as a card for phones and as a table row for larger screens.
     expect(await findAllByText(/Beratung/)).toHaveLength(2);
+    // The preview prints the same quantity as the document, unit included.
+    expect(await findAllByText("2 Std.")).toHaveLength(2);
     expect(getByText("Zwischensumme (Netto)")).toBeInTheDocument();
     expect(getByText("200.00 €")).toBeInTheDocument();
     expect(getByText("Gesamtbetrag (Brutto)")).toBeInTheDocument();

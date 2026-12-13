@@ -13,6 +13,7 @@ import {
 import { getDisplayCompanyName } from "@/lib/legal-form";
 import type { InvoiceWithItems } from "@/lib/money";
 import { getInvoicePaymentNote } from "@/lib/payment-note";
+import { unitShortLabel } from "@/lib/units";
 import type { Company, Invoice } from "@/lib/zod-schema";
 import { embedDocumentFonts } from "./fonts";
 import {
@@ -23,7 +24,19 @@ import {
 } from "./helpers";
 import { markAsPdfA3 } from "./pdfa";
 
-export interface CreatedInvoice extends Invoice {
+export interface CreatedInvoice extends Omit<Invoice, "items"> {
+  items: {
+    description: string;
+    quantity: number;
+    /**
+     * Opaque on purpose: the renderer prints whatever the row holds, so a value
+     * that predates or contradicts the form's list still appears on the page
+     * instead of vanishing from it.
+     */
+    unitCode?: string | null;
+    unitPrice: number;
+    taxRate?: number | null;
+  }[];
   invoiceNumber: string;
   customerNumber: string | null;
   createdAt: Date;
@@ -42,6 +55,20 @@ const PAGE_HEIGHT = 800;
 const TOP_MARGIN = 60;
 const FOOTER_Y = 40;
 const BOTTOM_MARGIN = FOOTER_Y + 60;
+
+/**
+ * The quantity as the customer reads it: "2 Std.", or a bare "2" for rows that
+ * predate the unit column. The abbreviation is what fits the 60pt column — the
+ * full German word would push the price columns out of the table.
+ */
+const quantityWithUnit = (
+  quantity: number,
+  unitCode?: string | null,
+): string => {
+  const unit = unitShortLabel(unitCode);
+
+  return unit ? `${quantity} ${unit}` : String(quantity);
+};
 
 export async function generateInvoicePDF(
   invoice: CreatedInvoice,
@@ -266,7 +293,7 @@ export async function generateInvoicePDF(
       ? [
           String(i + 1),
           String(item.description ?? ""),
-          String(item.quantity),
+          quantityWithUnit(item.quantity, item.unitCode),
           `${item.unitPrice.toFixed(2)} €`,
           `${vatRate}%`,
           `${itemTotal.toFixed(2)} €`,
@@ -274,7 +301,7 @@ export async function generateInvoicePDF(
       : [
           String(i + 1),
           String(item.description ?? ""),
-          String(item.quantity),
+          quantityWithUnit(item.quantity, item.unitCode),
           `${item.unitPrice.toFixed(2)} €`,
           `${itemTotal.toFixed(2)} €`,
         ];

@@ -172,6 +172,13 @@
     "items": "Positionen",
     "description": "Warenbeschreibung",
     "quantity": "Menge",
+    "unit": "Einheit",
+    "units": {
+      "C62": "Stück",
+      "HUR": "Stunde",
+      "DAY": "Tag",
+      "LS": "Pauschal"
+    },
     "taxRate": "Steuersatz",
     "price": "Preis",
     "removeItem": "Artikel entfernen",

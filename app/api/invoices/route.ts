@@ -10,6 +10,7 @@ import { resolveCustomer } from "@/lib/customer";
 import { isMailConfigured } from "@/lib/email-capability";
 import { toInvoiceAmounts } from "@/lib/money";
 import { prisma } from "@/lib/prisma-client";
+import { DEFAULT_UNIT_CODE } from "@/lib/units";
 import { validateQuery } from "@/lib/validateQuery";
 import { invoiceSchemaFor } from "@/lib/zod-schema";
 
@@ -303,6 +304,9 @@ export async function POST(req: Request) {
             create: data.items.map((item) => ({
               description: item.description.trim(),
               quantity: item.quantity,
+              // A position without a unit is a piece, which is what every invoice said
+              // before the column existed.
+              unitCode: item.unitCode ?? DEFAULT_UNIT_CODE,
               unitPrice: item.unitPrice,
               // A company that does not charge VAT never carries a rate on its
               // documents, even if the client sends one.

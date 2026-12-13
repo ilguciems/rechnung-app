@@ -78,8 +78,20 @@ const invoice = {
   customerEmail: "kunde@example.com",
   customerPhone: null,
   items: [
-    { description: "Beratung", quantity: 1, unitPrice: 12, taxRate: null },
-    { description: "Material", quantity: 2, unitPrice: 23.67, taxRate: 19 },
+    {
+      description: "Beratung",
+      quantity: 1,
+      unitPrice: 12,
+      taxRate: null,
+      unitCode: "HUR",
+    },
+    {
+      description: "Material",
+      quantity: 2,
+      unitPrice: 23.67,
+      taxRate: 19,
+      unitCode: "C62",
+    },
   ],
 };
 
@@ -136,6 +148,8 @@ write(
         quantity: index + 1,
         unitPrice: 10 + index,
         taxRate: null,
+        // Cycle through every unit so the long document prints all abbreviations.
+        unitCode: ["C62", "HUR", "DAY", "LS"][index % 4],
       })),
     } as never,
     company as never,

@@ -69,6 +69,7 @@ const original = () => ({
       id: "item-1",
       description: "Beratung",
       quantity: 2,
+      unitCode: "HUR",
       unitPrice: 100,
       taxRate: 19,
     },
@@ -141,6 +142,7 @@ describe("POST /api/invoices/[id]/storno", () => {
             create: [
               expect.objectContaining({
                 quantity: -2,
+                unitCode: "HUR",
                 unitPrice: 100,
                 sourceItemId: "item-1",
               }),

@@ -172,6 +172,13 @@
     "items": "Items",
     "description": "Description",
     "quantity": "Quantity",
+    "unit": "Unit",
+    "units": {
+      "C62": "Piece",
+      "HUR": "Hour",
+      "DAY": "Day",
+      "LS": "Flat rate"
+    },
     "taxRate": "Tax rate",
     "price": "Price",
     "removeItem": "Remove item",
