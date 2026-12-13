@@ -90,6 +90,7 @@ export default function CompanySection() {
       ustId: "",
       handelsregisternummer: "",
       eInvoiceEnabled: false,
+      eInvoiceFormat: "HYBRID",
     },
   });
 
@@ -389,7 +390,7 @@ export default function CompanySection() {
             </AnimatePresence>
           </LazyMotion>
         </div>
-        <EInvoiceSwitch control={control} register={register} />
+        <EInvoiceSwitch control={control} register={register} errors={errors} />
         <button
           type="submit"
           className="mt-4 px-3 py-1 bg-blue-500 text-white rounded-md flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed min-w-40 cursor-pointer"

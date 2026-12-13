@@ -76,6 +76,17 @@ enum InvoiceDocumentType {
   STORNO
 }
 
+/**
+ * What an email dispatch carries besides the plain document. `HYBRID` is the
+ * ZUGFeRD file (PDF/A-3 with the XML inside); `BOTH` adds the same XML as its own
+ * file for a recipient whose system imports XML. The XML is always the copy
+ * extracted from the archived hybrid, never a second rendering.
+ */
+enum EInvoiceFormat {
+  HYBRID
+  BOTH
+}
+
 model User {
   id            String    @id
   name          String
@@ -256,6 +267,9 @@ model Company {
   /// (see lib/einvoice/readiness.ts), and only documents issued afterwards
   /// become e-invoices — an archived PDF is never rewritten.
   eInvoiceEnabled Boolean @default(false)
+  /// The shape an email dispatch takes while the switch is on; frozen per
+  /// document in the snapshot.
+  eInvoiceFormat EInvoiceFormat @default(HYBRID)
 
   lastInvoiceNumber  Int @default(0)
   lastCustomerNumber Int @default(0)
@@ -306,6 +320,9 @@ model CompanySnapshot {
   /// The rollout switch as it stood when this snapshot was taken. A document
   /// issued before the switch was turned on stays a plain PDF for good.
   eInvoiceEnabled Boolean @default(false)
+  /// The dispatch format as it stood when this snapshot was taken, so switching
+  /// the format later leaves documents already issued alone.
+  eInvoiceFormat EInvoiceFormat @default(HYBRID)
 
   companyId String
   company   Company @relation(fields: [companyId], references: [id])

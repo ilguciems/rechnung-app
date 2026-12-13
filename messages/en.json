@@ -155,6 +155,9 @@
     "eInvoiceHint": "New invoices are archived and sent as PDF/A-3 with an embedded XRechnung. Documents already issued stay as they are.",
     "eInvoiceMissing": "Not possible yet, still missing: {fields}",
     "eInvoiceMissingWhileOn": "E-invoicing is on, but this is missing: {fields}. Please add it or switch e-invoicing off.",
+    "eInvoiceFormat": "Dispatch format",
+    "eInvoiceFormatHybrid": "PDF with the XRechnung embedded (ZUGFeRD)",
+    "eInvoiceFormatBoth": "PDF and the XML file in addition",
     "eInvoiceRequirements": {
       "taxIdentifier": "tax number or VAT ID",
       "contactPoint": "contact person",

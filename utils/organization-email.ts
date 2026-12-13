@@ -7,6 +7,8 @@ import { prisma } from "@/lib/prisma-client";
 type Attachment = {
   fileName: string;
   base64: string;
+  /** Defaults to `application/pdf`; the XML copy of an e-invoice needs its own. */
+  contentType?: string;
 };
 
 type SendEmailProps = {
@@ -97,7 +99,7 @@ export async function sendOrganizationEmail({
     if (attachments && attachments.length > 0) {
       attachments.forEach((att) => {
         mailjetAttachments.push({
-          ContentType: "application/pdf",
+          ContentType: att.contentType ?? "application/pdf",
           Filename: att.fileName,
           Base64Content: att.base64,
         });

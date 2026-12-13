@@ -131,6 +131,7 @@ export async function POST(req: Request) {
           ustId: company.ustId,
           handelsregisternummer: company.handelsregisternummer,
           eInvoiceEnabled: company.eInvoiceEnabled,
+          eInvoiceFormat: company.eInvoiceFormat,
         },
       });
 
@@ -274,6 +275,7 @@ export async function PATCH(req: Request) {
         ustId: updated.ustId,
         handelsregisternummer: updated.handelsregisternummer,
         eInvoiceEnabled: updated.eInvoiceEnabled,
+        eInvoiceFormat: updated.eInvoiceFormat,
       },
     });
 

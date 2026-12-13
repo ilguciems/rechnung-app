@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   generateInvoicePDF: vi.fn(),
   tryToXRechnung: vi.fn(),
   renderHybridInvoice: vi.fn(),
+  extractEInvoiceXml: vi.fn(),
 }));
 
 vi.mock("@/lib/get-auth-data", () => ({ getAuthData: mocks.getAuthData }));
@@ -38,6 +39,7 @@ vi.mock("@/lib/pdf/invoice-data", () => ({
 vi.mock("@/lib/einvoice/hybrid", () => ({
   tryToXRechnung: mocks.tryToXRechnung,
   renderHybridInvoice: mocks.renderHybridInvoice,
+  extractEInvoiceXml: mocks.extractEInvoiceXml,
 }));
 vi.mock("@/utils/organization-email", () => ({
   sendOrganizationEmail: mocks.sendOrganizationEmail,
@@ -63,7 +65,11 @@ const invoice = {
   dispatchChannel: null as "EMAIL" | "POST" | null,
   customerName: "Beispielkunde",
   items: [],
-  companySnapshot: { id: "snap-1", eInvoiceEnabled: true },
+  companySnapshot: {
+    id: "snap-1",
+    eInvoiceEnabled: true,
+    eInvoiceFormat: "HYBRID",
+  },
   stornoOf: null,
 };
 
@@ -76,12 +82,20 @@ const send = () =>
     { params: Promise.resolve({ id: "inv-1" }) },
   );
 
-const attachment = () =>
-  Buffer.from(
-    (mocks.sendOrganizationEmail.mock.calls[0] as [{ attachment: string }])[0]
-      .attachment,
-    "base64",
-  );
+type SentAttachment = {
+  fileName: string;
+  base64: string;
+  contentType: string;
+};
+
+const attachments = () =>
+  (
+    mocks.sendOrganizationEmail.mock.calls[0] as [
+      { attachments: SentAttachment[] },
+    ]
+  )[0].attachments;
+
+const attachment = () => Buffer.from(attachments()[0].base64, "base64");
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -133,5 +147,40 @@ describe("POST /api/invoices/[id]/send-invoice", () => {
     expect(attachment()).toEqual(Buffer.from(hybridBytes));
     expect(mocks.generateInvoicePDF).not.toHaveBeenCalled();
     expect(mocks.archiveDocument).not.toHaveBeenCalled();
+  });
+
+  it("adds the XML as a second attachment in the BOTH format", async () => {
+    mocks.findUnique.mockResolvedValue({
+      ...invoice,
+      companySnapshot: { ...invoice.companySnapshot, eInvoiceFormat: "BOTH" },
+    });
+    mocks.getArchivedDocument.mockResolvedValue({
+      bytes: hybridBytes,
+      sha256: "archived-hash",
+    });
+    mocks.extractEInvoiceXml.mockResolvedValue("<Invoice />");
+
+    expect((await send()).status).toBe(200);
+
+    const sent = attachments();
+    expect(sent.map((file) => file.fileName)).toEqual([
+      "invoice-INV-2026-0001.pdf",
+      "INV-2026-0001.xml",
+    ]);
+    expect(sent[1].contentType).toBe("application/xml");
+    // Extracted from the archived file, so the two copies cannot disagree.
+    expect(mocks.extractEInvoiceXml).toHaveBeenCalledWith(hybridBytes);
+  });
+
+  it("keeps one attachment when the format is BOTH but the PDF carries no XML", async () => {
+    mocks.findUnique.mockResolvedValue({
+      ...invoice,
+      companySnapshot: { ...invoice.companySnapshot, eInvoiceFormat: "BOTH" },
+    });
+    mocks.extractEInvoiceXml.mockResolvedValue(undefined);
+
+    await send();
+
+    expect(attachments()).toHaveLength(1);
   });
 });

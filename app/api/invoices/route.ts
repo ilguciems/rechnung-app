@@ -201,6 +201,7 @@ export async function POST(req: Request) {
             ustId: true,
             handelsregisternummer: true,
             eInvoiceEnabled: true,
+            eInvoiceFormat: true,
           },
         },
       },

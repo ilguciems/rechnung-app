@@ -424,10 +424,24 @@ an e-invoice is built from are company columns, and an organisation only ever po
   switch on (saved through the settings form, which writes a fresh snapshot) → the next invoice archives
   as a hybrid, listed with `eInvoiceEnabled: true`, and its XML returns 200 with `unitCode="HUR"`.
 
-**7b — the format: open.** Today the only shape is the hybrid PDF (XML inside PDF/A-3). Choosing between
-"hybrid", "XML as a separate attachment" and "both" changes what an email carries, not only what is
-archived, so it is a slice of its own: the archive keeps one original per document, and an extra XML
-attachment would be extracted from that same archived file rather than rendered again.
+**7b — the format: done.** `Company.eInvoiceFormat` (`HYBRID` | `BOTH`, default `HYBRID`) decides what an
+email dispatch carries, and it is frozen in the snapshot next to the switch, so changing the format later
+leaves documents already issued alone.
+
+- `HYBRID` is the ZUGFeRD file alone: PDF/A-3 with the XML embedded, readable for the customer and
+  machine-readable for their system. `BOTH` adds the same XML as its own attachment for a recipient whose
+  system imports XML. An `XML`-only mode was considered and dropped: a customer-facing invoice that arrives
+  as a file no human can read buys nothing that `BOTH` does not already cover.
+- The archive is unaffected — **one original per document, always the hybrid**, one `sha256`. The extra
+  attachment is `extractEInvoiceXml` of those same archived bytes, never a second rendering; two
+  serializations of one invoice could differ by a byte and both be valid, and then the customer's copy and
+  the archive's copy would be two documents (`lib/einvoice/attachments.ts`).
+- A document archived as a plain PDF keeps a single attachment whatever the format says, so the fallback
+  path does not depend on the setting.
+- The POST (print) channel is unchanged: it prints the archived hybrid.
+- **Verified**: `lib/__tests__/einvoice-attachments.test.ts` (one file for `HYBRID`, PDF + `.xml` for
+  `BOTH`, the XML read out of the archived bytes, one file when there is no XML, a storno's filename) and
+  the `send-invoice` route tests, which now assert the attachment list the mail provider receives.
 
 - Migrations hit production on merge (`pnpm start` runs `prisma migrate deploy`) — see
   [AGENTS.md](../AGENTS.md).

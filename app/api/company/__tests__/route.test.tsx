@@ -159,6 +159,14 @@ describe("PATCH /api/company", () => {
     });
   });
 
+  it("freezes the dispatch format into the snapshot", async () => {
+    await patch({ eInvoiceFormat: "BOTH" });
+
+    expect(mocks.createSnapshot).toHaveBeenCalledWith({
+      data: expect.objectContaining({ eInvoiceFormat: "BOTH" }),
+    });
+  });
+
   it("refuses a save that would leave the switch on without its fields", async () => {
     mocks.findCompany.mockResolvedValue({
       ...storedCompany,

@@ -1,14 +1,16 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { Control, UseFormRegister } from "react-hook-form";
+import type { Control, FieldErrors, UseFormRegister } from "react-hook-form";
 import { useWatch } from "react-hook-form";
 import { eInvoiceReadiness } from "@/lib/einvoice/readiness";
 import type { Company } from "@/lib/zod-schema";
+import { SelectField } from "./SelectField";
 
 type Props = {
   control: Control<Company>;
   register: UseFormRegister<Company>;
+  errors: FieldErrors<Company>;
 };
 
 /**
@@ -19,7 +21,7 @@ type Props = {
  * unlocks once the seller holds what the e-invoice asks for, and the hint names
  * whatever is still missing.
  */
-export function EInvoiceSwitch({ control, register }: Props) {
+export function EInvoiceSwitch({ control, register, errors }: Props) {
   const t = useTranslations("company");
   const [ustId, steuernummer, contactPoint, phone, email, enabled] = useWatch({
     control,
@@ -78,6 +80,19 @@ export function EInvoiceSwitch({ control, register }: Props) {
       >
         {hint}
       </p>
+      {enabled && (
+        <SelectField
+          name="eInvoiceFormat"
+          label={t("eInvoiceFormat")}
+          className="mt-3"
+          options={[
+            { label: t("eInvoiceFormatHybrid"), value: "HYBRID" },
+            { label: t("eInvoiceFormatBoth"), value: "BOTH" },
+          ]}
+          register={register}
+          errors={errors}
+        />
+      )}
     </div>
   );
 }

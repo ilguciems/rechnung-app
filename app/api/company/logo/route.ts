@@ -147,6 +147,7 @@ export async function POST(req: Request) {
         ustId,
         handelsregisternummer,
         eInvoiceEnabled,
+        eInvoiceFormat,
       }) => ({
         name,
         street,
@@ -170,6 +171,7 @@ export async function POST(req: Request) {
         ustId,
         handelsregisternummer,
         eInvoiceEnabled,
+        eInvoiceFormat,
       }))(updated);
 
       await prisma.companySnapshot.create({

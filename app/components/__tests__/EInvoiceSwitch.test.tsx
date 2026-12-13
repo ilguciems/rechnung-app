@@ -17,11 +17,17 @@ const seller = (overrides: Partial<Company> = {}): Partial<Company> => ({
 });
 
 function Harness({ values }: { values: Partial<Company> }) {
-  const { control, register } = useForm<Company>({ defaultValues: values });
+  const { control, register, formState } = useForm<Company>({
+    defaultValues: values,
+  });
 
   return (
     <NextIntlClientProvider locale="de" messages={deMessages}>
-      <EInvoiceSwitch control={control} register={register} />
+      <EInvoiceSwitch
+        control={control}
+        register={register}
+        errors={formState.errors}
+      />
     </NextIntlClientProvider>
   );
 }
@@ -71,8 +77,6 @@ describe("EInvoiceSwitch", () => {
     render(<Harness values={values} />);
 
     expect(eInvoiceReadiness(values).missing).toContain("taxIdentifier");
-    expect(
-      screen.getByText(/Steuernummer oder USt-IdNr/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Steuernummer oder USt-IdNr/)).toBeInTheDocument();
   });
 });

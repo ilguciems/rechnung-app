@@ -11,6 +11,8 @@ import {
 import { normalizePhone } from "@/lib/phone-utils";
 import { UNIT_CODES } from "@/lib/units";
 
+export const EInvoiceFormatEnum = z.enum(["HYBRID", "BOTH"]);
+
 export const LegalFormEnum = z.enum([
   "KLEINGEWERBE",
   "FREIBERUFLER",
@@ -102,6 +104,7 @@ const companyFields = z.object({
   ustId: z.string().optional().nullable(),
   handelsregisternummer: z.string().optional().nullable(),
   eInvoiceEnabled: z.boolean().optional(),
+  eInvoiceFormat: EInvoiceFormatEnum.optional(),
 
   iban: z
     .string()

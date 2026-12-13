@@ -8,6 +8,7 @@ import {
   getArchivedDocument,
   markDispatched,
 } from "@/lib/document-archive";
+import { invoiceAttachments } from "@/lib/einvoice/attachments";
 import { getEmailCapability } from "@/lib/email-capability";
 import { getAuthData } from "@/lib/get-auth-data";
 import { prisma } from "@/lib/prisma-client";
@@ -62,9 +63,17 @@ export async function POST(
     const pdfBuffer = archived
       ? archived.bytes
       : await renderArchivedInvoice(invoice, invoice.companySnapshot);
-    const base64Attachment = Buffer.from(pdfBuffer).toString("base64");
 
     const isStorno = invoice.documentType === "STORNO";
+
+    // The format is the one frozen with the document, not the company's current
+    // setting: what a customer receives must not change after the fact.
+    const attachments = await invoiceAttachments({
+      bytes: pdfBuffer,
+      format: invoice.companySnapshot.eInvoiceFormat,
+      invoiceNumber: invoice.invoiceNumber,
+      isStorno,
+    });
 
     await sendOrganizationEmail({
       organizationId: session.org.id,
@@ -74,8 +83,7 @@ export async function POST(
         subject ||
         `${isStorno ? "Stornorechnung" : "Rechnung"} ${invoice.invoiceNumber}`,
       text: message,
-      fileName: `${isStorno ? "storno" : "invoice"}-${invoice.invoiceNumber}.pdf`,
-      attachment: base64Attachment,
+      attachments,
       html: message.replace(/\n/g, "<br>"),
     });
 

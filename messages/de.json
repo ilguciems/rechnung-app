@@ -155,6 +155,9 @@
     "eInvoiceHint": "Neue Rechnungen werden als PDF/A-3 mit eingebetteter XRechnung archiviert und so verschickt. Bereits ausgestellte Dokumente bleiben unverändert.",
     "eInvoiceMissing": "Noch nicht möglich, es fehlt: {fields}",
     "eInvoiceMissingWhileOn": "Die E-Rechnung ist eingeschaltet, aber es fehlt: {fields}. Bitte ergänzen oder die E-Rechnung abschalten.",
+    "eInvoiceFormat": "Versandformat",
+    "eInvoiceFormatHybrid": "PDF mit eingebetteter XRechnung (ZUGFeRD)",
+    "eInvoiceFormatBoth": "PDF und zusätzlich XML-Datei",
     "eInvoiceRequirements": {
       "taxIdentifier": "Steuernummer oder USt-IdNr",
       "contactPoint": "Ansprechpartner",
