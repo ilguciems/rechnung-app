@@ -129,6 +129,71 @@ describe("PATCH /api/company", () => {
     expect(body.firstTaxRate).toBe(7);
     expect(body.lastInvoiceNumber).toBe(3);
   });
+
+  it("refuses to switch e-invoicing on while a field it needs is missing", async () => {
+    // The stored company has no contact point, and XRechnung wants the whole BG-6
+    // group. The switch would promise a document the mapper refuses to build.
+    const response = await patch({ eInvoiceEnabled: true });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: "einvoiceCannotEnable",
+      missing: ["contactPoint"],
+    });
+    expect(mocks.updateCompany).not.toHaveBeenCalled();
+  });
+
+  it("accepts the switch when the same request fills in the missing field", async () => {
+    const response = await patch({
+      eInvoiceEnabled: true,
+      contactPoint: "Buchhaltung",
+    });
+
+    expect(response.status).toBe(200);
+    expect(mocks.updateCompany).toHaveBeenCalledWith({
+      where: { id: "company-1" },
+      data: { eInvoiceEnabled: true, contactPoint: "Buchhaltung" },
+    });
+    expect(mocks.createSnapshot).toHaveBeenCalledWith({
+      data: expect.objectContaining({ eInvoiceEnabled: true }),
+    });
+  });
+
+  it("refuses a save that would leave the switch on without its fields", async () => {
+    mocks.findCompany.mockResolvedValue({
+      ...storedCompany,
+      contactPoint: "Buchhaltung",
+      eInvoiceEnabled: true,
+    });
+
+    // Clearing the contact point while e-invoicing is on would leave a company
+    // that cannot produce what the switch promises. The answer has to tell the
+    // user to either fill the field back in or switch the feature off.
+    const response = await patch({ contactPoint: null });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: "einvoiceRequiresFields",
+      missing: ["contactPoint"],
+    });
+    expect(mocks.updateCompany).not.toHaveBeenCalled();
+  });
+
+  it("lets the switch be turned off even though a field is missing", async () => {
+    mocks.findCompany.mockResolvedValue({
+      ...storedCompany,
+      contactPoint: null,
+      eInvoiceEnabled: true,
+    });
+
+    const response = await patch({ eInvoiceEnabled: false });
+
+    expect(response.status).toBe(200);
+    expect(mocks.updateCompany).toHaveBeenCalledWith({
+      where: { id: "company-1" },
+      data: { eInvoiceEnabled: false },
+    });
+  });
 });
 
 describe("POST /api/company", () => {

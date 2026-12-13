@@ -121,6 +121,7 @@ export async function GET(req: Request) {
             items: true,
             stornoOf: { select: { id: true, invoiceNumber: true } },
             stornos: { select: { id: true, invoiceNumber: true } },
+            companySnapshot: { select: { eInvoiceEnabled: true } },
           },
           orderBy: { createdAt: "desc" },
           skip: (page - 1) * pageSize,
@@ -130,6 +131,9 @@ export async function GET(req: Request) {
       const invoicesWithOverduePaymentLevel = invoices.map((invoice) =>
         toInvoiceAmounts({
           ...invoice,
+          // The XML action is only offered for a document that was issued as an
+          // e-invoice; a later switch-on does not turn old PDFs into e-invoices.
+          eInvoiceEnabled: invoice.companySnapshot?.eInvoiceEnabled ?? false,
           overduePaymentLevel: calculateOverduePaymentLevel(invoice),
         }),
       );
@@ -178,11 +182,13 @@ export async function POST(req: Request) {
             name: true,
             street: true,
             houseNumber: true,
+            addressSupplement: true,
             zipCode: true,
             city: true,
             country: true,
             phone: true,
             email: true,
+            contactPoint: true,
             iban: true,
             bic: true,
             bank: true,
@@ -194,6 +200,7 @@ export async function POST(req: Request) {
             steuernummer: true,
             ustId: true,
             handelsregisternummer: true,
+            eInvoiceEnabled: true,
           },
         },
       },
@@ -231,6 +238,8 @@ export async function POST(req: Request) {
       snapshot = await prisma.companySnapshot.create({
         data: {
           ...companyData,
+          // A snapshot identifies the seller; the id is the company's, not a
+          // field of the snapshot row.
           companyId: companyData.id,
         },
       });

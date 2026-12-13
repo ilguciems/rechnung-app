@@ -403,9 +403,32 @@ Two gaps found while verifying this against the running app:
 
 ### Phase 7 — rollout
 
-- Ship behind an organisation-level switch; the format choice (XML, hybrid, both) is a company setting.
-- No retroactive conversion: an existing archived PDF stays as it is. Only the issuer can turn an invoice
-  into an e-invoice, so re-rendering someone else's archived document is out of the question anyway.
+**7a — the switch: done.** `Company.eInvoiceEnabled` decides whether this seller issues e-invoices at all.
+It lives on the company, not on the organisation: the tax identifier, contact person and bank details that
+an e-invoice is built from are company columns, and an organisation only ever points at one company.
+
+- The value is copied into `CompanySnapshot` when a document is issued, and only that copy is consulted
+  afterwards. Turning the switch on therefore changes the next invoice and nothing else: an archived PDF
+  is never rewritten, and `GET /api/invoices/[id]/e-invoice` answers 409 (`einvoiceNotEnabled`) for a
+  document issued while it was off — except when its archive already holds a hybrid, because then those
+  are the bytes the customer has. The list hides "E-Rechnung (XML)" for such rows instead of offering a
+  download that would fail.
+- Turning it on requires what `toXRechnung` refuses without — `lib/einvoice/readiness.ts` is the one list:
+  a tax identifier (`BT-31`/`BT-32`) and the XRechnung contact group (`BT-41`/`42`/`43`, where the phone
+  and email already come from the company form). The checkbox stays locked and names what is missing; the
+  same check runs in `PATCH /api/company` against the merged result, so a request cannot enable a switch
+  the form would have refused, and a save that would leave it on without those fields is refused too.
+  The buyer half (`BT-49`) depends on the customer, so it stays a per-invoice fallback to a plain PDF.
+- **Measured** on the local instance: switch off → new invoice listed with `eInvoiceEnabled: false`, the
+  XML action absent, `GET …/e-invoice` 409 "Diese Rechnung wurde nicht als E-Rechnung ausgestellt";
+  switch on (saved through the settings form, which writes a fresh snapshot) → the next invoice archives
+  as a hybrid, listed with `eInvoiceEnabled: true`, and its XML returns 200 with `unitCode="HUR"`.
+
+**7b — the format: open.** Today the only shape is the hybrid PDF (XML inside PDF/A-3). Choosing between
+"hybrid", "XML as a separate attachment" and "both" changes what an email carries, not only what is
+archived, so it is a slice of its own: the archive keeps one original per document, and an extra XML
+attachment would be extracted from that same archived file rather than rendered again.
+
 - Migrations hit production on merge (`pnpm start` runs `prisma migrate deploy`) — see
   [AGENTS.md](../AGENTS.md).
 

@@ -63,7 +63,7 @@ const invoice = {
   dispatchChannel: null as "EMAIL" | "POST" | null,
   customerName: "Beispielkunde",
   items: [],
-  companySnapshot: { id: "snap-1" },
+  companySnapshot: { id: "snap-1", eInvoiceEnabled: true },
   stornoOf: null,
 };
 

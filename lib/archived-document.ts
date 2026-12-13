@@ -14,6 +14,11 @@ type SnapshotRow = Parameters<typeof toPdfCompany>[0];
  * has two different originals depending on how it left the house (docs/e-invoicing.md
  * §5). That is exactly the drift the archive model exists to prevent, and it is
  * invisible until someone compares an emailed PDF with a downloaded one.
+ *
+ * The e-invoice is only attempted when the seller had the rollout switch on at
+ * issue time (`CompanySnapshot.eInvoiceEnabled`, frozen with the document): a
+ * company that turns the switch on later does not retroactively change documents
+ * it has already issued.
  */
 export async function renderArchivedInvoice(
   invoice: InvoiceRow,
@@ -23,6 +28,8 @@ export async function renderArchivedInvoice(
     toPdfInvoice(invoice),
     toPdfCompany(snapshot),
   );
+
+  if (!snapshot.eInvoiceEnabled) return rendered;
 
   const eInvoice = tryToXRechnung(invoice, snapshot);
 

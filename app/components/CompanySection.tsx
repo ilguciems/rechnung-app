@@ -22,6 +22,7 @@ import {
   VAT_REQUIRED_FORMS,
 } from "@/lib/zod-schema";
 import { CountrySelect } from "./CountrySelect";
+import { EInvoiceSwitch } from "./EInvoiceSwitch";
 import Input from "./Input";
 import { SelectField } from "./SelectField";
 
@@ -88,6 +89,7 @@ export default function CompanySection() {
       steuernummer: "",
       ustId: "",
       handelsregisternummer: "",
+      eInvoiceEnabled: false,
     },
   });
 
@@ -274,14 +276,9 @@ export default function CompanySection() {
             className="col-span-2"
             register={register}
             errors={errors}
-            aria-describedby="einvoice-contact"
+            hint={t("contactPointNote")}
+            aria-describedby="contactPoint-hint"
           />
-          <p
-            id="einvoice-contact"
-            className="col-span-2 text-xs text-gray-700 dark:text-gray-300"
-          >
-            {t("contactPointNote")}
-          </p>
           <Input<Company>
             name="bank"
             label={t("bank")}
@@ -318,7 +315,7 @@ export default function CompanySection() {
             className="col-span-2 sm:col-span-1"
             register={register}
             errors={errors}
-            aria-describedby="tax-either"
+            aria-describedby="ustId-hint"
           />
           <Input<Company>
             name="ustId"
@@ -326,75 +323,73 @@ export default function CompanySection() {
             className="col-span-2 sm:col-span-1"
             register={register}
             errors={errors}
-            aria-describedby="tax-either"
+            hint={t("taxNote")}
+            aria-describedby="ustId-hint"
           />
-          <p
-            id="tax-either"
-            className="col-span-2 text-xs text-gray-700 dark:text-gray-300"
-          >
-            {t("taxNote")}
-          </p>
         </div>
-        <div className="flex items-center gap-2 p-2 my-3">
-          <input
-            className="w-4 h-4"
-            id="isSubjectToVAT"
-            type="checkbox"
-            {...register("isSubjectToVAT", {
-              onChange: handleVatToggle,
-            })}
-            aria-controls="vat-rate-fields"
-            aria-expanded={isSubjectToVAT}
-            disabled={isVatRequired}
-          />
-          <label
-            htmlFor="isSubjectToVAT"
-            className="text-sm text-gray-700 dark:text-gray-300"
-          >
-            {isVatRequired ? t("vatLiable") : t("myCompanyVatLiable")}
-          </label>
+        <div className="my-3 rounded border border-gray-300 p-3 dark:border-gray-700">
+          <div className="flex items-center gap-2">
+            <input
+              className="w-4 h-4"
+              id="isSubjectToVAT"
+              type="checkbox"
+              {...register("isSubjectToVAT", {
+                onChange: handleVatToggle,
+              })}
+              aria-controls="vat-rate-fields"
+              aria-expanded={isSubjectToVAT}
+              disabled={isVatRequired}
+            />
+            <label
+              htmlFor="isSubjectToVAT"
+              className="text-sm text-gray-700 dark:text-gray-300"
+            >
+              {isVatRequired ? t("vatLiable") : t("myCompanyVatLiable")}
+            </label>
+          </div>
+          <LazyMotion features={domAnimation}>
+            <AnimatePresence initial={false}>
+              {isSubjectToVAT && (
+                <m.div
+                  id="vat-rate-fields"
+                  key="vat-fields"
+                  className="mt-3 grid grid-cols-2 gap-3"
+                  aria-live="polite"
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={
+                    prefersReducedMotion
+                      ? { duration: 0 }
+                      : { duration: 0.3, ease: "easeInOut" }
+                  }
+                >
+                  <Input<Company>
+                    name="firstTaxRate"
+                    label="Erster Steuersatz in %"
+                    className="col-span-2 sm:col-span-1"
+                    inputMode="decimal"
+                    step="0.01"
+                    type="number"
+                    register={register}
+                    errors={errors}
+                  />
+                  <Input<Company>
+                    name="secondTaxRate"
+                    label={t("secondTaxRate")}
+                    className="col-span-2 sm:col-span-1"
+                    inputMode="decimal"
+                    step="0.01"
+                    type="number"
+                    register={register}
+                    errors={errors}
+                  />
+                </m.div>
+              )}
+            </AnimatePresence>
+          </LazyMotion>
         </div>
-        <LazyMotion features={domAnimation}>
-          <AnimatePresence initial={false}>
-            {isSubjectToVAT && (
-              <m.div
-                id="vat-rate-fields"
-                key="vat-fields"
-                className="grid grid-cols-2 gap-3"
-                aria-live="polite"
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={
-                  prefersReducedMotion
-                    ? { duration: 0 }
-                    : { duration: 0.3, ease: "easeInOut" }
-                }
-              >
-                <Input<Company>
-                  name="firstTaxRate"
-                  label="Erster Steuersatz in %"
-                  className="col-span-2 sm:col-span-1"
-                  inputMode="decimal"
-                  step="0.01"
-                  type="number"
-                  register={register}
-                  errors={errors}
-                />
-                <Input<Company>
-                  name="secondTaxRate"
-                  label={t("secondTaxRate")}
-                  className="col-span-2 sm:col-span-1"
-                  inputMode="decimal"
-                  step="0.01"
-                  type="number"
-                  register={register}
-                  errors={errors}
-                />
-              </m.div>
-            )}
-          </AnimatePresence>
-        </LazyMotion>
+        <EInvoiceSwitch control={control} register={register} />
         <button
           type="submit"
           className="mt-4 px-3 py-1 bg-blue-500 text-white rounded-md flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed min-w-40 cursor-pointer"

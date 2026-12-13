@@ -72,7 +72,7 @@ const invoice = {
   dispatchChannel: null as "EMAIL" | "POST" | null,
   customerEmail: "kunde@example.com",
   items: [],
-  companySnapshot: { id: "snap-1" },
+  companySnapshot: { id: "snap-1", eInvoiceEnabled: true },
 };
 
 const download = async () => {

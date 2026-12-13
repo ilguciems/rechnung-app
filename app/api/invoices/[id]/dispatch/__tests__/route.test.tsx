@@ -62,7 +62,7 @@ const invoice = {
   documentType: "INVOICE" as const,
   dispatchedAt: null as Date | null,
   items: [],
-  companySnapshot: { id: "snap-1" },
+  companySnapshot: { id: "snap-1", eInvoiceEnabled: true },
 };
 
 const dispatch = async () =>

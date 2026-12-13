@@ -101,6 +101,7 @@ const companyFields = z.object({
   steuernummer: z.string().optional().nullable(),
   ustId: z.string().optional().nullable(),
   handelsregisternummer: z.string().optional().nullable(),
+  eInvoiceEnabled: z.boolean().optional(),
 
   iban: z
     .string()

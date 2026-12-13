@@ -27,13 +27,13 @@ const ERROR_KEYS = {
   missingPrecedingInvoice: "einvoiceMissingPrecedingInvoice",
   invalidCountry: "einvoiceInvalidCountry",
 } as const;
-
 /**
  * The XML of an invoice as an XRechnung 3.0 document.
  *
- * Unlike the PDF there is no archive row: the e-invoice is a second
- * serialization of the same frozen data, it can be produced any time and it must
- * never disagree with the archived document (docs/e-invoicing.md §5).
+ * The authoritative copy is the XML inside the archived hybrid file — those are
+ * the bytes the customer holds, and a fresh serialization could differ. Only a
+ * document archived without XML is rendered from the frozen snapshot, and only
+ * when the company had the e-invoice switch on at issue time.
  */
 export async function GET(
   req: Request,
@@ -96,6 +96,16 @@ export async function GET(
   if (archivedXml) {
     xml = archivedXml;
   } else {
+    // A document issued before the company turned the switch on was archived as a
+    // plain PDF on purpose. Rendering its XML now would invent an e-invoice the
+    // customer never received (docs/e-invoicing.md §8, phase 7).
+    if (!invoice.companySnapshot.eInvoiceEnabled) {
+      return NextResponse.json(
+        { error: t("einvoiceNotEnabled") },
+        { status: 409 },
+      );
+    }
+
     let document: EInvoiceDocument;
 
     try {

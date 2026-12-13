@@ -58,6 +58,7 @@ const snapshot = {
   steuernummer: "123/123/123",
   ustId: null,
   handelsregisternummer: null,
+  eInvoiceEnabled: true,
   companyId: "company-1",
 };
 
@@ -192,6 +193,34 @@ describe("GET /api/invoices/[id]/e-invoice", () => {
       error: "einvoiceMissingTaxIdentifier",
       code: "missingSellerTaxIdentifier",
     });
+    expect(mocks.renderXRechnung).not.toHaveBeenCalled();
+  });
+
+  it("refuses to invent an e-invoice for a document issued without one", async () => {
+    mocks.findUnique.mockResolvedValue({
+      ...invoice,
+      companySnapshot: { ...snapshot, eInvoiceEnabled: false },
+    });
+
+    const response = await request();
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: "einvoiceNotEnabled" });
+    expect(mocks.renderXRechnung).not.toHaveBeenCalled();
+  });
+
+  it("still serves the XML an archived hybrid already holds", async () => {
+    mocks.findUnique.mockResolvedValue({
+      ...invoice,
+      companySnapshot: { ...snapshot, eInvoiceEnabled: false },
+    });
+    mocks.getArchivedDocument.mockResolvedValue({ bytes: new Uint8Array([1]) });
+    mocks.extractEInvoiceXml.mockResolvedValue("<archived />");
+
+    const response = await request();
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("<archived />");
     expect(mocks.renderXRechnung).not.toHaveBeenCalled();
   });
 

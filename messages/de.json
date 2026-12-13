@@ -151,6 +151,16 @@
     "myCompanyVatLiable": "Mein Unternehmen ist umsatzsteuerpflichtig.",
     "firstTaxRate": "Erster Steuersatz in %",
     "secondTaxRate": "Zweiter Steuersatz in %",
+    "eInvoiceTitle": "E-Rechnungen ausstellen (XRechnung/ZUGFeRD)",
+    "eInvoiceHint": "Neue Rechnungen werden als PDF/A-3 mit eingebetteter XRechnung archiviert und so verschickt. Bereits ausgestellte Dokumente bleiben unverändert.",
+    "eInvoiceMissing": "Noch nicht möglich, es fehlt: {fields}",
+    "eInvoiceMissingWhileOn": "Die E-Rechnung ist eingeschaltet, aber es fehlt: {fields}. Bitte ergänzen oder die E-Rechnung abschalten.",
+    "eInvoiceRequirements": {
+      "taxIdentifier": "Steuernummer oder USt-IdNr",
+      "contactPoint": "Ansprechpartner",
+      "phone": "Telefon",
+      "email": "E-Mail"
+    },
     "save": "Speichern"
   },
   "invoice": {
@@ -677,6 +687,9 @@
     "einvoiceInvalidCountry": "Für eine E-Rechnung muss das Land als ISO-Ländercode hinterlegt sein",
     "einvoiceRenderFailed": "Die E-Rechnung konnte nicht erzeugt werden",
     "einvoiceUnsupportedFormat": "Dieses E-Rechnungsformat wird nicht unterstützt",
+    "einvoiceNotEnabled": "Diese Rechnung wurde nicht als E-Rechnung ausgestellt",
+    "einvoiceCannotEnable": "E-Rechnungen können noch nicht aktiviert werden: Es fehlen Angaben zum Unternehmen",
+    "einvoiceRequiresFields": "Für E-Rechnungen fehlen Angaben zum Unternehmen: bitte ergänzen oder E-Rechnungen abschalten",
     "customerEmailRequired": "E-Mail ist erforderlich für den E-Mail-Versand",
     "bothKeysRequired": "Beide Schlüssel (Public und Private) müssen zusammen aktualisiert werden"
   }

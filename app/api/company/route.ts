@@ -6,6 +6,7 @@ import { Prisma } from "@/app/generated/prisma/client";
 import { logActivity } from "@/lib/activity-log";
 import { auth } from "@/lib/auth";
 import diffObjects from "@/lib/diff-objects";
+import { eInvoiceReadiness } from "@/lib/einvoice/readiness";
 import { toCompanyAmounts } from "@/lib/money";
 import { prisma } from "@/lib/prisma-client";
 import { companyCreateSchema, companyPayloadSchema } from "@/lib/zod-schema";
@@ -129,6 +130,7 @@ export async function POST(req: Request) {
           steuernummer: company.steuernummer,
           ustId: company.ustId,
           handelsregisternummer: company.handelsregisternummer,
+          eInvoiceEnabled: company.eInvoiceEnabled,
         },
       });
 
@@ -203,6 +205,45 @@ export async function PATCH(req: Request) {
       where: { id: membership.organization.companyId },
     });
 
+    // Turning the switch on — or keeping it on while a field it depends on
+    // disappears — is only allowed when the document the switch promises can
+    // actually be produced: the same fields `toXRechnung` refuses without. The
+    // merged result is checked, not the patch, because a request may fill in the
+    // missing field and enable the switch in one go.
+    const eInvoiceEnabled =
+      data.eInvoiceEnabled ?? oldCompanyData.eInvoiceEnabled;
+
+    if (eInvoiceEnabled) {
+      // `??` would treat an explicit null in the patch as "keep what is stored",
+      // and clearing the contact person is exactly the case this check is for.
+      const merged = (
+        patched: string | null | undefined,
+        stored: string | null,
+      ) => (patched === undefined ? stored : patched);
+
+      const { ready, missing } = eInvoiceReadiness({
+        ustId: merged(data.ustId, oldCompanyData.ustId),
+        steuernummer: merged(data.steuernummer, oldCompanyData.steuernummer),
+        contactPoint: merged(data.contactPoint, oldCompanyData.contactPoint),
+        phone: merged(data.phone, oldCompanyData.phone),
+        email: merged(data.email, oldCompanyData.email),
+      });
+
+      if (!ready) {
+        return NextResponse.json(
+          {
+            error: t(
+              data.eInvoiceEnabled === true
+                ? "einvoiceCannotEnable"
+                : "einvoiceRequiresFields",
+            ),
+            missing,
+          },
+          { status: 400 },
+        );
+      }
+    }
+
     const updated = await prisma.company.update({
       where: { id: membership.organization.companyId },
       data,
@@ -232,6 +273,7 @@ export async function PATCH(req: Request) {
         steuernummer: updated.steuernummer,
         ustId: updated.ustId,
         handelsregisternummer: updated.handelsregisternummer,
+        eInvoiceEnabled: updated.eInvoiceEnabled,
       },
     });
 

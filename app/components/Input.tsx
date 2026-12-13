@@ -22,6 +22,8 @@ type InputProps<T extends FieldValues> = {
   register: UseFormRegister<T>;
   setValue?: UseFormSetValue<T>;
   errors: FieldErrors<T>;
+  /** Shown in the message slot under the field while there is no error. */
+  hint?: string;
   type?: "text" | "email" | "iban" | "number" | "password" | "phone";
   placeholder?: string;
   step?: string;
@@ -44,6 +46,7 @@ export default function Input<T extends FieldValues>({
   register,
   setValue,
   errors,
+  hint,
   type = "text",
   placeholder,
   inputMode = "text",
@@ -141,7 +144,14 @@ export default function Input<T extends FieldValues>({
           </button>
         )}
       </div>
-      <p className="h-4 text-xs text-red-500 mt-1">{errorMessage ?? ""}</p>
+      <p
+        id={hint ? `${name}-hint` : undefined}
+        className={`min-h-4 text-xs mt-1 ${
+          errorMessage ? "text-red-500" : "text-gray-600 dark:text-gray-400"
+        }`}
+      >
+        {errorMessage ?? hint ?? ""}
+      </p>
     </div>
   );
 }

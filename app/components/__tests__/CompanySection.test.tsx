@@ -128,7 +128,9 @@ describe("CompanySection", () => {
       screen.getByText("Diese Rechtsform ist umsatzsteuerpflichtig."),
     ).toBeInTheDocument();
 
-    const checkbox = screen.getByRole("checkbox");
+    const checkbox = screen.getByLabelText(
+      "Diese Rechtsform ist umsatzsteuerpflichtig.",
+    );
     expect(checkbox).toBeInTheDocument();
 
     expect(checkbox).toBeDisabled();

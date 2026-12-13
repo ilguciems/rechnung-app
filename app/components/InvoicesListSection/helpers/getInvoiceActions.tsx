@@ -36,6 +36,8 @@ export type Invoice = {
   secondReminderSentAt: string | null;
   thirdReminderSentAt: string | null;
   deliveryMethod: "EMAIL" | "POST";
+  /** Whether this document was issued as an e-invoice (frozen with the snapshot). */
+  eInvoiceEnabled: boolean;
 };
 
 export type ActionT = (
@@ -214,8 +216,9 @@ export function getInvoiceActions({
   });
 
   // The XML is the machine-readable copy; for a cancelled document it would be a
-  // document the buyer cannot book, so it is not offered.
-  if (inv.status !== "CANCELLED") {
+  // document the buyer cannot book, so it is not offered. A document issued while
+  // the company had no e-invoicing has no XML to hand out either.
+  if (inv.status !== "CANCELLED" && inv.eInvoiceEnabled) {
     const isStorno = inv.documentType === "STORNO";
     const label = isStorno ? t("stornoEinvoiceXml") : t("einvoiceXml");
 

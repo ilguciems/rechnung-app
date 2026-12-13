@@ -251,6 +251,12 @@ model Company {
   ustId                 String?
   handelsregisternummer String?
 
+  /// Phase 7 rollout switch: whether this company issues e-invoices. Off until
+  /// the user turns it on; turning it on needs the fields XRechnung insists on
+  /// (see lib/einvoice/readiness.ts), and only documents issued afterwards
+  /// become e-invoices — an archived PDF is never rewritten.
+  eInvoiceEnabled Boolean @default(false)
+
   lastInvoiceNumber  Int @default(0)
   lastCustomerNumber Int @default(0)
   lastStornoNumber   Int @default(0)
@@ -296,6 +302,10 @@ model CompanySnapshot {
   steuernummer          String?
   ustId                 String?
   handelsregisternummer String?
+
+  /// The rollout switch as it stood when this snapshot was taken. A document
+  /// issued before the switch was turned on stays a plain PDF for good.
+  eInvoiceEnabled Boolean @default(false)
 
   companyId String
   company   Company @relation(fields: [companyId], references: [id])
