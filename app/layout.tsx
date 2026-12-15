@@ -4,6 +4,7 @@ import { Toaster } from "react-hot-toast";
 import { TimerProvider } from "@/context/TimerContext";
 import RealtimeProvider from "./ably-provider";
 import { Header, LogoutWrapper, SessionTimerUI, SideNav } from "./components";
+import Footer from "./components/Footer";
 import Providers from "./providers";
 import "./globals.css";
 import { ThemeProvider } from "@teispace/next-themes";
@@ -79,6 +80,7 @@ export default async function RootLayout({
                       <div className="flex min-w-0 flex-1 flex-col">
                         <Header />
                         <main className="flex-1">{children}</main>
+                        <Footer />
                       </div>
                     </div>
                     <Toaster
