@@ -63,19 +63,19 @@ Built with **Next.js 16**, **TypeScript**, **Prisma** and **PostgreSQL**; everyt
 
 ## 🧰 Tech stack
 
-| Layer       | Choice                                                          |
-| ----------- | --------------------------------------------------------------- |
-| Framework   | Next.js 16 (App Router), React 19, TypeScript (strict)          |
-| Styling     | Tailwind CSS 4, `motion` animations                             |
-| Forms       | react-hook-form + Zod                                           |
-| State/Data  | TanStack Query, jotai                                           |
-| Auth        | better-auth (email + verification)                              |
-| Database    | PostgreSQL 18 via Prisma 7                                      |
-| PDF         | pdf-lib, embedded Liberation Sans                               |
-| E-Invoice   | `@e-invoice-eu/core` (CII/UBL, XRechnung 3.0, Factur-X/ZUGFeRD) |
-| Email       | Mailjet                                                         |
-| Realtime    | Ably                                                            |
-| Tests / CI  | Vitest, Testing Library, MSW; veraPDF and KoSIT validator gates |
+| Layer      | Choice                                                          |
+| ---------- | --------------------------------------------------------------- |
+| Framework  | Next.js 16 (App Router), React 19, TypeScript (strict)          |
+| Styling    | Tailwind CSS 4, `motion` animations                             |
+| Forms      | react-hook-form + Zod                                           |
+| State/Data | TanStack Query, jotai                                           |
+| Auth       | better-auth (email + verification)                              |
+| Database   | PostgreSQL 18 via Prisma 7                                      |
+| PDF        | pdf-lib, embedded Liberation Sans                               |
+| E-Invoice  | `@e-invoice-eu/core` (CII/UBL, XRechnung 3.0, Factur-X/ZUGFeRD) |
+| Email      | Mailjet                                                         |
+| Realtime   | Ably                                                            |
+| Tests / CI | Vitest, Testing Library, MSW; veraPDF and KoSIT validator gates |
 
 ## 🚀 Getting started
 
@@ -132,14 +132,14 @@ Default local database connection: host `localhost`, port `5432`, user `myuser`,
 
 All variables live in [`env.example`](env.example):
 
-| Group       | Variables                                                       | Notes                                              |
-| ----------- | --------------------------------------------------------------- | -------------------------------------------------- |
+| Group       | Variables                                                       | Notes                                                          |
+| ----------- | --------------------------------------------------------------- | -------------------------------------------------------------- |
 | Database    | `DATABASE_URL`, `DB_ENCRYPTION_KEY`                             | URL matches `docker-compose.yml`; key = `openssl rand -hex 32` |
-| Auth        | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_BASE_URL` | generate the secret with `openssl rand -base64 32` |
-| Email       | `MAILJET_API_KEY`, `MAILJET_API_SECRET`, `EMAIL_FROM`           | Mailjet account required                           |
-| Realtime    | `ABLY_API_KEY`                                                  | powers live notifications                          |
-| App         | `APP_URL`, `PORT`                                               | used in emails and redirects                       |
-| Maintenance | `CRON_SECRET` (optional)                                        | enables `POST /api/maintenance/cleanup`            |
+| Auth        | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_BASE_URL` | generate the secret with `openssl rand -base64 32`             |
+| Email       | `MAILJET_API_KEY`, `MAILJET_API_SECRET`, `EMAIL_FROM`           | Mailjet account required                                       |
+| Realtime    | `ABLY_API_KEY`                                                  | powers live notifications                                      |
+| App         | `APP_URL`, `PORT`                                               | used in emails and redirects                                   |
+| Maintenance | `CRON_SECRET` (optional)                                        | enables `POST /api/maintenance/cleanup`                        |
 
 Never commit `.env` — it is gitignored. Keep `env.example` in sync whenever a new variable is introduced.
 
@@ -179,11 +179,11 @@ The app connects over Dokploy's internal Docker network — do not publish the P
 
 Build settings:
 
-| Setting       | Value                                                                                                                              |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Build type    | `Dockerfile`                                                                                                                       |
-| Dockerfile    | `Dockerfile`                                                                                                                       |
-| Build context | `/`                                                                                                                                |
+| Setting       | Value                                                                                                                                              |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Build type    | `Dockerfile`                                                                                                                                       |
+| Dockerfile    | `Dockerfile`                                                                                                                                       |
+| Build context | `/`                                                                                                                                                |
 | Watch paths   | `app/**`, `lib/**`, `utils/**`, `hooks/**`, `store/**`, `types/**`, `i18n/**`, `messages/**`, `public/**`, `prisma/**`, root configs, `Dockerfile` |
 
 Pages, routes, configs and dependencies are watched, so doc-only commits (`docs/`, `README.md`) do not trigger a rebuild. `pnpm start` runs `prisma migrate deploy` before `next start`, so pending migrations apply automatically on every deploy.
@@ -192,17 +192,17 @@ Pages, routes, configs and dependencies are watched, so doc-only commits (`docs/
 
 Add these under **Environment** (keep every secret out of git):
 
-| Variable                                                    | Value / how to get                                                          |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `DATABASE_URL`                                              | `postgresql://<user>:<password>@<db-host>:5432/<database>`                  |
-| `DB_ENCRYPTION_KEY`                                         | `openssl rand -hex 32` — 32-byte hex key for AES-256-GCM                    |
-| `BETTER_AUTH_SECRET`                                        | `openssl rand -base64 32`                                                   |
-| `BETTER_AUTH_URL`                                           | `https://<your-domain>`                                                     |
-| `NEXT_PUBLIC_BASE_URL`                                      | `https://<your-domain>` — **also set as a build argument** (see below)      |
-| `APP_URL`                                                   | `https://<your-domain>`                                                     |
-| `PORT`                                                      | `3000`                                                                      |
-| `MAILJET_API_KEY`, `MAILJET_API_SECRET`, `EMAIL_FROM`       | Mailjet credentials and a verified sender address                           |
-| `ABLY_API_KEY`                                              | Ably key for realtime notifications                                         |
+| Variable                                              | Value / how to get                                                     |
+| ----------------------------------------------------- | ---------------------------------------------------------------------- |
+| `DATABASE_URL`                                        | `postgresql://<user>:<password>@<db-host>:5432/<database>`             |
+| `DB_ENCRYPTION_KEY`                                   | `openssl rand -hex 32` — 32-byte hex key for AES-256-GCM               |
+| `BETTER_AUTH_SECRET`                                  | `openssl rand -base64 32`                                              |
+| `BETTER_AUTH_URL`                                     | `https://<your-domain>`                                                |
+| `NEXT_PUBLIC_BASE_URL`                                | `https://<your-domain>` — **also set as a build argument** (see below) |
+| `APP_URL`                                             | `https://<your-domain>`                                                |
+| `PORT`                                                | `3000`                                                                 |
+| `MAILJET_API_KEY`, `MAILJET_API_SECRET`, `EMAIL_FROM` | Mailjet credentials and a verified sender address                      |
+| `ABLY_API_KEY`                                        | Ably key for realtime notifications                                    |
 
 `NEXT_PUBLIC_BASE_URL` is declared as a build `ARG` in the [`Dockerfile`](Dockerfile) and is baked into the client bundle — add it to the application's **Build Args** as well as the runtime environment. `DATABASE_URL` is needed as a build arg only because the Dockerfile runs `prisma generate`; the build uses a placeholder URL there.
 
@@ -225,16 +225,16 @@ Click **Deploy** and wait for the build to finish. Open the domain and sign up �
 
 ## 🛠 Development
 
-| Task             | Command                                                |
-| ---------------- | ------------------------------------------------------ |
-| Dev server       | `pnpm dev` → <http://localhost:3000>                   |
-| Build            | `pnpm build`                                           |
-| Production start | `pnpm start` (migrates, then serves)                   |
-| Tests            | `pnpm test --run` (one shot); `pnpm test` watches      |
-| Lint / format    | `pnpm lint` / `pnpm format`                            |
-| Typecheck        | `pnpm typecheck`                                       |
-| Deep diagnostics | `pnpm doctor` (react-doctor score and findings)        |
-| Prisma           | `pnpm exec prisma generate`, `migrate dev`, `studio`   |
+| Task             | Command                                              |
+| ---------------- | ---------------------------------------------------- |
+| Dev server       | `pnpm dev` → <http://localhost:3000>                 |
+| Build            | `pnpm build`                                         |
+| Production start | `pnpm start` (migrates, then serves)                 |
+| Tests            | `pnpm test --run` (one shot); `pnpm test` watches    |
+| Lint / format    | `pnpm lint` / `pnpm format`                          |
+| Typecheck        | `pnpm typecheck`                                     |
+| Deep diagnostics | `pnpm doctor` (react-doctor score and findings)      |
+| Prisma           | `pnpm exec prisma generate`, `migrate dev`, `studio` |
 
 CI (`.github/workflows/tests.yml`) runs three gates on every push and PR:
 
