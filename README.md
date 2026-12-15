@@ -1,182 +1,105 @@
-## 🧾 Rechnung App (Next.js 16)
+# 🧾 Rechnung App
 
-A modern Next.js 16 application for creating professional PDF invoices compliant with German tax law (DE).
+[![CI](https://github.com/ilguciems/rechnung-app/actions/workflows/tests.yml/badge.svg)](https://github.com/ilguciems/rechnung-app/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Next.js 16](https://img.shields.io/badge/Next.js-16-black)](https://nextjs.org)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 
-The application is designed with data privacy (Datenschutz) and local-first development in mind, while being fully extensible towards a secure multi-user web application.
+**A self-hosted invoicing app for German small businesses.** Create legally compliant PDF invoices, issue E-Rechnung (XRechnung or hybrid ZUGFeRD), send automatic dunning letters and keep an immutable archive — without handing your bookkeeping data to a cloud provider.
 
-**Documentation:** [agent guide](AGENTS.md) · [architecture](docs/architecture.md) · [product & design](docs/product.md)
+Built with **Next.js 16**, **TypeScript**, **Prisma** and **PostgreSQL**; everything runs locally or on your own VPS with Docker.
 
-## ⚙️ Environment
+## ✨ Highlights
 
-All variables live in [`env.example`](env.example) — it is the single source of truth:
+- **German invoicing rules built in** — Kleinunternehmerregelung (§ 19 UStG), per-item VAT rates, legal-form-aware validation, ISO country codes and UN/ECE units.
+- **E-Rechnung ready** — XRechnung 3.0 XML or a hybrid PDF/A-3 with embedded Factur-X-EN16931 (CII) XML. Every fixture is checked by the official **KoSIT validator** in CI.
+- **Passes PDF/A-3B** — embedded fonts, sRGB output intent and full metadata; **veraPDF** verifies every generated document type in CI.
+- **Issued invoices are immutable** — corrections are separate Storno / Rechnungskorrektur documents, and every original is archived with a SHA-256.
+- **3-level dunning** — Mahnung 1, 2 and 3 generated as PDF and delivered by email.
+- **Teams & access control** — organizations, roles, invite links and mandatory email verification.
+- **German UI** — next-intl-based interface, clean and accessible design.
 
-```bash
-cp env.example .env
-```
+## 🧩 Features
 
-| Group       | Variables                                                       | Notes                                              |
-| ----------- | --------------------------------------------------------------- | -------------------------------------------------- |
-| Database    | `DATABASE_URL`, `DB_ENCRYPTION_KEY`                             | the default URL matches `docker-compose.yml`       |
-| Auth        | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_BASE_URL` | generate the secret with `openssl rand -base64 32` |
-| Email       | `MAILJET_API_KEY`, `MAILJET_API_SECRET`, `EMAIL_FROM`           | Mailjet account required                           |
-| Realtime    | `ABLY_API_KEY`                                                  | Ably powers live notifications                     |
-| App         | `APP_URL`, `PORT`                                               | used in emails and redirects                       |
-| Maintenance | `CRON_SECRET` (optional)                                        | enables `POST /api/maintenance/cleanup`            |
+### Invoicing
 
-Never commit `.env` — it is covered by `.gitignore`.
+- Multiple line items per invoice, per-item VAT rates, automatic net / VAT / gross calculation
+- Kleinunternehmerregelung support (when a company does not charge VAT, stored prices are already gross)
+- Legal-form-dependent validation (e.g. Handelsregister number where required)
+- Customers stored with ISO 3166-1 alpha-2 countries and deduplicated by a normalized address key; sequential customer numbers
+- Browser preview of saved invoices and fully server-side PDF generation (`pdf-lib`)
+- Payment status, payment notes and payment methods as bookkeeping state, separate from the document
+- Automatic page breaks, company footer on every page, page numbering, correct VAT display
 
-## ✨ Key Features
+### E-Invoicing & archive
 
-### 🏢 Organization & Company Management
+- **XRechnung 3.0 XML** — `GET /api/invoices/[id]/e-invoice`, or **hybrid PDF/A-3** (ZUGFeRD / Factur-X-EN16931) with the CII XML attached
+- Per-company `eInvoiceEnabled` switch, frozen into `CompanySnapshot` when a document is issued
+- Dispatch formats `HYBRID` and `BOTH`; in `BOTH` mode the standalone `.xml` is extracted from the archived hybrid
+- **Storno / Rechnungskorrektur** as separate documents — also as e-invoices
+- Original archive: one document, one original, one SHA-256; preview and email attachment serve the same archived bytes
+- KoSIT validator gate in CI over rendered e-invoice fixtures
 
-- Users belong to exactly one organization
+### PDF/A-3B documents
 
-- Each organization owns one company profile
+- Liberation Sans embedded (SIL OFL), sRGB output intent, PDF/A-3B metadata (`markAsPdfA3`)
+- Applies to invoices, stornos, dunning letters, long multi-page invoices and hybrid files
+- `scripts/render-pdf-fixtures.ts` + veraPDF 3b in CI
 
-- Store complete company information:
+### Teams, notifications & analytics
 
-- Legal form
+- Organizations owning a single company profile, multiple users per organization
+- Roles: `superadmin`, `admin`, `user`; first user becomes `superadmin`
+- Invite flow (existing and new users), password reset, email verification via **Mailjet**
+- Activity log with timestamps and user names
+- Real-time notifications via **Ably**
+- Organization statistics and revenue chart (`recharts`)
 
-- Tax numbers (Steuernummer, USt-ID)
+### Automated email & delivery
 
-- Contact and bank details
+- Send invoices as PDF attachments in one click
+- Three-level dunning: automatic PDF generation + email delivery
+- Transactional behaviour: email is sent only after the PDF is generated and the database is updated
 
-### Dynamic validation:
+## 🧰 Tech stack
 
-- Handelsregister number required depending on legal form
+| Layer       | Choice                                                          |
+| ----------- | --------------------------------------------------------------- |
+| Framework   | Next.js 16 (App Router), React 19, TypeScript (strict)          |
+| Styling     | Tailwind CSS 4, `motion` animations                             |
+| Forms       | react-hook-form + Zod                                           |
+| State/Data  | TanStack Query, jotai                                           |
+| Auth        | better-auth (email + verification)                              |
+| Database    | PostgreSQL 18 via Prisma 7                                      |
+| PDF         | pdf-lib, embedded Liberation Sans                               |
+| E-Invoice   | `@e-invoice-eu/core` (CII/UBL, XRechnung 3.0, Factur-X/ZUGFeRD) |
+| Email       | Mailjet                                                         |
+| Realtime    | Ably                                                            |
+| Tests / CI  | Vitest, Testing Library, MSW; veraPDF and KoSIT validator gates |
 
-## 🧑‍🤝‍🧑 User Management & Invitations
+## 🚀 Getting started
 
-- User registration
+**Prerequisites:** Node.js 24, pnpm 11 (pinned via `packageManager`), Docker.
 
-- Global admin role
-
-- Organization admin role
-
-- Email-based authentication
-
-- Email verification required
-
-- Organization invites via secure token links
-
-### Session Management:
-
-- Automatic logout after a certain period of time with modal warning
-
-### Invite flow supports:
-
-- Existing users
-
-- New users (registration via invite)
-
-- One user can only belong to one organization (by design)
-
-### 🧾 Invoice and payment reminder(three levels) Creation
-
-- Multiple line items per invoice
-
-- Support for different VAT rates per item
-
-- Automatic calculation of:
-  - Net amount
-
-  - VAT
-
-  - Total amount
-
-- Kleinunternehmerregelung support
-
-- Paid / unpaid invoice status
-
-- 👁️ Preview of a saved invoice in the browser — no PDF generated
-
-- 📄 PDF Generation (pdf-lib)
-
-- Fully server-side PDF generation
-
-### 📧 Automated Email & Delivery
-
-- **Direct PDF Delivery**: Send generated invoices to clients with a single click.
-- **Three-Level Dunning System**: Automatic generation and email delivery of payment reminders (Mahnung 1, 2, and 3).
-- **Transactional Integrity**: Emails are triggered only after successful PDF generation and database updates.
-- **Provider**: Powered by Mailjet for high deliverability.
-
-### Activity Logging
-
-- Activity logging with timestamp and user information.
-
-### Real-time Notifications
-
-- Real-time notifications using Ably.
-
-### Features:
-
-- Automatic page breaks
-
-- Footer with company data on every page
-
-- Page numbering
-
-- Correct VAT display
-
-- PDF logic lives in `lib/pdf/` (`pdf.ts`, `helpers.ts`)
-
-## 🎨 UI / UX Highlights
-
-- Clean, minimal UI (Tailwind CSS)
-
-- Smooth scrolling to invoice form when company exists
-
-- Dynamic form behavior with react-hook-form
-
-- Automatic error reset on legal form changes
-
-- Animated UI elements via Framer Motion
-
-- Context-aware onboarding hints for new users
-
-## 🧰 Tech Stack
-
-- Framework: Next.js 16 (App Router)
-
-- Language: TypeScript
-
-- Styling: Tailwind CSS
-
-- Forms & Validation: react-hook-form + Zod
-
-- Authentication: Email-based with **better-auth** lib & email verification with **Mailjet**
-
-- PDF: pdf-lib
-
-- ORM: Prisma
-
-- Database: PostgreSQL (Docker)
-
-- UI Utilities: Framer Motion
-
-- Testing: Vitest
-
-State / Data Fetching: TanStack Query
-
-## 🚀 Getting Started
-
-### 1️⃣ Clone the repository
+### 1. Clone and configure
 
 ```bash
 git clone https://github.com/ilguciems/rechnung-app.git
 cd rechnung-app
+cp env.example .env
 ```
 
-### 🐘 Option 1 — Local Development (recommended)
+Fill in the secrets in `.env` — see [Environment](#-environment). `env.example` is the single source of truth for variables.
 
-Run PostgreSQL only via Docker:
+### 2. Option A — local development (recommended)
+
+Start PostgreSQL from `docker-compose.yml`:
 
 ```bash
-docker compose up -d
+docker compose up -d postgres
 ```
 
-Then:
+Then install, migrate and run:
 
 ```bash
 pnpm install
@@ -185,131 +108,163 @@ pnpm exec prisma migrate dev
 pnpm dev
 ```
 
-Open:
+Open <http://localhost:3000>. The **first registered user becomes `superadmin`**.
 
-```bash
-http://localhost:3000
-```
+Stop the database with `docker compose down`. Optional: `pnpm exec prisma studio`.
 
-Stop database:
-
-```bash
-docker compose down
-```
-
-Optional — Prisma Studio:
-
-```bash
-pnpm exec prisma studio
-```
-
-### 🐳 Option 2 — Full Docker Setup (App + DB)
-
-Suitable for testing or production-like environments:
+### 3. Option B — full Docker stack (app + DB)
 
 ```bash
 docker compose up --build
 ```
 
-.env:
+Inside the Docker network the database host is `postgres`:
 
 ```bash
 DATABASE_URL="postgresql://myuser:mypassword@postgres:5432/invoicedb?schema=public"
 ```
-> Important: postgres is used as host because both services run in the same Docker network.
 
-### 🗄 Database & Prisma
+> The compose file currently wires only `DATABASE_URL` and `NODE_ENV` into the `app` service. Add the remaining required variables from `env.example` (auth secret, Mailjet, Ably, `DB_ENCRYPTION_KEY`, `APP_URL`, ...) via `env_file` or the service `environment` block.
 
-Default local DB connection
+Default local database connection: host `localhost`, port `5432`, user `myuser`, password `mypassword`, database `invoicedb`.
 
-```bash
-Host: localhost
+## 🔑 Environment
 
-Port: 5432
+All variables live in [`env.example`](env.example):
 
-User: myuser
+| Group       | Variables                                                       | Notes                                              |
+| ----------- | --------------------------------------------------------------- | -------------------------------------------------- |
+| Database    | `DATABASE_URL`, `DB_ENCRYPTION_KEY`                             | URL matches `docker-compose.yml`; key = `openssl rand -hex 32` |
+| Auth        | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_BASE_URL` | generate the secret with `openssl rand -base64 32` |
+| Email       | `MAILJET_API_KEY`, `MAILJET_API_SECRET`, `EMAIL_FROM`           | Mailjet account required                           |
+| Realtime    | `ABLY_API_KEY`                                                  | powers live notifications                          |
+| App         | `APP_URL`, `PORT`                                               | used in emails and redirects                       |
+| Maintenance | `CRON_SECRET` (optional)                                        | enables `POST /api/maintenance/cleanup`            |
 
-Password: mypassword
+Never commit `.env` — it is gitignored. Keep `env.example` in sync whenever a new variable is introduced.
 
-Database: invoicedb
+### Authentication notes
+
+- Email verification is required before sign-in.
+- A Mailjet account is required (free tier: 6,000 emails/month — enough for testing and small businesses).
+- Invite links handle sign-in, registration and email verification; tokens are validated server-side, no client-side shortcuts.
+
+## 🐳 Docker & self-hosting
+
+- **Persistent storage:** logo uploads are written to `public/assets` using local bind mounts. Mount a persistent volume at `/app/public/assets` (or set up a bind mount) so logos survive container restarts.
+- **Migrations:** `pnpm start` runs `prisma migrate deploy` before `next start`, so a production container applies pending migrations on boot.
+- **DB key rotation:** use `pnpm rotate:db-key --dry-run` first — see `scripts/rotate-db-encryption-key.ts`.
+- **Serverless (Vercel/Netlify) caveat:** local file storage does not work there. You would need to:
+  1. Replace file upload logic with object storage (e.g. Vercel Blob, AWS S3).
+  2. Update `generateInvoicePDF` to fetch logos by URL instead of `fs.readFileSync`.
+  3. Allow the storage domain in `next.config.ts` (`images.remotePatterns`).
+
+## ☁️ Deploy on Dokploy
+
+Tested setup: one **Application** plus one **PostgreSQL** service on the same Dokploy Docker network.
+
+### 1. Create the database
+
+In Dokploy: **Project → Create Service → Database → PostgreSQL**. Note the internal host name Dokploy shows (for example `<db-app-name>:5432`), the database name, user and password, and build the connection string:
+
+```text
+postgresql://<user>:<password>@<db-host>:5432/<database>
 ```
 
-Prisma Setup
+The app connects over Dokploy's internal Docker network — do not publish the Postgres port publicly.
 
-```bash
-DATABASE_URL="postgresql://myuser:mypassword@localhost:5432/invoicedb?schema=public"
-```
-```bash
-pnpm exec prisma generate
-pnpm exec prisma migrate dev --name init
-```
+### 2. Create the application
 
-Prisma schema includes:
+**Project → Create Service → Application → GitHub**, select `ilguciems/rechnung-app` (or your own fork, if you forked it), branch `main`.
 
-- Users
+Build settings:
 
-- Organizations
+| Setting       | Value                                                                                                                              |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Build type    | `Dockerfile`                                                                                                                       |
+| Dockerfile    | `Dockerfile`                                                                                                                       |
+| Build context | `/`                                                                                                                                |
+| Watch paths   | `app/**`, `lib/**`, `utils/**`, `hooks/**`, `store/**`, `types/**`, `i18n/**`, `messages/**`, `public/**`, `prisma/**`, root configs, `Dockerfile` |
 
-- Organization members
+Pages, routes, configs and dependencies are watched, so doc-only commits (`docs/`, `README.md`) do not trigger a rebuild. `pnpm start` runs `prisma migrate deploy` before `next start`, so pending migrations apply automatically on every deploy.
 
-- Company
+### 3. Environment variables
 
-- Invoices
+Add these under **Environment** (keep every secret out of git):
 
-- Invoice items
+| Variable                                                    | Value / how to get                                                          |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `DATABASE_URL`                                              | `postgresql://<user>:<password>@<db-host>:5432/<database>`                  |
+| `DB_ENCRYPTION_KEY`                                         | `openssl rand -hex 32` — 32-byte hex key for AES-256-GCM                    |
+| `BETTER_AUTH_SECRET`                                        | `openssl rand -base64 32`                                                   |
+| `BETTER_AUTH_URL`                                           | `https://<your-domain>`                                                     |
+| `NEXT_PUBLIC_BASE_URL`                                      | `https://<your-domain>` — **also set as a build argument** (see below)      |
+| `APP_URL`                                                   | `https://<your-domain>`                                                     |
+| `PORT`                                                      | `3000`                                                                      |
+| `MAILJET_API_KEY`, `MAILJET_API_SECRET`, `EMAIL_FROM`       | Mailjet credentials and a verified sender address                           |
+| `ABLY_API_KEY`                                              | Ably key for realtime notifications                                         |
 
-- Organization invites
+`NEXT_PUBLIC_BASE_URL` is declared as a build `ARG` in the [`Dockerfile`](Dockerfile) and is baked into the client bundle — add it to the application's **Build Args** as well as the runtime environment. `DATABASE_URL` is needed as a build arg only because the Dockerfile runs `prisma generate`; the build uses a placeholder URL there.
 
-> Keep [`env.example`](env.example) in sync whenever a new variable is introduced.
+### 4. Domain & HTTPS
 
-### 🔐 Authentication Notes
+**Domains → Add Domain**: your host, container port `3000`, HTTPS enabled (Let's Encrypt). Point the DNS record at the server first.
 
-- Email verification is required before login
+### 5. Persistent volume for logos
 
-- A Mailjet account (app.mailjet.com) is required (free for up to 6 000 emails per month, sufficient for testing and small businesses).
+**Mounts → Add Mount → Bind mount**:
 
-- Invite links handle:
-  - Login
+- Host: `/var/lib/dokploy/<app-name>-logos` (create the directory on the server)
+- Container: `/app/public/assets`
 
-  - Registration
+Without this mount, uploaded logos disappear on every redeploy.
 
-  - Email verification
+### 6. Deploy
 
-Invite tokens are validated server-side
+Click **Deploy** and wait for the build to finish. Open the domain and sign up — the first user becomes `superadmin`. Verify the email, fill in the company profile and upload a logo.
 
-No localStorage hacks — everything works via URLs & server validation
+## 🛠 Development
 
-### 🛡 Why Local-First?
+| Task             | Command                                                |
+| ---------------- | ------------------------------------------------------ |
+| Dev server       | `pnpm dev` → <http://localhost:3000>                   |
+| Build            | `pnpm build`                                           |
+| Production start | `pnpm start` (migrates, then serves)                   |
+| Tests            | `pnpm test --run` (one shot); `pnpm test` watches      |
+| Lint / format    | `pnpm lint` / `pnpm format`                            |
+| Typecheck        | `pnpm typecheck`                                       |
+| Deep diagnostics | `pnpm doctor` (react-doctor score and findings)        |
+| Prisma           | `pnpm exec prisma generate`, `migrate dev`, `studio`   |
 
-1. 🛡 Datenschutz — sensitive business data stays under your control
+CI (`.github/workflows/tests.yml`) runs three gates on every push and PR:
 
-2. 🔐 Secure authentication & access control
+1. **test** — Vitest suite
+2. **pdfa** — renders PDF fixtures and validates them with veraPDF (`-f 3b`)
+3. **xrechnung** — validates XRechnung fixtures and hybrid PDF XML against the official KoSIT validator
 
-3. 🧰 Full control over database & schema
+Before opening a PR, run `pnpm lint`, `pnpm typecheck` and `pnpm test --run`.
 
-4. 🌱 Easy transition to hosted SaaS later
+## 📚 Documentation
 
-### 🏠 Self-hosting (Docker/VPS)
+| Doc                                                | Contents                                                                  |
+| -------------------------------------------------- | ------------------------------------------------------------------------- |
+| [docs/architecture.md](docs/architecture.md)       | Auth internals, ACL, invite flows, data layer, debugging recipes          |
+| [docs/e-invoicing.md](docs/e-invoicing.md)         | E-Rechnung: engine choice, data mapping, phased plan                      |
+| [docs/invoicing-rules.md](docs/invoicing-rules.md) | German invoice rules: payment status, corrections, retention, e-invoicing |
+| [docs/storno.md](docs/storno.md)                   | Storno documents: model, numbering, API, PDF, rollout, tests              |
+| [docs/product.md](docs/product.md)                 | Users, brand, design principles, accessibility requirements               |
+| [AGENTS.md](AGENTS.md)                             | Agent guide, invariants and repository map                                |
 
-#### Current implementation uses Local Bind Mounts. Ensure your Docker container has a persistent volume mounted at /app/public/assets.
+## 🗺 Roadmap
 
-### ☁️ Serverless Deployment (Vercel/Netlify)
+- [ ] **Custom templates** — editor for invoice layouts
+- [ ] **DATEV export** — export financial data for tax consultants
+- [ ] **Audit logs** — full action history for GoBD compliance
 
-- Warning: Local file storage will not work. To deploy on Vercel:
+## 🤝 Contributing
 
-1. Replace the file upload logic with a cloud provider (e.g., Vercel Blob, AWS S3).
+Issues and pull requests are welcome. Please keep changes focused, follow the existing conventions (English code and docs, German UI copy in `messages/de.json`, Conventional Commits) and make sure the CI gates pass.
 
-2. Update the `generateInvoicePDF` function to fetch logos via URL instead of fs.readFileSync.
+## 📄 License
 
-3. Update `next.config.js` to allow your cloud provider's domain in images.remotePatterns.
-
-## 🛣 Roadmap
-
-### Planned / In Progress
-
-- [ ] **Dashboard & Statistics**: Visual charts for revenue and outstanding payments.
-- [ ] **Custom Templates**: Drag-and-drop editor for invoice layouts.
-- [ ] **DATEV Export**: Export financial data for tax consultants.
-- [ ] **Audit Logs**: Full history of actions for GoBD compliance.
-
-📝 License MIT License © 2026
+[MIT](LICENSE) © Jev Belovs
