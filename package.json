@@ -6,7 +6,7 @@
   "repository": "https://github.com/ilguciems/rechnung-app",
   "bugs": "https://github.com/ilguciems/rechnung-app/issues",
   "homepage": "https://github.com/ilguciems/rechnung-app#readme",
-  "description": "A simple invoice generator app",
+  "description": "Self-hosted German invoicing app with PDF/A-3B invoices, XRechnung/ZUGFeRD e-invoices, dunning and Storno",
   "version": "0.1.0",
   "private": true,
   "scripts": {
