@@ -1,9 +1,10 @@
 # E-invoicing (E-Rechnung): engine, mapping and rollout
 
-Not implemented. This file records the decision, the evidence behind it and the order in which the work
-makes sense. The legal context — who has to issue and receive e-invoices when, what counts as content —
-is in [invoicing-rules.md](invoicing-rules.md) §3 "E-invoicing"; the frozen-document model we have to fit
-into is in [architecture.md](architecture.md) §F "Document archive".
+Phases 1–8 are implemented; phases 9–11 are planned (§8). This file records the decisions, the evidence
+behind them and the order the work is built in. The legal context — who has to issue and receive
+e-invoices when, what counts as content — is in [invoicing-rules.md](invoicing-rules.md) §3
+"E-invoicing"; the frozen-document model it fits into is in [architecture.md](architecture.md) §F
+"Document archive".
 
 ## 1. Scope and legal frame
 
@@ -266,8 +267,9 @@ sign flip and `BillingReference`, seller identifiers and payment means, house-nu
 Berlin-vs-UTC date and the three refusals. Plus one totals test pinning per-line rounding (ten lines of
 1.00 € at 7 % → 9.30 €, not 9.35 €).
 
-Still open for later phases: the `paymentTerms` of an invoice that was paid at issue — the mapper takes
-the wording as an option instead of inferring it from the bookkeeping status.
+The `paymentTerms` of an invoice that was paid at issue — noted as open here — now come from the
+document itself: the mapper defaults to `getInvoicePaymentNote` with `paidAtIssue`, the same wording the
+page prints, and takes an explicit option only as an override.
 
 ### Phase 3a — the fields XRechnung insists on (done)
 
@@ -405,7 +407,7 @@ Two gaps found while verifying this against the running app:
   documentation so far, because the app never asks the user to choose a hybrid profile.
 - **Done when** a company without the required fields sees why it cannot issue one, not a validator error.
 
-### Phase 7 — rollout
+### Phase 7 — rollout (done)
 
 **7a — the switch: done.** `Company.eInvoiceEnabled` decides whether this seller issues e-invoices at all.
 It lives on the company, not on the organisation: the tax identifier, contact person and bank details that
@@ -470,6 +472,53 @@ later).
   there, which is how the difference was found.
 - `BG-14` (a period instead of a single date) stays open: needed only for services billed per period, and
   a second date pair for a case nobody has asked for yet.
+
+### Phase 9 — buyer and seller identifiers (planned)
+
+Two gaps that today bend or refuse an otherwise valid document, with no change to the arithmetic.
+
+- **Seller identifier (BT-29).** A `Company.sellerIdentifier` column, frozen into `CompanySnapshot`
+  like the other identifiers. The mapper uses it first and keeps the current fallback (the tax number
+  when neither a register entry nor a VAT ID exists) only while the field is empty.
+- **Electronic address (BT-34 / BT-49).** The customer's email is the only address we hold, sent under
+  EAS `EM`, so a recipient without one cannot get an XRechnung. Add optional `Customer.electronicAddress`
+  and `electronicAddressScheme` with the three schemes we can vouch for — `EM` (email), `0204`
+  (Leitweg-ID) and `0088` (GLN) — as a select in the customer form. Both are frozen on the invoice next
+  to `customerEmail`; an empty address falls back to the email under `EM`, as today.
+- The refusal does not move: an XRechnung with no usable address is still `missingBuyerElectronicAddress`,
+  and the route message names the customer field that is missing.
+- **Done when** a Leitweg-ID is emitted as `cbc:EndpointID@schemeID="0204"` and a KoSIT fixture with one
+  passes, `EM` documents are unchanged, and a company with a supplier number emits it as
+  `cac:PartyIdentification`.
+
+### Phase 10 — reverse charge (§13b UStG) (planned)
+
+The one remaining case that changes what a document says.
+
+- **Buyer VAT ID first.** `Customer.vatId`, frozen as `Invoice.customerVatId`. BT-48 is useful on an
+  ordinary invoice too and is mandatory under reverse charge (BR-AE-10, fatal).
+- **Per invoice, not per company.** `Invoice.taxTreatment: STANDARD | REVERSE_CHARGE`, frozen with the
+  document like `paidAtIssue`: a construction business bills Bauleistungen under §13b and material or
+  other services at the standard rate, so the switch belongs to the transaction. The form offers it only
+  for a company that charges VAT.
+- **Mapper.** Every line becomes category `AE` with rate `0`, the exemption reason comes from
+  `lib/document-terms.ts` (the same constant the page prints), and the totals stay net = gross. A
+  `REVERSE_CHARGE` document without `customerVatId` is refused with `missingBuyerVatId`.
+- **Page.** The §13b note prints where the §19 small-business note prints, so page and XML cannot
+  disagree.
+- **Gate.** A KoSIT fixture: invoice and storno under reverse charge, CII and UBL.
+- **Done when** both fixtures pass and a company that never turns the treatment on issues byte-identical
+  documents to today.
+
+### Phase 11 — refund bookkeeping on a storno (planned)
+
+- `Invoice.refundedAt DateTime?`, meaningful only on a storno of a paid invoice; a "Rückzahlung erfasst"
+  action records it, the date stays editable, the change lands in `ActivityLog`.
+- **Not in the XML.** EN 16931 has no business term for the day a credit note was paid out; the storno
+  already states the payment means and the amount to pay back, so a later refund is bookkeeping and
+  never changes the archived bytes or the XML.
+- **Done when** a storno of a paid invoice can be marked refunded and its archived PDF and XML stay
+  byte-identical before and after.
 
 - Migrations hit production on merge (`pnpm start` runs `prisma migrate deploy`) — see
   [AGENTS.md](../AGENTS.md).
@@ -545,32 +594,25 @@ later).
 - Peppol or another delivery network; we send email and post.
 - Other countries' mandates (Italy, Poland, Belgium, France route through national platforms).
 - Credit notes that are not a storno (price reductions, wrong address) — same mapper, another type code.
-- Reverse charge, intra-community supplies and exports. The engine supports them; our data model has no
-  field for them yet.
+- Reverse charge (§13b UStG) is Phase 10; intra-community supplies and exports stay out of scope — the
+  engine supports them, our data model has no field for them yet.
 
 ## 12. Open questions
 
-1. **Buyer reference (BT-10)** — mandatory in XRechnung. Small businesses have no Leitweg-ID; using the
-   invoice number or "n/a" is accepted in practice but should be a deliberate choice.
-2. **Contact person (BT-42)** — Company has phone and email but no name. Use the company name, or add a
-   field?
-3. **Units** — answered in Phase 6: asked per line, because hours (`HUR`) and days (`DAY`) are common in
-   services and change what the recipient reads. The list is four codes; a fifth is a one-line change in
-   `lib/units.ts` plus its label in the messages.
-4. **Reverse charge (§13b UStG)** — construction and similar trades need it; the data model needs a tax
-   category per line first.
-5. **Do we require the hybrid PDF or offer XML only?** Hybrid is friendlier for the recipient; XML alone is
-   cheaper to ship.
-6. **Refund date** — a paid invoice that is stornoed eventually triggers a payout; the XML wants the
-   payment means, the app has no refund tracking (already a backlog item).
-7. **Electronic addresses (BT-34 / BT-49)** — the customer's email is the only identifier we hold, so it
+Items 1–4 are planned as Phases 9–11 in §8; item 5 waits for a customer that needs it.
+
+1. **Reverse charge (§13b UStG)** — construction and similar trades need it; the data model needs the
+   buyer's VAT ID and a tax treatment per document first. Planned as Phase 10.
+2. **Refund date** — a paid invoice that is stornoed eventually triggers a payout; the app has no refund
+   tracking yet. Planned as Phase 11, bookkeeping only — no XML term exists for it.
+3. **Electronic addresses (BT-34 / BT-49)** — the customer's email is the only identifier we hold, so it
    is sent with EAS scheme `EM` and a customer without an email cannot receive an XRechnung. A Leitweg-ID
-   or GLN would be the real answer for public-sector buyers.
-8. **Delivery date (BT-72)** — answered in Phase 8: the form asks, and an empty field means the invoice
-   date. `BG-14` (a period) stays open, because it is only needed for services billed per period.
-9. **Seller identifier (BT-29)** — filled from the tax number only when BT-30 and BT-31 are both absent,
+   or GLN would be the real answer for public-sector buyers. Planned as Phase 9.
+4. **Seller identifier (BT-29)** — filled from the tax number only when BT-30 and BT-31 are both absent,
    because BR-CO-26 (fatal) does not accept BT-32 on its own. Worth a company field of its own if a buyer
-   ever asks for a supplier number.
+   ever asks for a supplier number. Planned as Phase 9.
+5. **Billing period (`BG-14`)** — a period instead of a single delivery date; only needed for services
+   billed per period, see Phase 8.
 
 ## 13. Sources
 
