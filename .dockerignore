@@ -1,0 +1,43 @@
+# Dependencies and build output: the image installs and builds its own
+node_modules
+.pnpm-store
+.next
+coverage
+
+# Local environment and secrets (deployment supplies env vars)
+.env
+.env.*
+
+# VCS, editors and AI tooling
+.git
+.gitignore
+.vscode
+.agents
+.claude
+.cursor
+.qwen
+.windsurf
+.github
+
+# Tests and tooling that neither build nor runtime use
+tests
+**/__tests__
+**/*.test.ts
+**/*.test.tsx
+vitest.config.ts
+vitest.setup.ts
+biome.json
+doctor.config.json
+skills-lock.json
+docs
+README.md
+AGENTS.md
+Makefile
+docker-compose.yml
+tsconfig.tsbuildinfo
+next-env.d.ts
+.pdf-fixtures
+.xml-fixtures
+
+# Locally uploaded logos (production uploads live in the container's public/assets)
+public/assets/logo_*
