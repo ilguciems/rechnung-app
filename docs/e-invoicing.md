@@ -602,7 +602,8 @@ The one remaining case that changes what a document says.
 - Receiving and reading e-invoices — this is an issuing tool.
 - Peppol or another delivery network; we send email and post.
 - Other countries' mandates (Italy, Poland, Belgium, France route through national platforms).
-- Credit notes that are not a storno (price reductions, wrong address) — same mapper, another type code.
+- Credit notes that are not a storno (price reductions, wrong address) — proposed as type `384` in
+  [rechnungskorrektur.md](rechnungskorrektur.md), not implemented yet.
 - Reverse charge (§13b UStG) is Phase 10; intra-community supplies and exports stay out of scope — the
   engine supports them, our data model has no field for them yet.
 

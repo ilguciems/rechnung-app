@@ -228,7 +228,7 @@ today:
 - E-invoice export is specified in [e-invoicing.md](e-invoicing.md): an archived document becomes a hybrid
   PDF/A-3 with the XML attached, and a storno is exported as document type 381 (or 384).
 - Tracking the refund payout (date, amount) — separate backlog item, it drives the §17 period.
-- Corrections that are not a reversal (price reduction, wrong address) — same table and flow with
-  another `documentType` later.
+- Corrections that are not a reversal (price reduction, wrong address) — proposed as a `CORRECTION`
+  document in [rechnungskorrektur.md](rechnungskorrektur.md), not implemented yet.
 - Partial storno with mixed VAT rates — needs the Steuerberater answer listed in
   [invoicing-rules.md](invoicing-rules.md) §4.

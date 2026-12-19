@@ -122,6 +122,9 @@ Regardless of whether the invoice is `OPEN` or `PAID`:
   (Peppol BR-27) — use a negative quantity or a credit-note document instead.
 - Never delete or overwrite the original: GoBD requires correction and storno bookings to stay traceable
   back to the original booking.
+- What a correction document looks like in this app — a `CORRECTION` with the corrected details, its own
+  `KOR-` number and the original as the payment anchor — is proposed in
+  [rechnungskorrektur.md](rechnungskorrektur.md).
 
 ### VAT
 

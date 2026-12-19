@@ -246,14 +246,15 @@ Before opening a PR, run `pnpm lint`, `pnpm typecheck` and `pnpm test --run`.
 
 ## 📚 Documentation
 
-| Doc                                                | Contents                                                                  |
-| -------------------------------------------------- | ------------------------------------------------------------------------- |
-| [docs/architecture.md](docs/architecture.md)       | Auth internals, ACL, invite flows, data layer, debugging recipes          |
-| [docs/e-invoicing.md](docs/e-invoicing.md)         | E-Rechnung: engine choice, data mapping, phased plan                      |
-| [docs/invoicing-rules.md](docs/invoicing-rules.md) | German invoice rules: payment status, corrections, retention, e-invoicing |
-| [docs/storno.md](docs/storno.md)                   | Storno documents: model, numbering, API, PDF, rollout, tests              |
-| [docs/product.md](docs/product.md)                 | Users, brand, design principles, accessibility requirements               |
-| [AGENTS.md](AGENTS.md)                             | Agent guide, invariants and repository map                                |
+| Doc                                                      | Contents                                                                  |
+| -------------------------------------------------------- | ------------------------------------------------------------------------- |
+| [docs/architecture.md](docs/architecture.md)             | Auth internals, ACL, invite flows, data layer, debugging recipes          |
+| [docs/e-invoicing.md](docs/e-invoicing.md)               | E-Rechnung: engine choice, data mapping, phased plan                      |
+| [docs/invoicing-rules.md](docs/invoicing-rules.md)       | German invoice rules: payment status, corrections, retention, e-invoicing |
+| [docs/rechnungskorrektur.md](docs/rechnungskorrektur.md) | Rechnungskorrektur: legal frame and proposal for corrected invoices       |
+| [docs/storno.md](docs/storno.md)                         | Storno documents: model, numbering, API, PDF, rollout, tests              |
+| [docs/product.md](docs/product.md)                       | Users, brand, design principles, accessibility requirements               |
+| [AGENTS.md](AGENTS.md)                                   | Agent guide, invariants and repository map                                |
 
 ## 🗺 Roadmap
 
