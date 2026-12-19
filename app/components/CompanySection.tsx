@@ -91,6 +91,7 @@ export default function CompanySection() {
       handelsregisternummer: "",
       eInvoiceEnabled: false,
       eInvoiceFormat: "HYBRID",
+      defaultCustomerIsBusiness: true,
     },
   });
 

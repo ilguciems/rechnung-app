@@ -346,6 +346,14 @@ describe("toEInvoice", () => {
     ).not.toThrow();
   });
 
+  it("refuses a private customer (B2C)", () => {
+    expect(() => map({ customerIsBusiness: false })).toThrow(
+      /business customers/,
+    );
+    // Absent means business: rows and fixtures that predate the flag stay B2B.
+    expect(() => map()).not.toThrow();
+  });
+
   it("folds the house number into the street name", () => {
     const doc = map();
 

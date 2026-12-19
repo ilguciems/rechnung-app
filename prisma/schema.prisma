@@ -270,6 +270,10 @@ model Company {
   /// The shape an email dispatch takes while the switch is on; frozen per
   /// document in the snapshot.
   eInvoiceFormat EInvoiceFormat @default(HYBRID)
+  /// Default for the "Geschäftskunde (B2B)" checkbox in the invoice form: true
+  /// for companies whose customers are mostly businesses, false for those
+  /// selling mostly to private customers. A form default, not a document field.
+  defaultCustomerIsBusiness Boolean @default(true)
 
   lastInvoiceNumber  Int @default(0)
   lastCustomerNumber Int @default(0)
@@ -359,6 +363,9 @@ model Customer {
   country           String  @default("DE")
   email             String?
   phone             String?
+  /// Whether the customer is a business (B2B). Only business customers get an
+  /// e-invoice; each invoice freezes the value as it was when it was issued.
+  isBusiness Boolean @default(true)
 
   invoices Invoice[]
 
@@ -385,6 +392,9 @@ model Invoice {
 
   customerEmail  String?
   customerPhone  String?
+  /// Business status of the buyer frozen with the document. Private customers
+  /// (B2C) are outside the e-invoice mandate and keep the plain PDF.
+  customerIsBusiness Boolean @default(true)
   /// BT-10, the buyer's own reference (Leitweg-ID, order number).
   buyerReference String?
 

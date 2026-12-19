@@ -14,7 +14,7 @@ type SelectFieldProps<T extends FieldValues> = {
   className?: string;
   bgWhite?: boolean;
   register: UseFormRegister<T>;
-  setValueAs?: (v: string) => number | null;
+  setValueAs?: (v: string) => number | boolean | null;
   errors: FieldErrors<T>;
   options: SelectOption[];
 };

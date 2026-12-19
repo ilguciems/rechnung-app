@@ -105,6 +105,7 @@ const companyFields = z.object({
   handelsregisternummer: z.string().optional().nullable(),
   eInvoiceEnabled: z.boolean().optional(),
   eInvoiceFormat: EInvoiceFormatEnum.optional(),
+  defaultCustomerIsBusiness: z.boolean().optional(),
 
   iban: z
     .string()
@@ -270,6 +271,10 @@ export const invoiceSchema = z
       )
       .optional()
       .nullish(),
+
+    // Omitted means business: clients and fixtures that predate the flag keep
+    // the behaviour they had, and a private customer is always explicit.
+    customerIsBusiness: z.boolean().optional(),
 
     customerEmail: z
       .email("Ungültige E-Mail")

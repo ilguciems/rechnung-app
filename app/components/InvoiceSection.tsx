@@ -36,6 +36,36 @@ type Product = {
 const defaultItemTaxRate = (company?: Company | null) =>
   company?.isSubjectToVAT ? (company.firstTaxRate ?? 19) : null;
 
+/**
+ * A blank invoice form. The customer checkbox starts from the company's
+ * customer base; once e-invoicing is on, a private customer is chosen there
+ * with one click.
+ */
+const defaultInvoiceValues = (company?: Company | null): Partial<Invoice> => ({
+  customerName: "",
+  customerStreet: "",
+  customerHouseNumber: "",
+  customerAddressSupplement: "",
+  customerCity: "",
+  customerZipCode: "",
+  customerCountry: DEFAULT_COUNTRY,
+  customerEmail: "",
+  buyerReference: "",
+  customerPhone: "",
+  customerIsBusiness: company?.defaultCustomerIsBusiness ?? true,
+  paidAtIssue: false,
+  paymentMethod: "",
+  items: [
+    {
+      description: "",
+      quantity: 1,
+      unitCode: DEFAULT_UNIT_CODE,
+      unitPrice: "" as unknown as number,
+      taxRate: defaultItemTaxRate(company),
+    },
+  ],
+});
+
 export default function InvoiceSection() {
   const t = useTranslations("invoice");
   const { data: company } = useCompany();
@@ -74,57 +104,13 @@ export default function InvoiceSection() {
     watch,
   } = useForm<Invoice>({
     resolver: zodResolver(invoiceSchema),
-    defaultValues: {
-      customerName: "",
-      customerStreet: "",
-      customerHouseNumber: "",
-      customerAddressSupplement: "",
-      customerCity: "",
-      customerZipCode: "",
-      customerCountry: DEFAULT_COUNTRY,
-      customerEmail: "",
-      buyerReference: "",
-      customerPhone: "",
-      paidAtIssue: false,
-      paymentMethod: "",
-      items: [
-        {
-          description: "",
-          quantity: 1,
-          unitCode: DEFAULT_UNIT_CODE,
-          unitPrice: "" as unknown as number,
-          taxRate: null,
-        },
-      ],
-    },
+    defaultValues: defaultInvoiceValues(),
   });
 
   useEffect(() => {
     if (!company) return;
 
-    reset({
-      customerName: "",
-      customerStreet: "",
-      customerHouseNumber: "",
-      customerAddressSupplement: "",
-      customerCity: "",
-      customerZipCode: "",
-      customerCountry: DEFAULT_COUNTRY,
-      customerEmail: "",
-      buyerReference: "",
-      customerPhone: "",
-      paidAtIssue: false,
-      paymentMethod: "",
-      items: [
-        {
-          description: "",
-          quantity: 1,
-          unitCode: DEFAULT_UNIT_CODE,
-          unitPrice: "" as unknown as number,
-          taxRate: defaultItemTaxRate(company),
-        },
-      ],
-    });
+    reset(defaultInvoiceValues(company));
   }, [company, reset]);
 
   const { fields, append, remove } = useFieldArray({
@@ -132,7 +118,9 @@ export default function InvoiceSection() {
     name: "items",
   });
 
-  const createInvoice = useCreateInvoice(() => reset());
+  const createInvoice = useCreateInvoice(() =>
+    reset(defaultInvoiceValues(company)),
+  );
 
   const paidAtIssue = watch("paidAtIssue");
 
@@ -157,6 +145,7 @@ export default function InvoiceSection() {
     setValue("customerCountry", customer.customerCountry);
     setValue("customerEmail", customer.customerEmail);
     setValue("customerPhone", customer.customerPhone);
+    setValue("customerIsBusiness", customer.customerIsBusiness ?? true);
   };
 
   /* 
@@ -281,6 +270,22 @@ export default function InvoiceSection() {
             hint={t("serviceDateHint")}
           />
         </div>
+
+        {company?.eInvoiceEnabled && (
+          <div className="rounded border border-gray-300 p-3 dark:border-gray-700">
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                className="h-4 w-4"
+                {...register("customerIsBusiness")}
+              />
+              <span>{t("customerIsBusiness")}</span>
+            </label>
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+              {t("customerIsBusinessHint")}
+            </p>
+          </div>
+        )}
 
         {/* Items */}
         <h3 className="text-lg font-semibold">{t("items")}</h3>

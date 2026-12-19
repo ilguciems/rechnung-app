@@ -55,6 +55,18 @@ describe("EInvoiceSwitch", () => {
     ).toBeInTheDocument();
   });
 
+  it("says that private customers and § 19 businesses are not obliged", () => {
+    render(
+      <Harness values={seller({ ustId: null, steuernummer: "123/123/123" })} />,
+    );
+
+    expect(
+      screen.getByText(
+        /Gegenüber Privatkunden und für Kleinunternehmer nach § 19 UStG ist sie freiwillig/,
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("can still be switched off when a field it needs disappears", () => {
     // Otherwise the company form could not be saved at all: the switch would be
     // stuck on, and the server refuses a save that leaves it on without the fields.
@@ -69,6 +81,25 @@ describe("EInvoiceSwitch", () => {
     expect(
       screen.getByText(/Die E-Rechnung ist eingeschaltet, aber es fehlt/),
     ).toBeInTheDocument();
+  });
+
+  it("offers the customer base once e-invoicing is on", () => {
+    render(
+      <Harness
+        values={seller({
+          eInvoiceEnabled: true,
+          defaultCustomerIsBusiness: false,
+        })}
+      />,
+    );
+
+    expect(screen.getByLabelText("Kundenkreis")).toHaveValue("false");
+  });
+
+  it("hides the customer base while e-invoicing is off", () => {
+    render(<Harness values={seller()} />);
+
+    expect(screen.queryByLabelText("Kundenkreis")).not.toBeInTheDocument();
   });
 
   it("agrees with the readiness list the server uses", () => {

@@ -65,7 +65,7 @@ export function EInvoiceSwitch({ control, register, errors }: Props) {
           type="checkbox"
           {...register("eInvoiceEnabled")}
           disabled={!ready && !enabled}
-          aria-describedby="einvoice-hint"
+          aria-describedby="einvoice-hint einvoice-note"
         />
         <label
           htmlFor="eInvoiceEnabled"
@@ -80,18 +80,47 @@ export function EInvoiceSwitch({ control, register, errors }: Props) {
       >
         {hint}
       </p>
+      <p
+        id="einvoice-note"
+        className="mt-1 text-xs text-gray-600 dark:text-gray-400"
+      >
+        {t("eInvoiceVoluntaryNote")}
+      </p>
       {enabled && (
-        <SelectField
-          name="eInvoiceFormat"
-          label={t("eInvoiceFormat")}
-          className="mt-3"
-          options={[
-            { label: t("eInvoiceFormatHybrid"), value: "HYBRID" },
-            { label: t("eInvoiceFormatBoth"), value: "BOTH" },
-          ]}
-          register={register}
-          errors={errors}
-        />
+        <>
+          <SelectField
+            name="eInvoiceFormat"
+            label={t("eInvoiceFormat")}
+            className="mt-3"
+            options={[
+              { label: t("eInvoiceFormatHybrid"), value: "HYBRID" },
+              { label: t("eInvoiceFormatBoth"), value: "BOTH" },
+            ]}
+            register={register}
+            errors={errors}
+          />
+          <SelectField
+            name="defaultCustomerIsBusiness"
+            label={t("eInvoiceDefaultCustomerType")}
+            className="mt-3"
+            options={[
+              {
+                label: t("eInvoiceDefaultCustomerTypeBusiness"),
+                value: "true",
+              },
+              {
+                label: t("eInvoiceDefaultCustomerTypePrivate"),
+                value: "false",
+              },
+            ]}
+            setValueAs={(value) => value === "true"}
+            register={register}
+            errors={errors}
+          />
+          <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">
+            {t("eInvoiceDefaultCustomerTypeHint")}
+          </p>
+        </>
       )}
     </div>
   );

@@ -41,6 +41,11 @@ export type EInvoiceInvoiceInput = {
   customerCountry: string;
   /** BT-49; XRechnung insists on it, so a customer without one cannot receive there. */
   customerEmail?: string | null;
+  /**
+   * Whether the buyer is a business. Private customers (B2C) are outside the
+   * e-invoice mandate; absent means business, as it was before the flag existed.
+   */
+  customerIsBusiness?: boolean;
   /** BT-10; falls back to the invoice number when empty. */
   buyerReference?: string | null;
   /**
@@ -98,6 +103,7 @@ export type ToEInvoiceInput = {
 export class EInvoiceError extends Error {
   constructor(
     readonly code:
+      | "privateCustomer"
       | "missingSellerTaxIdentifier"
       | "missingSellerContact"
       | "missingBuyerElectronicAddress"
@@ -185,6 +191,15 @@ export function toEInvoice({
   const isStorno = invoice.documentType === "STORNO";
   const sign = isStorno ? -1 : 1;
   const paidAtIssue = invoice.paidAtIssue === true;
+
+  // B2C is outside the mandate: a private customer keeps the normal PDF. Only an
+  // explicit false counts, so rows and fixtures that predate the flag stay B2B.
+  if (invoice.customerIsBusiness === false) {
+    throw new EInvoiceError(
+      "privateCustomer",
+      "An e-invoice is only issued to business customers (B2B)",
+    );
+  }
 
   const taxIdentifier = company.ustId?.trim() || company.steuernummer?.trim();
 

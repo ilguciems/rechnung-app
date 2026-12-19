@@ -57,6 +57,7 @@ export async function GET(req: Request) {
           country: true,
           email: true,
           phone: true,
+          isBusiness: true,
         },
         orderBy: { name: "asc" },
         take: 10,
@@ -75,6 +76,7 @@ export async function GET(req: Request) {
           customerCountry: customer.country,
           customerEmail: customer.email,
           customerPhone: customer.phone,
+          customerIsBusiness: customer.isBusiness,
         })),
       );
     }

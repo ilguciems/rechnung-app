@@ -10,6 +10,7 @@ import { prisma } from "@/lib/prisma-client";
 export async function resolveCustomer(
   companyId: string,
   address: CustomerAddress,
+  isBusiness = true,
 ) {
   const normalizedKey = customerKey(address);
   const where = { companyId_normalizedKey: { companyId, normalizedKey } };
@@ -17,10 +18,21 @@ export async function resolveCustomer(
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const existing = await prisma.customer.findUnique({
       where,
-      select: { id: true, customerNumber: true },
+      select: { id: true, customerNumber: true, isBusiness: true },
     });
 
-    if (existing) return existing;
+    if (existing) {
+      // The invoice form is where a customer is classified; a corrected checkbox
+      // reaches the master too, so the next autocomplete offers the new status.
+      if (existing.isBusiness !== isBusiness) {
+        await prisma.customer.update({
+          where: { id: existing.id },
+          data: { isBusiness },
+        });
+      }
+
+      return { id: existing.id, customerNumber: existing.customerNumber };
+    }
 
     try {
       return await prisma.$transaction(async (tx) => {
@@ -44,6 +56,7 @@ export async function resolveCustomer(
             country: address.country.trim(),
             email: address.email?.trim() || null,
             phone: address.phone?.trim() || null,
+            isBusiness,
           },
           select: { id: true, customerNumber: true },
         });

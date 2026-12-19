@@ -425,6 +425,15 @@ an e-invoice is built from are company columns, and an organisation only ever po
   same check runs in `PATCH /api/company` against the merged result, so a request cannot enable a switch
   the form would have refused, and a save that would leave it on without those fields is refused too.
   The buyer half (`BT-49`) depends on the customer, so it stays a per-invoice fallback to a plain PDF.
+- The switch carries a note that the mandate applies only between domestic businesses, so private
+  customers (B2C) and Kleinunternehmer under §19 UStG see that turning it on is voluntary.
+- Only a business customer (B2B) gets an e-invoice: `Invoice.customerIsBusiness` is frozen with the
+  document (default `true`), and `toEInvoice` refuses a private one with `privateCustomer` — the invoice
+  is then archived as a plain PDF like any other that cannot be an e-invoice, and the list hides the XML
+  action. `Company.defaultCustomerIsBusiness` (the "Kundenkreis" select in the e-invoice block) pre-checks
+  the checkbox in the invoice form; it is a form default and stays out of `CompanySnapshot`.
+  `Customer.isBusiness` follows the last classification an invoice form sent. A storno copies the flag
+  from the document it reverses.
 - **Measured** on the local instance: switch off → new invoice listed with `eInvoiceEnabled: false`, the
   XML action absent, `GET …/e-invoice` 409 "Diese Rechnung wurde nicht als E-Rechnung ausgestellt";
   switch on (saved through the settings form, which writes a fresh snapshot) → the next invoice archives

@@ -132,8 +132,11 @@ export async function GET(req: Request) {
         toInvoiceAmounts({
           ...invoice,
           // The XML action is only offered for a document that was issued as an
-          // e-invoice; a later switch-on does not turn old PDFs into e-invoices.
-          eInvoiceEnabled: invoice.companySnapshot?.eInvoiceEnabled ?? false,
+          // e-invoice; a later switch-on does not turn old PDFs into e-invoices,
+          // and a private customer (B2C) never gets one.
+          eInvoiceEnabled:
+            (invoice.companySnapshot?.eInvoiceEnabled ?? false) &&
+            invoice.customerIsBusiness !== false,
           overduePaymentLevel: calculateOverduePaymentLevel(invoice),
         }),
       );
@@ -248,17 +251,22 @@ export async function POST(req: Request) {
 
     // Resolve the customer master data; the invoice keeps its own copy of the
     // address as an immutable snapshot.
-    const customer = await resolveCustomer(companyId, {
-      name: data.customerName,
-      street: data.customerStreet,
-      houseNumber: data.customerHouseNumber,
-      addressSupplement: data.customerAddressSupplement,
-      zipCode: data.customerZipCode,
-      city: data.customerCity,
-      country: data.customerCountry,
-      email: data.customerEmail,
-      phone: data.customerPhone,
-    });
+    const customerIsBusiness = data.customerIsBusiness ?? true;
+    const customer = await resolveCustomer(
+      companyId,
+      {
+        name: data.customerName,
+        street: data.customerStreet,
+        houseNumber: data.customerHouseNumber,
+        addressSupplement: data.customerAddressSupplement,
+        zipCode: data.customerZipCode,
+        city: data.customerCity,
+        country: data.customerCountry,
+        email: data.customerEmail,
+        phone: data.customerPhone,
+      },
+      customerIsBusiness,
+    );
 
     const invoice = await prisma.$transaction(async (tx) => {
       const updatedCompany = await tx.company.update({
@@ -314,6 +322,7 @@ export async function POST(req: Request) {
           customerEmail: data.customerEmail?.trim() || null,
           buyerReference: data.buyerReference?.trim() || null,
           customerPhone: data.customerPhone?.trim() || null,
+          customerIsBusiness,
 
           items: {
             create: data.items.map((item) => ({

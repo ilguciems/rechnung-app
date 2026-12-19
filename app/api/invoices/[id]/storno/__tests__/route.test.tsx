@@ -64,6 +64,7 @@ const original = () => ({
   customerCountry: "DE",
   customerEmail: "ada@example.com",
   customerPhone: null,
+  customerIsBusiness: true,
   items: [
     {
       id: "item-1",
@@ -149,6 +150,21 @@ describe("POST /api/invoices/[id]/storno", () => {
             ],
           },
         }),
+      }),
+    );
+  });
+
+  it("keeps the buyer's business status on the correction", async () => {
+    mocks.findUnique.mockResolvedValue({
+      ...original(),
+      customerIsBusiness: false,
+    });
+
+    await post({ items: [{ itemId: "item-1", quantity: 2 }] });
+
+    expect(mocks.stornoCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ customerIsBusiness: false }),
       }),
     );
   });

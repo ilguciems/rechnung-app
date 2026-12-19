@@ -20,6 +20,7 @@ const isXRechnungFormat = (value: string): value is XRechnungFormat =>
 
 /** `EInvoiceError` codes to the copy the user sees. */
 const ERROR_KEYS = {
+  privateCustomer: "einvoicePrivateCustomer",
   missingSellerTaxIdentifier: "einvoiceMissingTaxIdentifier",
   missingSellerContact: "einvoiceMissingSellerContact",
   missingBuyerElectronicAddress: "einvoiceMissingBuyerElectronicAddress",

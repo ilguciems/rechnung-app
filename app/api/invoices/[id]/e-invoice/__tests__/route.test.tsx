@@ -196,6 +196,22 @@ describe("GET /api/invoices/[id]/e-invoice", () => {
     expect(mocks.renderXRechnung).not.toHaveBeenCalled();
   });
 
+  it("answers 409 for a private customer (B2C)", async () => {
+    mocks.findUnique.mockResolvedValue({
+      ...invoice,
+      customerIsBusiness: false,
+    });
+
+    const response = await request();
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({
+      error: "einvoicePrivateCustomer",
+      code: "privateCustomer",
+    });
+    expect(mocks.renderXRechnung).not.toHaveBeenCalled();
+  });
+
   it("refuses to invent an e-invoice for a document issued without one", async () => {
     mocks.findUnique.mockResolvedValue({
       ...invoice,
