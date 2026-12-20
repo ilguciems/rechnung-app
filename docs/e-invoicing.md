@@ -613,18 +613,17 @@ The one remaining case that changes what a document says.
 - Peppol or another delivery network; we send email and post.
 - Other countries' mandates (Italy, Poland, Belgium, France route through national platforms).
 - Credit notes that are not a storno (price reductions, wrong address) — proposed as type `384` in
-  [rechnungskorrektur.md](rechnungskorrektur.md), not implemented yet.
+  [rechnungskorrektur.md](rechnungskorrektur.md); deferred on 2026-12-20 until a real case needs it.
 - Reverse charge (§13b UStG) is Phase 10; intra-community supplies and exports stay out of scope — the
   engine supports them, our data model has no field for them yet.
 
 ## 12. Open questions
 
-Items 1–4 are planned as Phases 9–11 in §8; item 5 waits for a customer that needs it.
-
 **Work order decided on 2026-12-20:** Phase 9 and the draft edit of
-[rechnungskorrektur.md](rechnungskorrektur.md) §5 first, then Phase 10 (reverse charge), then Phase 11
-(refund date) followed by the `CORRECTION` document; `BG-14` waits for demand. The decisions for the
-correction variants are in [rechnungskorrektur.md](rechnungskorrektur.md) §5.7 and §6.
+[rechnungskorrektur.md](rechnungskorrektur.md) §5 are done, which answers items 3 and 4. Next is Phase 10
+(reverse charge), then Phase 11 (refund date); `BG-14` waits for demand. The `CORRECTION` document of
+[rechnungskorrektur.md](rechnungskorrektur.md) §4 is deferred until a real case needs it — no deadline
+forces it — and its settled decisions stay in § 5.7 and § 6 there.
 
 1. **Reverse charge (§13b UStG)** — construction and similar trades need it; the data model needs the
    buyer's VAT ID and a tax treatment per document first. Planned as Phase 10.
@@ -632,10 +631,9 @@ correction variants are in [rechnungskorrektur.md](rechnungskorrektur.md) §5.7 
    tracking yet. Planned as Phase 11, bookkeeping only — no XML term exists for it.
 3. **Electronic addresses (BT-34 / BT-49)** — the customer's email is the only identifier we hold, so it
    is sent with EAS scheme `EM` and a customer without an email cannot receive an XRechnung. A Leitweg-ID
-   or GLN would be the real answer for public-sector buyers. Planned as Phase 9.
+   or GLN would be the real answer for public-sector buyers. Done in Phase 9.
 4. **Seller identifier (BT-29)** — filled from the tax number only when BT-30 and BT-31 are both absent,
-   because BR-CO-26 (fatal) does not accept BT-32 on its own. Worth a company field of its own if a buyer
-   ever asks for a supplier number. Planned as Phase 9.
+   because BR-CO-26 (fatal) does not accept BT-32 on its own. Done in Phase 9 as a customer field.
 5. **Billing period (`BG-14`)** — a period instead of a single delivery date; only needed for services
    billed per period, see Phase 8.
 

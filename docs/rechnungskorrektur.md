@@ -1,9 +1,11 @@
 # Rechnungskorrektur: legal frame and proposal
 
-Nothing of this is implemented yet. This file records what a `Rechnungskorrektur` is under German VAT law,
-where the app stands, and two ways to end up with a correct invoice: a `CORRECTION` document for one that
-has already left the house (§ 4), and editing an invoice in place while it has not been sent yet (§ 5) —
-which is not a correction in the legal sense. The legal rules are summarised in
+This file records what a `Rechnungskorrektur` is under German VAT law, where the app stands, and two ways
+to end up with a correct invoice: a `CORRECTION` document for one that has already left the house (§ 4),
+and editing an invoice in place while it has not been sent yet (§ 5) — which is not a correction in the
+legal sense. The draft edit of § 5 is implemented (2026-12-20); the `CORRECTION` document of § 4 is
+deferred until a real case needs it — no deadline forces it, so it waits for the first invoice whose
+details have to be fixed after it was sent. The legal rules are summarised in
 [invoicing-rules.md](invoicing-rules.md) §3, the existing reversal document is described in
 [storno.md](storno.md), and the e-invoice path in [e-invoicing.md](e-invoicing.md).
 
@@ -76,7 +78,10 @@ The legal basis for changing nothing but the details is the easiest one: wrong d
 consequence (§ 14 Abs. 4 S. 4 UStG), so the original stays the operative document for payment and
 bookkeeping and only the document handed to the customer changes.
 
-## 4. Proposal: a `CORRECTION` document
+## 4. Proposal: a `CORRECTION` document (deferred)
+
+Deferred on 2026-12-20: nothing requires the feature today, so it is built once a real invoice needs its
+details corrected after it has been sent. The decisions that are already settled are in § 6.
 
 A new `documentType = CORRECTION`, the **Rechnungskorrektur**: the whole invoice stated again with the
 corrected details, referencing the document it replaces — the ersetzende Berichtigung. Version 1 corrects
@@ -387,8 +392,10 @@ creation page). No migration was needed.
 
 ## 6. Decisions for the `CORRECTION` document
 
-Settled on 2026-12-20; § 4 is still a proposal and is built after Phase 11 of
-[e-invoicing.md](e-invoicing.md) §8.
+Settled on 2026-12-20. The `CORRECTION` document itself is deferred until a real case needs it: no
+deadline forces it and the app manages today with storno plus a new invoice. When it is built, it comes
+after Phase 11 of [e-invoicing.md](e-invoicing.md) §8, because amount changes depend on the refund
+bookkeeping.
 
 1. **Amount changes.** Not in v1: a correction only fixes details that leave the amount alone. Amount
    changes wait for the refund/delta tracking of Phase 11; until then the path is storno plus a new
