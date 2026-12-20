@@ -375,6 +375,19 @@ export function toEInvoice({
     entry.taxAmount = roundAmount((entry.basisAmount * entry.vatRate) / 100);
   }
 
+  const buyerParty = party(
+    {
+      name: invoice.customerName,
+      street: invoice.customerStreet,
+      houseNumber: invoice.customerHouseNumber,
+      addressSupplement: invoice.customerAddressSupplement,
+      zipCode: invoice.customerZipCode,
+      city: invoice.customerCity,
+      country: invoice.customerCountry,
+    },
+    buyerVatId ? { vatIdentifier: buyerVatId } : {},
+  );
+
   const issueDate = new Date(invoice.createdAt);
 
   return {
@@ -388,9 +401,18 @@ export function toEInvoice({
     deliveryDate: invoice.serviceDate
       ? toIsoDate(invoice.serviceDate)
       : toIsoDate(issueDate),
-    // BT-80: the buyer's country is where the supply went; BR-AE-10 wants it on
-    // a reverse charge document next to BT-48.
-    deliverToCountryCode: reverseCharge ? invoice.customerCountry : undefined,
+    // BG-15: the place of supply is the buyer's address. XRechnung BR-DE-10/11
+    // refuses the group without city and post code, so it goes out in full, not
+    // as a bare BT-80.
+    deliverTo: reverseCharge
+      ? {
+          streetName: buyerParty.streetName,
+          addressLine2: buyerParty.addressLine2,
+          city: buyerParty.city,
+          postCode: buyerParty.postCode,
+          countryCode: buyerParty.countryCode,
+        }
+      : undefined,
     // BT-9 belongs to a document that asks for money; one paid at issue asks
     // for nothing, so the term it would state is not the buyer's business.
     dueDate: paidAtIssue
@@ -425,18 +447,7 @@ export function toEInvoice({
       },
     }),
     buyer: {
-      ...party(
-        {
-          name: invoice.customerName,
-          street: invoice.customerStreet,
-          houseNumber: invoice.customerHouseNumber,
-          addressSupplement: invoice.customerAddressSupplement,
-          zipCode: invoice.customerZipCode,
-          city: invoice.customerCity,
-          country: invoice.customerCountry,
-        },
-        buyerVatId ? { vatIdentifier: buyerVatId } : {},
-      ),
+      ...buyerParty,
       ...(buyerElectronicAddress
         ? { electronicAddress: buyerElectronicAddress }
         : {}),

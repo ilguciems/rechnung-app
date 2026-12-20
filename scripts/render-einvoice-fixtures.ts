@@ -15,8 +15,8 @@ import { renderXRechnung, toEInvoice } from "@/lib/einvoice";
  * §19 invoice paid in advance (so nothing is due), a storno, which is a credit
  * note with a reference to the original, a Leitweg-ID as the buyer's electronic
  * address and a reverse charge invoice with its storno (category AE, BT-48,
- * BT-80). Each is rendered as CII and as UBL because the receiver decides which
- * syntax it can read.
+ * BG-15 delivery address). Each is rendered as CII and as UBL because the
+ * receiver decides which syntax it can read.
  *
  * The data is synthetic and mirrors `render-pdf-fixtures.ts`, so the PDF and the
  * XML describe the same imaginary company.
@@ -140,8 +140,9 @@ const cases = [
   },
   {
     // Phase 10: reverse charge (§13b UStG) — category AE on every line with
-    // rate 0, the exemption reason as BT-120, plus the buyer's VAT identifier
-    // (BT-48) and deliver-to country (BT-80) the BR-AE rules insist on.
+    // rate 0, the exemption reason as BT-120, the buyer's VAT identifier
+    // (BT-48) and the delivery address (BG-15), which XRechnung BR-DE-10/11
+    // rejects unless it carries city and post code.
     name: "reverse-charge",
     document: toEInvoice({
       profile: "XRechnung",

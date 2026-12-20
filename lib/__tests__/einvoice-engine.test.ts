@@ -169,7 +169,7 @@ describe("toEngineInvoice", () => {
     });
   });
 
-  it("writes category AE, the buyer's VAT ID and BT-80 under reverse charge", () => {
+  it("writes category AE, the buyer's VAT ID and the delivery address under reverse charge", () => {
     const document = engine({
       taxTreatment: "REVERSE_CHARGE",
       customerVatId: "DE123456789",
@@ -188,7 +188,8 @@ describe("toEngineInvoice", () => {
       "cbc:TaxExemptionReason": expect.stringContaining("§ 13b UStG"),
     });
     expect(total["cbc:TaxAmount"]).toBe("0.00");
-    // BT-48 and BT-80: what BR-AE-10 asks for.
+    // BT-48 is BR-AE-10; the delivery address carries city and post code
+    // because XRechnung BR-DE-10/11 rejects BG-15 without them.
     expect(buyer["cac:PartyTaxScheme"]).toEqual({
       "cbc:CompanyID": "DE123456789",
       "cac:TaxScheme": { "cbc:ID": "VAT" },
@@ -196,7 +197,12 @@ describe("toEngineInvoice", () => {
     expect(document["cac:Delivery"]).toEqual({
       "cbc:ActualDeliveryDate": "2026-01-02",
       "cac:DeliveryLocation": {
-        "cac:Address": { "cac:Country": { "cbc:IdentificationCode": "DE" } },
+        "cac:Address": {
+          "cbc:StreetName": "Kundenstraße 7a",
+          "cbc:CityName": "Berlin",
+          "cbc:PostalZone": "10115",
+          "cac:Country": { "cbc:IdentificationCode": "DE" },
+        },
       },
     });
   });

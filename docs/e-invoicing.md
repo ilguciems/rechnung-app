@@ -532,14 +532,16 @@ covers the fixtures on the next push.
   option, so PDF, preview and mapper stay on one path.
 - **Mapper.** Every line becomes category `AE` with rate `0`, the exemption reason is
   `REVERSE_CHARGE_NOTE` from `lib/document-terms.ts` (the same constant the page prints), the buyer
-  carries BT-48 on `cac:PartyTaxScheme` (VAT) and the delivery group states the buyer's country as
-  BT-80. Totals stay net = gross. A `REVERSE_CHARGE` document without `customerVatId` is refused with
+  carries BT-48 on `cac:PartyTaxScheme` (VAT) and the delivery group (BG-15) repeats the buyer's
+  address as the place of supply. The first CI run sent only the country (BT-80) there and the KoSIT
+  validator rejected all four fixtures with BR-DE-10/11: the group must carry city (BT-77) and post
+  code (BT-78). Totals stay net = gross. A `REVERSE_CHARGE` document without `customerVatId` is refused with
   `missingBuyerVatId`, one whose company does not charge VAT with `reverseChargeNotVatLiable`.
 - **Page.** The §13b note prints where the §19 small-business note prints, the VAT column and the net /
   VAT / gross block disappear, and the buyer's VAT identifier is printed under the address; the HTML
   preview shows the same note. A storno copies `taxTreatment` and `customerVatId`.
 - **Verified:** `lib/__tests__/invoice-totals.test.ts` (no VAT, no division), `einvoice-mapping.test.ts`
-  (`AE`, exemption reason, BT-48/BT-80, refusals), `einvoice-engine.test.ts` (CII/UBL shape through the
+  (`AE`, exemption reason, BT-48, BG-15, refusals), `einvoice-engine.test.ts` (CII/UBL shape through the
   adapter), `zod-schema.test.ts`, the POST/PUT/storno route tests and
   `app/components/__tests__/InvoiceSectionReverseCharge.test.tsx`. `scripts/render-einvoice-fixtures.ts`
   gains `reverse-charge` and `reverse-charge-storno` (CII and UBL), `scripts/render-pdf-fixtures.ts`

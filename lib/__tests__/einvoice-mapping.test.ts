@@ -508,9 +508,15 @@ describe("toEInvoice", () => {
       prepaidAmount: 0,
       payableAmount: 520,
     });
-    // BT-48 and BT-80 are what BR-AE-10 asks for.
+    // BT-48 from BR-AE-10, plus BG-15 with the whole buyer address: XRechnung
+    // BR-DE-10/11 rejects the delivery group without city and post code.
     expect(doc.buyer.vatIdentifier).toBe("DE123456789");
-    expect(doc.deliverToCountryCode).toBe("DE");
+    expect(doc.deliverTo).toEqual({
+      streetName: "Kundenstraße 7a",
+      city: "Berlin",
+      postCode: "10115",
+      countryCode: "DE",
+    });
   });
 
   it("keeps category AE on the storno of a reverse charge invoice", () => {
@@ -539,8 +545,8 @@ describe("toEInvoice", () => {
     const doc = map({ customerVatId: "DE123456789" });
 
     expect(doc.buyer.vatIdentifier).toBe("DE123456789");
-    // Not a reverse charge document: no BT-80, no AE.
-    expect(doc.deliverToCountryCode).toBeUndefined();
+    // Not a reverse charge document: no BG-15, no AE.
+    expect(doc.deliverTo).toBeUndefined();
     expect(doc.lines[0].vatCategory).toBe("S");
   });
 

@@ -16,7 +16,12 @@
  */
 
 import type { Invoice } from "@e-invoice-eu/core";
-import type { EInvoiceDocument, Party, VatCategory } from "./types";
+import type {
+  EInvoiceDocument,
+  Party,
+  PartyAddress,
+  VatCategory,
+} from "./types";
 
 /** XRechnung 3.0, as CII by default — German recipients read either syntax. */
 export const XRECHNUNG_FORMATS = {
@@ -70,7 +75,7 @@ const unitPrice = (value: number): string => {
  * per party; the mapper has already refused anything that is not alpha-2 and the
  * engine validates the value, so the two types are applied at the call site.
  */
-const postalAddress = (party: Party) => ({
+const postalAddress = (party: PartyAddress) => ({
   "cbc:StreetName": party.streetName,
   ...(party.addressLine2
     ? { "cbc:AdditionalStreetName": party.addressLine2 }
@@ -177,20 +182,17 @@ const buyerParty = (party: Party) => ({
 
 /**
  * BG-13: BT-72 sits in the delivery group, not at the document root, and a
- * reverse charge document also names the country the supply went to (BT-80,
- * BR-AE-10, fatal).
+ * reverse charge document also gives the place of supply (BG-15) as the
+ * buyer's address — XRechnung BR-DE-10/11 rejects the group when city (BT-77)
+ * or post code (BT-78) is missing.
  */
 const delivery = (document: EInvoiceDocument): EngineInvoice["cac:Delivery"] =>
   ({
     "cbc:ActualDeliveryDate": document.deliveryDate,
-    ...(document.deliverToCountryCode
+    ...(document.deliverTo
       ? {
           "cac:DeliveryLocation": {
-            "cac:Address": {
-              "cac:Country": {
-                "cbc:IdentificationCode": document.deliverToCountryCode,
-              },
-            },
+            "cac:Address": postalAddress(document.deliverTo),
           },
         }
       : {}),

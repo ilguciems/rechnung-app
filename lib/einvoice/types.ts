@@ -59,6 +59,12 @@ export type Party = {
   };
 };
 
+/** The postal address fields a party and a delivery location share. */
+export type PartyAddress = Pick<
+  Party,
+  "streetName" | "addressLine2" | "city" | "postCode" | "countryCode"
+>;
+
 export type EInvoiceLine = {
   /** BT-126 */
   id: string;
@@ -121,11 +127,12 @@ export type EInvoiceDocument = {
    */
   deliveryDate: string;
   /**
-   * BT-80, ISO 3166-1 alpha-2: where the supply went. BR-AE-10 (fatal) wants it
-   * as soon as a line carries the reverse charge category, so a reverse charge
-   * document states the buyer's country here.
+   * BG-15 (BT-75…BT-80): where the supply went, sent on a reverse charge
+   * document. XRechnung BR-DE-10/11 wants city (BT-77) and post code (BT-78)
+   * whenever the group is present, so the country is never sent alone; on our
+   * invoices the place of supply is the buyer's address.
    */
-  deliverToCountryCode?: string;
+  deliverTo?: PartyAddress;
   /** BT-9, YYYY-MM-DD; absent when the document was paid at issue. */
   dueDate?: string;
   /** BT-5 */
