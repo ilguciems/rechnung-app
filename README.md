@@ -14,7 +14,7 @@ Built with **Next.js 16**, **TypeScript**, **Prisma** and **PostgreSQL**; everyt
 - **German invoicing rules built in** — Kleinunternehmerregelung (§ 19 UStG), per-item VAT rates, legal-form-aware validation, ISO country codes and UN/ECE units.
 - **E-Rechnung ready** — XRechnung 3.0 XML or a hybrid PDF/A-3 with embedded Factur-X-EN16931 (CII) XML. Every fixture is checked by the official **KoSIT validator** in CI.
 - **Passes PDF/A-3B** — embedded fonts, sRGB output intent and full metadata; **veraPDF** verifies every generated document type in CI.
-- **Issued invoices are immutable** — corrections are separate Storno / Rechnungskorrektur documents, and every original is archived with a SHA-256.
+- **Issued invoices are immutable** — a correction is a separate document (a Storno), and every original is archived with a SHA-256.
 - **3-level dunning** — Mahnung 1, 2 and 3 generated as PDF and delivered by email.
 - **Teams & access control** — organizations, roles, invite links and mandatory email verification.
 - **German UI** — next-intl-based interface, clean and accessible design.
@@ -29,6 +29,7 @@ Built with **Next.js 16**, **TypeScript**, **Prisma** and **PostgreSQL**; everyt
 - Customers stored with ISO 3166-1 alpha-2 countries and deduplicated by a normalized address key; sequential customer numbers
 - Browser preview of saved invoices and fully server-side PDF generation (`pdf-lib`)
 - Payment status, payment notes and payment methods as bookkeeping state, separate from the document
+- Draft invoices can be edited in place until they are sent, then they are frozen
 - Automatic page breaks, company footer on every page, page numbering, correct VAT display
 
 ### E-Invoicing & archive
@@ -36,7 +37,7 @@ Built with **Next.js 16**, **TypeScript**, **Prisma** and **PostgreSQL**; everyt
 - **XRechnung 3.0 XML** — `GET /api/invoices/[id]/e-invoice`, or **hybrid PDF/A-3** (ZUGFeRD / Factur-X-EN16931) with the CII XML attached
 - Per-company `eInvoiceEnabled` switch, frozen into `CompanySnapshot` when a document is issued
 - Dispatch formats `HYBRID` and `BOTH`; in `BOTH` mode the standalone `.xml` is extracted from the archived hybrid
-- **Storno / Rechnungskorrektur** as separate documents — also as e-invoices
+- **Storno** as a separate document — also as an e-invoice
 - Original archive: one document, one original, one SHA-256; preview and email attachment serve the same archived bytes
 - KoSIT validator gate in CI over rendered e-invoice fixtures
 
@@ -261,6 +262,7 @@ Before opening a PR, run `pnpm lint`, `pnpm typecheck` and `pnpm test --run`.
 - [ ] **Custom templates** — editor for invoice layouts
 - [ ] **DATEV export** — export financial data for tax consultants
 - [ ] **Audit logs** — full action history for GoBD compliance
+- [ ] **Rechnungskorrektur** — a correction document for invoices that were already sent, see [docs/rechnungskorrektur.md](docs/rechnungskorrektur.md)
 
 ## 🤝 Contributing
 
