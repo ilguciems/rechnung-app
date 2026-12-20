@@ -292,7 +292,8 @@ same amount) or a storno plus a new invoice (changed amounts) is the path.
 
 The same shape as `POST /api/invoices`, validated by the same zod schema:
 
-- the customer fields, including `customerIsBusiness`, `customerEmail` and `customerPhone`;
+- the customer fields, including `customerIsBusiness`, `customerEmail`, `customerPhone`,
+  `customerElectronicAddress` (+ scheme) and `sellerIdentifier` (BT-29);
 - `buyerReference` and `serviceDate`;
 - the items: description, quantity, unit, unit price, tax rate — amounts are recomputed with
   `computeInvoiceTotals`, and a tax rate is dropped for a company that does not charge VAT, as on creation.
@@ -359,14 +360,19 @@ decision.
 - A draft edit never increments or reuses a counter; delete-last still decrements `lastInvoiceNumber`
   because the row disappears.
 
-### 5.7 Open questions (draft edit)
+### 5.7 Decisions (draft edit)
 
-1. **Which marker closes the edit.** `dispatchedAt`, `invoiceSentAt` and the archive exist for historical
-   reasons. The proposal checks all three; they agree in practice because `markDispatched` writes
-   `dispatchedAt` once and refreshes `invoiceSentAt` on every send.
-2. **Paid drafts.** `status === "OPEN"` keeps a paid invoice out of the editor. A paid-at-issue draft
-   cannot be turned back to `OPEN` (`PATCH` refuses it), so only delete-last + a new invoice changes it.
-   Is excluding paid drafts acceptable, or should an unsent paid draft be editable with a warning?
+Settled and implemented on 2026-12-20: `PUT /api/invoices/[id]`, the derived `editable` flag on
+`GET /api/invoices`, the "Bearbeiten" action and `DraftEditModal` (shared `InvoiceFields` with the
+creation page). No migration was needed.
+
+1. **Which marker closes the edit.** All three are checked: `dispatchedAt`, `invoiceSentAt` and the
+   archive. They agree in practice because `markDispatched` writes `dispatchedAt` once and refreshes
+   `invoiceSentAt` on every send; the archive catches a print/email that was archived before the marker
+   landed.
+2. **Paid drafts.** Not editable in v1 (`status === "OPEN"` is required). A paid-at-issue draft cannot be
+   turned back to `OPEN` (`PATCH` refuses it), so only delete-last + a new invoice changes it. A later
+   step can allow an unsent paid draft with a warning.
 3. **Delivery method.** `deliveryMethod` is frozen at creation (`EMAIL` vs `POST`, decided from whether
    mail was configured then); editing does not change it. A draft created while mail was off stays `POST`
    even after mail is configured — unchanged from today.
@@ -376,31 +382,28 @@ decision.
    changed in the meantime, the edited draft still prints the old letterhead; re-pointing to the latest
    snapshot on edit would change the seller data as a side effect of a typo fix.
 6. **Customer master.** An edit that changes the address can resolve to another `Customer` row and leave
-   the previously resolved one behind, possibly without invoices. Clean up an orphaned master or leave it —
-   the same question delete-last already has.
+   the previously resolved one behind, possibly without invoices. Left as is in v1 — the same question
+   delete-last already has.
 
-## 6. Open questions
+## 6. Decisions for the `CORRECTION` document
 
-§ 5.7 lists the open points of the draft edit separately. The questions below belong to the `CORRECTION`
-document of § 4.
+Settled on 2026-12-20; § 4 is still a proposal and is built after Phase 11 of
+[e-invoicing.md](e-invoicing.md) §8.
 
-1. **Amount changes.** Either a corrected invoice with new totals (same document type, then payment state
-   and the difference have to be handled) or a kumulierende Berichtigung for price changes (a difference
-   document reusing the storno mechanics). Both need refund/delta tracking, which is still the Phase 11
-   backlog item in [e-invoicing.md](e-invoicing.md) §8.
-2. **Payment anchor.** This proposal keeps the original invoice as the payment and dunning anchor and makes
-   the correction a document only. If amount changes arrive, the alternative is `SUPERSEDED` on the
-   original plus the correction (or the leaf) as the active invoice — a larger change to list, stats and
-   reminders, not needed for unchanged amounts.
-3. **Wrong seller details.** A correction reuses the original `CompanySnapshot` on purpose. A wrong company
-   address or tax number would need a new snapshot; either a separate path or a snapshot built from the
-   current company while the e-invoice switch and format stay frozen from the original.
-4. **Storno after a correction.** In this model a storno still references the original invoice (the amounts
-   did not change). Whether its customer block should be copied from the latest correction instead of the
-   original snapshot is a detail to settle; the correction fixed data the storno should not repeat as wrong.
-5. **An explicit type code.** `384` is the natural choice and is already mentioned in
-   [e-invoicing.md](e-invoicing.md) as the alternative to `381`, but the BMF has not fixed the mapping.
-   The KoSIT fixture is what turns that into a fact.
+1. **Amount changes.** Not in v1: a correction only fixes details that leave the amount alone. Amount
+   changes wait for the refund/delta tracking of Phase 11; until then the path is storno plus a new
+   invoice (a kumulierende Berichtigung reusing the storno mechanics is the later option).
+2. **Payment anchor.** The original invoice stays the payment and dunning anchor and the correction is a
+   document only. `SUPERSEDED` on the original plus the leaf as the active invoice is only needed if
+   amount changes arrive later.
+3. **Wrong seller details.** v1 reuses the original `CompanySnapshot` on purpose. A wrong company address
+   or tax number needs a new snapshot — a separate path later, either built from the current company
+   while the e-invoice switch and format stay frozen from the original.
+4. **Storno after a correction.** A storno still references the original invoice (the amounts did not
+   change), but its customer block is copied from the latest correction instead of the original snapshot,
+   so it does not repeat data the correction already fixed.
+5. **An explicit type code.** `384` for the corrected invoice, confirmed by the KoSIT fixture (the BMF has
+   not fixed the mapping; the fixture turns `384` into a fact the validator accepts).
 6. **Corrections of B2C invoices.** A private customer's invoice can be corrected too; no e-invoice is
    produced (the `customerIsBusiness === false` refusal and the snapshot apply as everywhere else).
 

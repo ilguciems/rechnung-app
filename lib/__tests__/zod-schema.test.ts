@@ -77,6 +77,97 @@ describe("invoiceSchema service date", () => {
   });
 });
 
+describe("invoiceSchema electronic address", () => {
+  const addressError = (input: unknown) =>
+    issueFor(invoiceSchema, input, "customerElectronicAddress");
+
+  it("allows an empty address under the default e-mail scheme", () => {
+    expect(invoiceSchema.safeParse(base).success).toBe(true);
+    expect(
+      invoiceSchema.safeParse({
+        ...base,
+        customerElectronicAddress: "",
+        customerElectronicAddressScheme: "EM",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("requires an address when a routing scheme is chosen", () => {
+    expect(
+      addressError({
+        ...base,
+        customerElectronicAddress: "",
+        customerElectronicAddressScheme: "0204",
+      }),
+    ).toBe("Für das gewählte Schema wird eine elektronische Adresse benötigt");
+    expect(
+      addressError({
+        ...base,
+        customerElectronicAddress: "   ",
+        customerElectronicAddressScheme: "0088",
+      }),
+    ).toBe("Für das gewählte Schema wird eine elektronische Adresse benötigt");
+  });
+
+  it("checks the shape of the address against the scheme", () => {
+    expect(
+      invoiceSchema.safeParse({
+        ...base,
+        customerElectronicAddress: "04011000-12345-34",
+        customerElectronicAddressScheme: "0204",
+      }).success,
+    ).toBe(true);
+    expect(
+      addressError({
+        ...base,
+        customerElectronicAddress: "12345",
+        customerElectronicAddressScheme: "0204",
+      }),
+    ).toBe("Ungültige Leitweg-ID (erwartet z. B. 04011000-12345-34)");
+
+    expect(
+      invoiceSchema.safeParse({
+        ...base,
+        customerElectronicAddress: "4012345000018",
+        customerElectronicAddressScheme: "0088",
+      }).success,
+    ).toBe(true);
+    expect(
+      addressError({
+        ...base,
+        customerElectronicAddress: "04011000-12345-34",
+        customerElectronicAddressScheme: "0088",
+      }),
+    ).toBe("Ungültige GLN (13 Ziffern erwartet)");
+
+    expect(
+      invoiceSchema.safeParse({
+        ...base,
+        customerElectronicAddress: "kunde@example.com",
+        customerElectronicAddressScheme: "EM",
+      }).success,
+    ).toBe(true);
+    expect(
+      addressError({
+        ...base,
+        customerElectronicAddress: "04011000-12345-34",
+        customerElectronicAddressScheme: "EM",
+      }),
+    ).toBe("Ungültige E-Mail-Adresse");
+  });
+
+  it("skips the check for a private customer", () => {
+    expect(
+      invoiceSchema.safeParse({
+        ...base,
+        customerIsBusiness: false,
+        customerElectronicAddress: "",
+        customerElectronicAddressScheme: "0204",
+      }).success,
+    ).toBe(true);
+  });
+});
+
 describe("invoiceSchemaFor", () => {
   const byEmail = invoiceSchemaFor(true, "E-Mail ist erforderlich");
   it("requires the customer email when the invoice goes out by email", () => {

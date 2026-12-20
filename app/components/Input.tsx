@@ -24,6 +24,17 @@ type InputProps<T extends FieldValues> = {
   errors: FieldErrors<T>;
   /** Shown in the message slot under the field while there is no error. */
   hint?: string;
+  /**
+   * Replaces the error taken from the form state. An empty string clears it,
+   * for fields whose check depends on another field and is done while typing.
+   */
+  errorMessage?: string;
+  /**
+   * Fields whose validation depends on this one. A resolver only re-checks the
+   * field that changed, so without this a cross-field error would stay until
+   * the next submit.
+   */
+  deps?: Path<T>[];
   type?: "text" | "email" | "iban" | "number" | "password" | "phone" | "date";
   placeholder?: string;
   step?: string;
@@ -47,6 +58,8 @@ export default function Input<T extends FieldValues>({
   setValue,
   errors,
   hint,
+  errorMessage: errorOverride,
+  deps,
   type = "text",
   placeholder,
   inputMode = "text",
@@ -55,10 +68,12 @@ export default function Input<T extends FieldValues>({
   ...props
 }: InputProps<T>) {
   const [showPassword, setShowPassword] = useState(false);
-  const errorMessage = (get(errors, name) as FieldError | undefined)?.message;
+  const errorMessage =
+    errorOverride ?? (get(errors, name) as FieldError | undefined)?.message;
 
   const { onChange, onBlur, ...rest } = register(name, {
     valueAsNumber: type === "number" || inputMode === "decimal",
+    deps,
   });
 
   const isPassword = type === "password";
@@ -151,7 +166,7 @@ export default function Input<T extends FieldValues>({
           errorMessage ? "text-red-500" : "text-gray-600 dark:text-gray-400"
         }`}
       >
-        {errorMessage ?? hint ?? ""}
+        {errorMessage || hint || ""}
       </p>
     </div>
   );

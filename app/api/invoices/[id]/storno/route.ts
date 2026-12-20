@@ -213,6 +213,10 @@ export async function POST(
             // A correction keeps the buyer's status: a B2C storno stays a plain
             // PDF, a B2B storno stays an e-invoice.
             customerIsBusiness: original.customerIsBusiness,
+            customerElectronicAddress: original.customerElectronicAddress,
+            customerElectronicAddressScheme:
+              original.customerElectronicAddressScheme,
+            sellerIdentifier: original.sellerIdentifier,
             // A credit note states the same performance date as what it reverses.
             serviceDate: original.serviceDate,
             items: {

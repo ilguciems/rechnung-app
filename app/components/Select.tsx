@@ -30,7 +30,9 @@ export function Select({
   ...props
 }: SelectProps) {
   return (
-    <div className={`grid relative ${className}`}>
+    // `content-start` keeps the select at its own height when a grid row is
+    // stretched by a taller neighbour (a two-line hint next to it).
+    <div className={`grid relative content-start ${className}`}>
       {label && (
         <label
           htmlFor={id}

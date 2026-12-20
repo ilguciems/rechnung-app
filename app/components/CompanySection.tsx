@@ -58,13 +58,14 @@ export default function CompanySection() {
     register,
     handleSubmit,
     control,
-    formState: { errors, isSubmitting, isDirty, dirtyFields },
+    formState: { errors, isSubmitting, isSubmitted, isDirty, dirtyFields },
     watch,
     setValue,
     reset,
     clearErrors,
     setFocus,
     getValues,
+    trigger,
   } = useForm<Company>({
     resolver: zodResolver(companySchema),
     defaultValues: {
@@ -99,6 +100,18 @@ export default function CompanySection() {
   const isVatRequired = VAT_REQUIRED_FORMS.includes(legalForm);
   const isHandelsregisterRequired =
     HANDELSREGISTER_REQUIRED_FORMS.includes(legalForm);
+
+  // The schema compares the IBAN and BIC with the country, and a resolver only
+  // re-checks the field that changed. The country picker sets its value
+  // programmatically, so the dependent checks are re-run here — nothing to
+  // report before the first submit.
+  const country = watch("country");
+
+  useEffect(() => {
+    if (!country || !isSubmitted) return;
+
+    void trigger(["iban", "bic"]);
+  }, [country, isSubmitted, trigger]);
 
   const handleVatToggle = (e: React.ChangeEvent<HTMLInputElement>) => {
     vatToggledByUser.current = true;
@@ -210,6 +223,7 @@ export default function CompanySection() {
             label={t("legalForm")}
             options={legalFormsOptions}
             register={register}
+            deps={["handelsregisternummer"]}
             errors={errors}
           />
           <Input<Company>
@@ -327,6 +341,7 @@ export default function CompanySection() {
             errors={errors}
             hint={t("taxNote")}
             aria-describedby="ustId-hint"
+            deps={["steuernummer"]}
           />
         </div>
         <div className="my-3 rounded border border-gray-300 p-3 dark:border-gray-700">

@@ -2,12 +2,16 @@ import { z } from "zod";
 
 import { isCountryCode } from "@/lib/countries";
 import {
+  ELECTRONIC_ADDRESS_SCHEMES,
+  type ElectronicAddressScheme,
+  electronicAddressProblem,
+} from "@/lib/einvoice/electronic-address";
+import {
   bicRegex,
   genericIbanRegex,
   germanIbanRegex,
   isValidIbanChecksum,
 } from "@/lib/iban-utils";
-
 import { normalizePhone } from "@/lib/phone-utils";
 import { UNIT_CODES } from "@/lib/units";
 
@@ -242,6 +246,36 @@ export const invoiceItemSchema = z.object({
 
 export type InvoiceItem = z.infer<typeof invoiceItemSchema>;
 
+const electronicAddressFormatMessage = (
+  scheme: ElectronicAddressScheme | null | undefined,
+): string => {
+  switch (scheme) {
+    case "0204":
+      return "Ungültige Leitweg-ID (erwartet z. B. 04011000-12345-34)";
+    case "0088":
+      return "Ungültige GLN (13 Ziffern erwartet)";
+    default:
+      return "Ungültige E-Mail-Adresse";
+  }
+};
+
+/**
+ * What is wrong with the electronic address under the chosen scheme, or
+ * undefined when there is nothing to report. The form renders this while the
+ * user types; the schema uses it to block an invalid invoice.
+ */
+export const electronicAddressErrorMessage = (
+  address: string | null | undefined,
+  scheme: ElectronicAddressScheme | null | undefined,
+): string | undefined => {
+  const problem = electronicAddressProblem(address, scheme);
+  if (!problem) return undefined;
+
+  return problem === "required"
+    ? "Für das gewählte Schema wird eine elektronische Adresse benötigt"
+    : electronicAddressFormatMessage(scheme);
+};
+
 export const invoiceSchema = z
   .object({
     customerName: z.string().min(2, "Name ist erforderlich"),
@@ -276,6 +310,27 @@ export const invoiceSchema = z
     // the behaviour they had, and a private customer is always explicit.
     customerIsBusiness: z.boolean().optional(),
 
+    // BT-49: an optional electronic address (Leitweg-ID, GLN, email) with its
+    // EAS scheme. Empty falls back to the email under the email scheme.
+    customerElectronicAddress: z
+      .string()
+      .trim()
+      .max(60, "Elektronische Adresse ist zu lang")
+      .optional()
+      .nullable(),
+    customerElectronicAddressScheme: z
+      .enum(ELECTRONIC_ADDRESS_SCHEMES)
+      .optional()
+      .nullable(),
+
+    // BT-29: the supplier number this buyer assigned ("Lieferantennummer").
+    sellerIdentifier: z
+      .string()
+      .trim()
+      .max(60, "Lieferantennummer ist zu lang")
+      .optional()
+      .nullable(),
+
     customerEmail: z
       .email("Ungültige E-Mail")
       .or(z.literal(""))
@@ -303,6 +358,24 @@ export const invoiceSchema = z
         path: ["paymentMethod"],
         message: "Zahlungsart ist erforderlich",
       });
+    }
+
+    // BT-49: the chosen EAS scheme decides what the electronic address has to
+    // look like. A private customer never gets an e-invoice and the fields are
+    // hidden there, so the check does not apply.
+    if (data.customerIsBusiness !== false) {
+      const message = electronicAddressErrorMessage(
+        data.customerElectronicAddress,
+        data.customerElectronicAddressScheme,
+      );
+
+      if (message) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["customerElectronicAddress"],
+          message,
+        });
+      }
     }
   });
 

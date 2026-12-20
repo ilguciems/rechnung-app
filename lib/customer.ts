@@ -2,6 +2,22 @@ import { Prisma } from "@/app/generated/prisma/client";
 import { type CustomerAddress, customerKey } from "@/lib/customer-key";
 import { prisma } from "@/lib/prisma-client";
 
+export type CustomerTraits = {
+  isBusiness?: boolean;
+  /**
+   * BT-49: the buyer's electronic address. `undefined` leaves the master as it
+   * is (a caller that does not know the field), empty string clears it.
+   */
+  electronicAddress?: string | null;
+  /** BT-49-1: EAS scheme for the electronic address (EM, 0204, 0088). */
+  electronicAddressScheme?: string | null;
+  /**
+   * BT-29: the supplier number this customer assigned ("Lieferantennummer").
+   * `undefined` leaves the master as it is, empty string clears it.
+   */
+  sellerIdentifier?: string | null;
+};
+
 /**
  * Finds the customer for an address or creates it with the next customer
  * number of the company. The unique key on the address aborts one of two
@@ -10,24 +26,73 @@ import { prisma } from "@/lib/prisma-client";
 export async function resolveCustomer(
   companyId: string,
   address: CustomerAddress,
-  isBusiness = true,
+  traits: CustomerTraits = {},
 ) {
   const normalizedKey = customerKey(address);
   const where = { companyId_normalizedKey: { companyId, normalizedKey } };
+  const isBusiness = traits.isBusiness ?? true;
+  const electronicAddress =
+    traits.electronicAddress === undefined
+      ? undefined
+      : traits.electronicAddress?.trim() || null;
+  const electronicAddressScheme =
+    electronicAddress === undefined
+      ? undefined
+      : electronicAddress
+        ? traits.electronicAddressScheme?.trim() || null
+        : null;
+  const sellerIdentifier =
+    traits.sellerIdentifier === undefined
+      ? undefined
+      : traits.sellerIdentifier?.trim() || null;
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const existing = await prisma.customer.findUnique({
       where,
-      select: { id: true, customerNumber: true, isBusiness: true },
+      select: {
+        id: true,
+        customerNumber: true,
+        isBusiness: true,
+        electronicAddress: true,
+        electronicAddressScheme: true,
+        sellerIdentifier: true,
+      },
     });
 
     if (existing) {
       // The invoice form is where a customer is classified; a corrected checkbox
       // reaches the master too, so the next autocomplete offers the new status.
+      const changes: Prisma.CustomerUpdateInput = {};
+
       if (existing.isBusiness !== isBusiness) {
+        changes.isBusiness = isBusiness;
+      }
+
+      if (
+        electronicAddress !== undefined &&
+        existing.electronicAddress !== electronicAddress
+      ) {
+        changes.electronicAddress = electronicAddress;
+      }
+
+      if (
+        electronicAddressScheme !== undefined &&
+        existing.electronicAddressScheme !== electronicAddressScheme
+      ) {
+        changes.electronicAddressScheme = electronicAddressScheme;
+      }
+
+      if (
+        sellerIdentifier !== undefined &&
+        existing.sellerIdentifier !== sellerIdentifier
+      ) {
+        changes.sellerIdentifier = sellerIdentifier;
+      }
+
+      if (Object.keys(changes).length > 0) {
         await prisma.customer.update({
           where: { id: existing.id },
-          data: { isBusiness },
+          data: changes,
         });
       }
 
@@ -57,6 +122,9 @@ export async function resolveCustomer(
             email: address.email?.trim() || null,
             phone: address.phone?.trim() || null,
             isBusiness,
+            electronicAddress: electronicAddress ?? null,
+            electronicAddressScheme: electronicAddressScheme ?? null,
+            sellerIdentifier: sellerIdentifier ?? null,
           },
           select: { id: true, customerNumber: true },
         });

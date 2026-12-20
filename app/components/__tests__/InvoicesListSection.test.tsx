@@ -56,4 +56,22 @@ describe("InvoicesListSection", () => {
       expect(HTMLAnchorElement.prototype.click).toHaveBeenCalled();
     });
   });
+
+  it("offers editing an untouched draft and opens the prefilled modal", async () => {
+    renderWithIntl(<InvoicesListSection />);
+
+    const invoiceNumberElement = await screen.findByText("INV-123");
+    const invoiceRow = invoiceNumberElement.closest("li") as HTMLElement;
+    const actionButton = within(invoiceRow).getByRole("button", {
+      name: /aktionen/i,
+    });
+    await user.click(actionButton);
+
+    await user.click(await screen.findByText("Bearbeiten"));
+
+    expect(
+      await screen.findByText("Rechnung INV-123 bearbeiten"),
+    ).toBeInTheDocument();
+    expect(await screen.findByLabelText(/Kundenname/i)).toHaveValue("John Doe");
+  });
 });

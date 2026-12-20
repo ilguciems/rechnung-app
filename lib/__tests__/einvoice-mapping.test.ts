@@ -354,6 +354,63 @@ describe("toEInvoice", () => {
     expect(() => map()).not.toThrow();
   });
 
+  it("sends a stored electronic address under its own scheme", () => {
+    const doc = map({
+      customerElectronicAddress: "04011000-12345-34",
+      customerElectronicAddressScheme: "0204",
+    });
+
+    expect(doc.buyer.electronicAddress).toEqual({
+      scheme: "0204",
+      value: "04011000-12345-34",
+    });
+  });
+
+  it("keeps the email under EM when no electronic address is recorded", () => {
+    expect(map().buyer.electronicAddress).toEqual({
+      scheme: "EM",
+      value: "kunde@example.com",
+    });
+    // A stored address without a scheme still gets one: the email scheme.
+    expect(
+      map({
+        customerEmail: null,
+        customerElectronicAddress: "1234567890123",
+      }).buyer.electronicAddress,
+    ).toEqual({ scheme: "EM", value: "1234567890123" });
+  });
+
+  it("accepts a customer without an email when a Leitweg-ID is recorded", () => {
+    const doc = toEInvoice({
+      invoice: invoice({
+        customerEmail: null,
+        customerElectronicAddress: "04011000-12345-34",
+        customerElectronicAddressScheme: "0204",
+      }) as never,
+      company: company({ contactPoint: "Buchhaltung" }) as never,
+      profile: "XRechnung",
+    });
+
+    expect(doc.buyer.electronicAddress).toEqual({
+      scheme: "0204",
+      value: "04011000-12345-34",
+    });
+  });
+
+  it("prefers the buyer's supplier number over the tax-number fallback", () => {
+    expect(
+      map({ sellerIdentifier: "SUPPLIER-42" }).seller.sellerIdentifier,
+    ).toBe("SUPPLIER-42");
+    // Even with a VAT ID or a register entry present, the number the buyer
+    // assigned wins: BT-29 belongs to the document, not to the company.
+    expect(
+      map(
+        { sellerIdentifier: "SUPPLIER-42" },
+        { ustId: "DE123456789", handelsregisternummer: "HRB 12345" },
+      ).seller.sellerIdentifier,
+    ).toBe("SUPPLIER-42");
+  });
+
   it("folds the house number into the street name", () => {
     const doc = map();
 

@@ -366,6 +366,13 @@ model Customer {
   /// Whether the customer is a business (B2B). Only business customers get an
   /// e-invoice; each invoice freezes the value as it was when it was issued.
   isBusiness Boolean @default(true)
+  /// BT-49 / BT-34: the buyer's electronic address (email, Leitweg-ID, GLN).
+  electronicAddress String?
+  /// BT-49-1 / BT-34-1 EAS scheme for electronicAddress: EM, 0204 or 0088.
+  electronicAddressScheme String?
+  /// BT-29: the supplier number this customer assigned to the seller
+  /// (Lieferantennummer); frozen on every invoice issued to them.
+  sellerIdentifier String?
 
   invoices Invoice[]
 
@@ -395,6 +402,13 @@ model Invoice {
   /// Business status of the buyer frozen with the document. Private customers
   /// (B2C) are outside the e-invoice mandate and keep the plain PDF.
   customerIsBusiness Boolean @default(true)
+  /// BT-49 frozen with the document; empty falls back to customerEmail under EM.
+  customerElectronicAddress String?
+  /// BT-49-1 EAS scheme for customerElectronicAddress (EM, 0204, 0088).
+  customerElectronicAddressScheme String?
+  /// BT-29 frozen with the document: the supplier number this buyer assigned
+  /// (Lieferantennummer). Empty keeps the tax-number fallback for the seller.
+  sellerIdentifier String?
   /// BT-10, the buyer's own reference (Leitweg-ID, order number).
   buyerReference String?
 

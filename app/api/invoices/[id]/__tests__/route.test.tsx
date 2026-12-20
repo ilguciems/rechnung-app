@@ -5,9 +5,21 @@ const mocks = vi.hoisted(() => ({
   findUnique: vi.fn(),
   update: vi.fn(),
   logActivity: vi.fn(),
+  resolveCustomer: vi.fn(),
+  transaction: vi.fn(),
+  stornoFindFirst: vi.fn(),
+  updateMany: vi.fn(),
+  findUniqueOrThrow: vi.fn(),
+  itemDeleteMany: vi.fn(),
+  itemCreateMany: vi.fn(),
+  archiveFindFirst: vi.fn(),
 }));
 
 vi.mock("@/lib/get-auth-data", () => ({ getAuthData: mocks.getAuthData }));
+
+vi.mock("@/lib/customer", () => ({
+  resolveCustomer: mocks.resolveCustomer,
+}));
 
 vi.mock("next-intl/server", () => ({
   getTranslations: async () => (key: string) => key,
@@ -18,7 +30,9 @@ vi.mock("@/lib/prisma-client", () => ({
     invoice: {
       findUnique: mocks.findUnique,
       update: mocks.update,
+      findFirst: mocks.stornoFindFirst,
     },
+    $transaction: mocks.transaction,
   },
 }));
 
@@ -36,7 +50,7 @@ vi.mock("ably", () => ({
   },
 }));
 
-const { PATCH } = await import("../route");
+const { PATCH, PUT } = await import("../route");
 
 const patch = async (body: unknown, id = "inv-1") => {
   const response = await PATCH(
@@ -236,5 +250,280 @@ describe("PATCH /api/invoices/[id]", () => {
     const { response } = await patch({ isPaid: true });
 
     expect(response.status).toBe(401);
+  });
+});
+
+describe("PUT /api/invoices/[id] (draft edit)", () => {
+  const draft = (overrides: Record<string, unknown> = {}) => ({
+    id: "inv-1",
+    invoiceNumber: "INV-2026-0001",
+    companyId: "company-1",
+    documentType: "INVOICE",
+    status: "OPEN",
+    createdByUserId: "user-1",
+    dispatchedAt: null,
+    invoiceSentAt: null,
+    deliveryMethod: "POST",
+    customerName: "Alt",
+    customerStreet: "Altstraße",
+    customerHouseNumber: "1",
+    customerAddressSupplement: null,
+    customerZipCode: "10115",
+    customerCity: "Berlin",
+    customerCountry: "DE",
+    customerEmail: null,
+    customerPhone: null,
+    customerIsBusiness: true,
+    customerElectronicAddress: null,
+    customerElectronicAddressScheme: null,
+    buyerReference: null,
+    serviceDate: null,
+    items: [
+      {
+        id: "item-1",
+        description: "Beratung",
+        quantity: 1,
+        unitCode: "HUR",
+        unitPrice: 100,
+        taxRate: 19,
+      },
+    ],
+    companySnapshot: { isSubjectToVAT: true },
+    stornos: [],
+    archives: [],
+    ...overrides,
+  });
+
+  const putBody = {
+    customerName: "Neu",
+    customerStreet: "Neustraße",
+    customerHouseNumber: "2",
+    customerZipCode: "10115",
+    customerCity: "Berlin",
+    customerCountry: "DE",
+    customerEmail: "neu@example.com",
+    customerIsBusiness: true,
+    items: [
+      {
+        description: "Beratung",
+        quantity: 2,
+        unitCode: "HUR",
+        unitPrice: 120,
+        taxRate: 19,
+      },
+    ],
+  };
+
+  const put = async (body: unknown, id = "inv-1") => {
+    const response = await PUT(
+      new Request(`http://localhost/api/invoices/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(body),
+        headers: { "content-type": "application/json" },
+      }),
+      { params: Promise.resolve({ id }) },
+    );
+
+    return { response, body: await response.json() };
+  };
+
+  beforeEach(() => {
+    mocks.resolveCustomer.mockResolvedValue({
+      id: "cust-1",
+      customerNumber: "KND-0001",
+    });
+    mocks.archiveFindFirst.mockResolvedValue(null);
+    mocks.stornoFindFirst.mockResolvedValue(null);
+    mocks.updateMany.mockResolvedValue({ count: 1 });
+    mocks.itemDeleteMany.mockResolvedValue({ count: 1 });
+    mocks.itemCreateMany.mockResolvedValue({ count: 1 });
+    mocks.findUniqueOrThrow.mockResolvedValue({
+      id: "inv-1",
+      invoiceNumber: "INV-2026-0001",
+      items: [],
+    });
+    mocks.transaction.mockImplementation(
+      async (callback: (tx: unknown) => unknown) =>
+        callback({
+          documentArchive: { findFirst: mocks.archiveFindFirst },
+          invoice: {
+            findFirst: mocks.stornoFindFirst,
+            updateMany: mocks.updateMany,
+            findUniqueOrThrow: mocks.findUniqueOrThrow,
+          },
+          item: {
+            deleteMany: mocks.itemDeleteMany,
+            createMany: mocks.itemCreateMany,
+          },
+        }),
+    );
+  });
+
+  it("edits an untouched draft and replaces its items", async () => {
+    mocks.findUnique.mockResolvedValue(draft());
+
+    const { response } = await put(putBody);
+
+    expect(response.status).toBe(200);
+    expect(mocks.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: "inv-1",
+          status: "OPEN",
+          dispatchedAt: null,
+          invoiceSentAt: null,
+        }),
+        data: expect.objectContaining({
+          customerName: "Neu",
+          customerEmail: "neu@example.com",
+          customerId: "cust-1",
+          customerNumber: "KND-0001",
+        }),
+      }),
+    );
+    expect(mocks.itemDeleteMany).toHaveBeenCalledWith({
+      where: { invoiceId: "inv-1" },
+    });
+    expect(mocks.itemCreateMany).toHaveBeenCalledWith({
+      data: [
+        expect.objectContaining({
+          description: "Beratung",
+          quantity: 2,
+          unitCode: "HUR",
+          unitPrice: 120,
+          invoiceId: "inv-1",
+        }),
+      ],
+    });
+    expect(mocks.logActivity).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "UPDATE",
+        entityType: "INVOICE",
+        entityId: "inv-1",
+        metadata: expect.objectContaining({
+          changes: expect.objectContaining({
+            customerName: { old: "Alt", new: "Neu" },
+          }),
+        }),
+      }),
+    );
+  });
+
+  it("stores the electronic address, its scheme and the supplier number with the draft", async () => {
+    mocks.findUnique.mockResolvedValue(draft());
+
+    await put({
+      ...putBody,
+      customerElectronicAddress: "04011000-12345-34",
+      customerElectronicAddressScheme: "0204",
+      sellerIdentifier: "SUPPLIER-42",
+    });
+
+    expect(mocks.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          customerElectronicAddress: "04011000-12345-34",
+          customerElectronicAddressScheme: "0204",
+          sellerIdentifier: "SUPPLIER-42",
+        }),
+      }),
+    );
+  });
+
+  it("refuses a dispatched invoice", async () => {
+    mocks.findUnique.mockResolvedValue(
+      draft({ dispatchedAt: new Date("2026-12-01T00:00:00.000Z") }),
+    );
+
+    const { response, body } = await put(putBody);
+
+    expect(response.status).toBe(409);
+    expect(body.error).toBe("invoiceAlreadyDispatched");
+    expect(mocks.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("refuses an archived invoice", async () => {
+    mocks.findUnique.mockResolvedValue(draft({ archives: [{ id: "a1" }] }));
+
+    const { response, body } = await put(putBody);
+
+    expect(response.status).toBe(409);
+    expect(body.error).toBe("invoiceEditArchived");
+    expect(mocks.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("refuses a stornoed invoice", async () => {
+    mocks.findUnique.mockResolvedValue(draft({ stornos: [{ id: "s1" }] }));
+
+    const { response, body } = await put(putBody);
+
+    expect(response.status).toBe(409);
+    expect(body.error).toBe("invoiceEditHasStorno");
+    expect(mocks.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("refuses a paid invoice", async () => {
+    mocks.findUnique.mockResolvedValue(draft({ status: "PAID" }));
+
+    const { response, body } = await put(putBody);
+
+    expect(response.status).toBe(409);
+    expect(body.error).toBe("invoiceEditNotOpen");
+    expect(mocks.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("refuses any document that is not an invoice", async () => {
+    mocks.findUnique.mockResolvedValue(draft({ documentType: "STORNO" }));
+
+    const { response, body } = await put(putBody);
+
+    expect(response.status).toBe(409);
+    expect(body.error).toBe("invoiceNotEditable");
+  });
+
+  it("refuses another user's invoice for a member", async () => {
+    mocks.getAuthData.mockResolvedValue({
+      user: { id: "user-1", name: "Ada" },
+      org: { id: "org-1", companyId: "company-1", role: "member" },
+    });
+    mocks.findUnique.mockResolvedValue(draft({ createdByUserId: "user-2" }));
+
+    const { response, body } = await put(putBody);
+
+    expect(response.status).toBe(403);
+    expect(body.error).toBe("invoiceEditOtherUser");
+    expect(mocks.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("answers 409 when a dispatch closes the draft in the meantime", async () => {
+    mocks.findUnique.mockResolvedValue(draft());
+    mocks.updateMany.mockResolvedValue({ count: 0 });
+
+    const { response, body } = await put(putBody);
+
+    expect(response.status).toBe(409);
+    expect(body.error).toBe("invoiceEditConflict");
+    expect(mocks.itemCreateMany).not.toHaveBeenCalled();
+  });
+
+  it("returns 404 when the invoice belongs to another company", async () => {
+    mocks.findUnique.mockResolvedValue(null);
+
+    const { response, body } = await put(putBody);
+
+    expect(response.status).toBe(404);
+    expect(body.error).toBe("noInvoiceFound");
+  });
+
+  it("keeps the tax rate off the items for a company that charges no VAT", async () => {
+    mocks.findUnique.mockResolvedValue(
+      draft({ companySnapshot: { isSubjectToVAT: false } }),
+    );
+
+    await put(putBody);
+
+    expect(mocks.itemCreateMany).toHaveBeenCalledWith({
+      data: [expect.objectContaining({ taxRate: null })],
+    });
   });
 });

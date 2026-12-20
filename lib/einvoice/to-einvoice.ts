@@ -14,7 +14,7 @@ import type {
 /** BT-81: a SEPA credit transfer, which is what our invoices ask for. */
 const SEPA_CREDIT_TRANSFER = "58";
 
-/** BR-DE…: the EAS scheme for a plain email address, which is all we hold. */
+/** BR-DE…: the EAS scheme for a plain email address. */
 const EMAIL_SCHEME = "EM";
 
 export type EInvoiceItemInput = {
@@ -41,6 +41,18 @@ export type EInvoiceInvoiceInput = {
   customerCountry: string;
   /** BT-49; XRechnung insists on it, so a customer without one cannot receive there. */
   customerEmail?: string | null;
+  /**
+   * BT-49: the buyer's electronic address and its EAS scheme (Leitweg-ID, GLN,
+   * email). Empty falls back to `customerEmail` under the email scheme.
+   */
+  customerElectronicAddress?: string | null;
+  customerElectronicAddressScheme?: string | null;
+  /**
+   * BT-29: the supplier number this buyer assigned (Lieferantennummer). Empty
+   * keeps the seller's own identifier — VAT ID or register number, and the tax
+   * number when neither exists.
+   */
+  sellerIdentifier?: string | null;
   /**
    * Whether the buyer is a business. Private customers (B2C) are outside the
    * e-invoice mandate; absent means business, as it was before the flag existed.
@@ -226,14 +238,22 @@ export function toEInvoice({
   }
 
   // BT-49 is the address a receiving system answers to. XRechnung 3.0 keeps the
-  // Peppol rule that wants it (PEPPOL-EN16931-R010, fatal), and our only
-  // identifier is the customer's email.
-  const buyerEmail = invoice.customerEmail?.trim();
+  // Peppol rule that wants it (PEPPOL-EN16931-R010, fatal). A stored address
+  // (Leitweg-ID, GLN, email) wins; without one the customer's email is sent
+  // under the email scheme, as it always was.
+  const buyerElectronicAddress = invoice.customerElectronicAddress?.trim()
+    ? {
+        scheme: invoice.customerElectronicAddressScheme || EMAIL_SCHEME,
+        value: invoice.customerElectronicAddress.trim(),
+      }
+    : invoice.customerEmail?.trim()
+      ? { scheme: EMAIL_SCHEME, value: invoice.customerEmail.trim() }
+      : undefined;
 
-  if (profile === "XRechnung" && !buyerEmail) {
+  if (profile === "XRechnung" && !buyerElectronicAddress) {
     throw new EInvoiceError(
       "missingBuyerElectronicAddress",
-      "An XRechnung needs the buyer's electronic address (BT-49); the customer has no email",
+      "An XRechnung needs the buyer's electronic address (BT-49): an email, a Leitweg-ID or a GLN",
     );
   }
 
@@ -335,13 +355,16 @@ export function toEInvoice({
       vatIdentifier: company.ustId?.trim() || undefined,
       taxIdentifier: company.steuernummer?.trim() || undefined,
       legalRegistrationId: company.handelsregisternummer?.trim() || undefined,
-      // BR-CO-26 (fatal) accepts BT-29, BT-30 or BT-31 and does not count the tax
-      // number, so a small business with no register entry and no VAT ID would be
-      // unable to issue at all without this.
+      // BT-29 is the supplier number the buyer assigned ("Lieferantennummer"),
+      // so it lives on the document, not on the company. Without one, BR-CO-26
+      // (fatal) accepts BT-29, BT-30 or BT-31 and does not count the tax
+      // number, so a small business with no register entry and no VAT ID falls
+      // back to its tax number rather than being unable to issue at all.
       sellerIdentifier:
-        company.handelsregisternummer?.trim() || company.ustId?.trim()
+        invoice.sellerIdentifier?.trim() ||
+        (company.handelsregisternummer?.trim() || company.ustId?.trim()
           ? undefined
-          : company.steuernummer?.trim() || undefined,
+          : company.steuernummer?.trim() || undefined),
       electronicAddress: company.email?.trim()
         ? { scheme: EMAIL_SCHEME, value: company.email.trim() }
         : undefined,
@@ -361,8 +384,8 @@ export function toEInvoice({
         city: invoice.customerCity,
         country: invoice.customerCountry,
       }),
-      ...(buyerEmail
-        ? { electronicAddress: { scheme: EMAIL_SCHEME, value: buyerEmail } }
+      ...(buyerElectronicAddress
+        ? { electronicAddress: buyerElectronicAddress }
         : {}),
     },
     lines,

@@ -99,6 +99,8 @@ const invoicePayload = {
       stornos: [],
       dispatchedAt: null,
       dispatchChannel: null,
+      eInvoiceEnabled: false,
+      editable: true,
       items: [{ quantity: 1, unitPrice: 100 }],
     },
   ],
@@ -157,6 +159,51 @@ export const handlers = [
     }
 
     return HttpResponse.json({ error: "Invalid search type" }, { status: 400 });
+  }),
+
+  http.get(ROUTES.INVOICE("1"), () =>
+    HttpResponse.json({
+      id: "1",
+      invoiceNumber: "INV-123",
+      customerNumber: "KND-123",
+      customerName: "John Doe",
+      customerStreet: "Teststraße",
+      customerHouseNumber: "1",
+      customerAddressSupplement: null,
+      customerZipCode: "12345",
+      customerCity: "Test City",
+      customerCountry: "DE",
+      customerEmail: "john@example.com",
+      customerPhone: null,
+      customerIsBusiness: true,
+      customerElectronicAddress: null,
+      customerElectronicAddressScheme: null,
+      buyerReference: null,
+      createdAt: "2022-01-01T00:00:00.000Z",
+      serviceDate: null,
+      status: "OPEN",
+      documentType: "INVOICE",
+      deliveryMethod: "POST",
+      paidAtIssue: false,
+      paymentMethod: null,
+      stornoOf: null,
+      items: [
+        {
+          id: "item-1",
+          description: "Beratung",
+          quantity: 1,
+          unitCode: "C62",
+          unitPrice: 100,
+          taxRate: null,
+        },
+      ],
+      companySnapshot: null,
+    }),
+  ),
+
+  http.put(ROUTES.INVOICE("1"), async ({ request }) => {
+    const body = await request.json();
+    return HttpResponse.json({ id: "1", items: [], ...(body as object) });
   }),
 
   http.get(/\/api\/invoices.*/, () => {

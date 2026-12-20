@@ -4,6 +4,13 @@ const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
   findFirst: vi.fn(),
   transaction: vi.fn(),
+  memberFindFirst: vi.fn(),
+  invoiceFindMany: vi.fn(),
+  invoiceCount: vi.fn(),
+  resolveCustomer: vi.fn(),
+  snapshotFindFirst: vi.fn(),
+  companyUpdate: vi.fn(),
+  invoiceCreate: vi.fn(),
 }));
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
@@ -13,9 +20,19 @@ vi.mock("next-intl/server", () => ({
 vi.mock("@/lib/auth", () => ({
   auth: { api: { getSession: mocks.getSession } },
 }));
+vi.mock("@/lib/customer", () => ({
+  resolveCustomer: mocks.resolveCustomer,
+}));
 vi.mock("@/lib/prisma-client", () => ({
   prisma: {
     organization: { findFirst: mocks.findFirst },
+    organizationMember: { findFirst: mocks.memberFindFirst },
+    invoice: {
+      findMany: mocks.invoiceFindMany,
+      count: mocks.invoiceCount,
+      create: mocks.invoiceCreate,
+    },
+    companySnapshot: { findFirst: mocks.snapshotFindFirst },
     $transaction: mocks.transaction,
   },
 }));
@@ -27,7 +44,7 @@ vi.mock("ably", () => ({
   },
 }));
 
-const { POST } = await import("../route");
+const { GET, POST } = await import("../route");
 
 const body = {
   customerName: "Beispielkunde",
@@ -96,5 +113,135 @@ describe("POST /api/invoices", () => {
     });
 
     expect((await create()).status).not.toBe(400);
+  });
+
+  it("freezes the customer's electronic address, scheme and supplier number on the invoice", async () => {
+    mocks.findFirst.mockResolvedValue({
+      id: "org-1",
+      mailjet: { isEnabled: true, publicKeyEnc: null, privateKeyEnc: null },
+      company: {
+        id: "company-1",
+        name: "Beispielfirma",
+        isSubjectToVAT: false,
+      },
+    });
+    mocks.snapshotFindFirst.mockResolvedValue({ id: "snap-1" });
+    mocks.resolveCustomer.mockResolvedValue({
+      id: "cust-1",
+      customerNumber: "KND-0001",
+    });
+    mocks.companyUpdate.mockResolvedValue({ lastInvoiceNumber: 1 });
+    mocks.invoiceCreate.mockImplementation(
+      async ({ data }: { data: Record<string, unknown> }) => ({
+        id: "inv-1",
+        items: [],
+        ...data,
+      }),
+    );
+    mocks.transaction.mockImplementation(
+      async (callback: (tx: unknown) => unknown) =>
+        callback({
+          company: { update: mocks.companyUpdate },
+          invoice: { create: mocks.invoiceCreate },
+        }),
+    );
+
+    await create({
+      ...body,
+      customerElectronicAddress: "04011000-12345-34",
+      customerElectronicAddressScheme: "0204",
+      sellerIdentifier: "SUPPLIER-42",
+    });
+
+    expect(mocks.invoiceCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          customerElectronicAddress: "04011000-12345-34",
+          customerElectronicAddressScheme: "0204",
+          sellerIdentifier: "SUPPLIER-42",
+        }),
+      }),
+    );
+    expect(mocks.resolveCustomer).toHaveBeenCalledWith(
+      "company-1",
+      expect.objectContaining({ name: "Beispielkunde" }),
+      expect.objectContaining({
+        electronicAddress: "04011000-12345-34",
+        electronicAddressScheme: "0204",
+        sellerIdentifier: "SUPPLIER-42",
+      }),
+    );
+  });
+});
+
+describe("GET /api/invoices", () => {
+  const listRow = (overrides: Record<string, unknown> = {}) => ({
+    id: "inv-1",
+    invoiceNumber: "INV-2026-0001",
+    status: "OPEN",
+    documentType: "INVOICE",
+    dispatchedAt: null,
+    invoiceSentAt: null,
+    createdByUserId: "user-1",
+    customerIsBusiness: true,
+    customerEmail: "kunde@example.com",
+    createdAt: new Date("2026-01-02T09:00:00Z"),
+    items: [],
+    stornoOf: null,
+    stornos: [],
+    archives: [],
+    companySnapshot: { eInvoiceEnabled: true },
+    ...overrides,
+  });
+
+  const list = () => GET(new Request("http://localhost/api/invoices"));
+
+  beforeEach(() => {
+    mocks.memberFindFirst.mockResolvedValue({
+      role: "admin",
+      organization: { id: "org-1", company: { id: "company-1" } },
+    });
+    mocks.invoiceCount.mockResolvedValue(1);
+  });
+
+  it("marks an untouched draft as editable", async () => {
+    mocks.invoiceFindMany.mockResolvedValue([listRow()]);
+
+    const response = await list();
+    const json = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(json.data[0].editable).toBe(true);
+    expect(json.data[0].eInvoiceEnabled).toBe(true);
+  });
+
+  it("marks a dispatched invoice as not editable", async () => {
+    mocks.invoiceFindMany.mockResolvedValue([
+      listRow({ dispatchedAt: new Date("2026-12-01T00:00:00Z") }),
+    ]);
+
+    const json = await (await list()).json();
+
+    expect(json.data[0].editable).toBe(false);
+  });
+
+  it("marks an archived invoice as not editable", async () => {
+    mocks.invoiceFindMany.mockResolvedValue([
+      listRow({ archives: [{ id: "a1" }] }),
+    ]);
+
+    const json = await (await list()).json();
+
+    expect(json.data[0].editable).toBe(false);
+  });
+
+  it("marks a storno document as not editable", async () => {
+    mocks.invoiceFindMany.mockResolvedValue([
+      listRow({ documentType: "STORNO", status: "ISSUED" }),
+    ]);
+
+    const json = await (await list()).json();
+
+    expect(json.data[0].editable).toBe(false);
   });
 });

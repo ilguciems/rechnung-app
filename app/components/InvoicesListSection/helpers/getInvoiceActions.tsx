@@ -5,6 +5,7 @@ import {
   FileCode,
   FileText,
   Mail,
+  Pencil,
   Square,
   SquareCheckBig,
   Undo2,
@@ -38,6 +39,8 @@ export type Invoice = {
   deliveryMethod: "EMAIL" | "POST";
   /** Whether this document was issued as an e-invoice (frozen with the snapshot). */
   eInvoiceEnabled: boolean;
+  /** An untouched draft: not dispatched, not archived, not stornoed, still open. */
+  editable: boolean;
 };
 
 export type ActionT = (
@@ -93,6 +96,7 @@ export function getInvoiceActions({
   downloadReminder,
   setEmailModalConfig,
   onPreview,
+  onEditDraft,
   onDispatchPost,
   onCreateStorno,
   togglePaid,
@@ -109,6 +113,7 @@ export function getInvoiceActions({
     level?: number;
   }) => void;
   onPreview: (id: string) => void;
+  onEditDraft: (invoice: Invoice) => void;
   onDispatchPost: (id: string) => void;
   onCreateStorno: (invoice: Invoice) => void;
   togglePaid: { mutate: (data: { id: string; current: boolean }) => void };
@@ -129,6 +134,22 @@ export function getInvoiceActions({
     ),
     onClick: () => onPreview(inv.id),
   });
+
+  // A draft that has not left the house can be changed in place
+  // (docs/rechnungskorrektur.md §5); once dispatched it is immutable.
+  if (inv.editable) {
+    actions.push({
+      id: `${inv.id}-edit`,
+      text: t("edit"),
+      node: (
+        <span className="flex items-center">
+          <Pencil className="w-4 h-4 mr-2" />
+          <span>{t("edit")}</span>
+        </span>
+      ),
+      onClick: () => onEditDraft(inv),
+    });
+  }
 
   const isPaid = inv.status === "PAID";
 

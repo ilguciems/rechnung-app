@@ -20,6 +20,7 @@ import {
   ActionMenu,
   DeleteLastInvoiceButton,
   DispatchStatus,
+  DraftEditModal,
   InvoicePreviewModal,
   InvoicesSkeleton,
   Pagination,
@@ -75,6 +76,7 @@ export default function InvoicesListSection() {
   } | null>(null);
   const [previewInvoiceId, setPreviewInvoiceId] = useState<string | null>(null);
   const [stornoInvoice, setStornoInvoice] = useState<Invoice | null>(null);
+  const [editInvoice, setEditInvoice] = useState<Invoice | null>(null);
 
   const { downloadInvoice, loading: invoiceLoading } = useDownloadInvoicePdf();
   const { downloadXml, loading: xmlLoading } = useDownloadInvoiceXml();
@@ -105,6 +107,15 @@ export default function InvoicesListSection() {
 
   const handleCloseStorno = (id: string) => {
     setStornoInvoice(null);
+    requestAnimationFrame(() => {
+      document
+        .getElementById(`${id}-action-button`)
+        ?.focus({ preventScroll: true });
+    });
+  };
+
+  const handleCloseEdit = (id: string) => {
+    setEditInvoice(null);
     requestAnimationFrame(() => {
       document
         .getElementById(`${id}-action-button`)
@@ -273,6 +284,7 @@ export default function InvoicesListSection() {
                       downloadReminder,
                       setEmailModalConfig,
                       onPreview: setPreviewInvoiceId,
+                      onEditDraft: setEditInvoice,
                       onDispatchPost: (id) => dispatchInvoice.mutate(id),
                       onCreateStorno: setStornoInvoice,
                       togglePaid,
@@ -328,6 +340,13 @@ export default function InvoicesListSection() {
           invoiceNumber={stornoInvoice.invoiceNumber}
           isOpen={!!stornoInvoice}
           onClose={() => handleCloseStorno(stornoInvoice.id)}
+        />
+      )}
+      {editInvoice && (
+        <DraftEditModal
+          invoice={editInvoice}
+          isOpen={!!editInvoice}
+          onClose={() => handleCloseEdit(editInvoice.id)}
         />
       )}
     </>

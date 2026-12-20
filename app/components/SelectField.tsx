@@ -15,6 +15,12 @@ type SelectFieldProps<T extends FieldValues> = {
   bgWhite?: boolean;
   register: UseFormRegister<T>;
   setValueAs?: (v: string) => number | boolean | null;
+  /**
+   * Fields whose validation depends on this one. A resolver only re-checks the
+   * field that changed, so without this a cross-field error would stay until
+   * the next submit.
+   */
+  deps?: Path<T>[];
   errors: FieldErrors<T>;
   options: SelectOption[];
 };
@@ -26,6 +32,7 @@ export function SelectField<T extends FieldValues>({
   register,
   errors,
   setValueAs,
+  deps,
   bgWhite = false,
   className = "",
 }: SelectFieldProps<T>) {
@@ -39,7 +46,7 @@ export function SelectField<T extends FieldValues>({
       className={className}
       labelBg={bgWhite ? "bg-white dark:bg-gray-950" : undefined}
       errorMessage={errorMessage ?? ""}
-      {...register(name, setValueAs ? { setValueAs } : {})}
+      {...register(name, { setValueAs, deps })}
     />
   );
 }

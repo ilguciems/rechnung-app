@@ -1,3 +1,4 @@
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
@@ -14,8 +15,26 @@ vi.mock("react-hot-toast", () => ({
   error: vi.fn(),
 }));
 
+// The app's query client is a module-level singleton in the browser, so a
+// company fetched by one test would otherwise be served stale to the next.
+let queryClient: QueryClient | undefined;
+
+function CaptureQueryClient() {
+  queryClient = useQueryClient();
+  return null;
+}
+
+const renderCompanySection = () =>
+  renderWithIntl(
+    <>
+      <CaptureQueryClient />
+      <CompanySection />
+    </>,
+  );
+
 beforeEach(() => {
   server.resetHandlers();
+  queryClient?.clear();
   vi.restoreAllMocks();
   vi.clearAllMocks();
 });
@@ -28,7 +47,7 @@ describe("CompanySection", () => {
       http.get(ROUTES.COMPANY, () => new HttpResponse(null, { status: 200 })),
     );
 
-    renderWithIntl(<CompanySection />);
+    renderCompanySection();
 
     expect(screen.getByText("Firmendaten eingeben")).toBeInTheDocument();
     expect(
@@ -158,8 +177,114 @@ describe("CompanySection", () => {
     expect(screen.getByText("Firmendaten bearbeiten")).toBeInTheDocument();
     expect(screen.queryByText("Firmendaten eingeben")).not.toBeInTheDocument();
   });
+  it("clears the tax number error as soon as the VAT id is typed", async () => {
+    const ui = userEvent.setup();
+    renderCompanySection();
+
+    await screen.findByText("Firmendaten bearbeiten");
+    await ui.click(screen.getByRole("button", { name: /speichern/i }));
+
+    expect(
+      await screen.findByText(
+        "Bitte geben Sie entweder die Steuernummer oder die USt-IdNr. an.",
+      ),
+    ).toBeInTheDocument();
+
+    await ui.type(
+      screen.getByLabelText("Umsatzsteuer-Identifikationsnummer"),
+      "DE123456789",
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText(
+          "Bitte geben Sie entweder die Steuernummer oder die USt-IdNr. an.",
+        ),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it("asks for the register number again when a legal form that needs one is chosen", async () => {
+    const ui = userEvent.setup();
+    renderCompanySection();
+
+    await screen.findByText("Firmendaten bearbeiten");
+    await ui.click(screen.getByRole("button", { name: /speichern/i }));
+    expect(
+      await screen.findByText(
+        "Handelsregisternummer ist für diese Rechtsform erforderlich.",
+      ),
+    ).toBeInTheDocument();
+
+    const legalForm = screen.getByLabelText("Rechtsform");
+    await ui.selectOptions(legalForm, "KLEINGEWERBE");
+    await waitFor(() => {
+      expect(
+        screen.queryByText(
+          "Handelsregisternummer ist für diese Rechtsform erforderlich.",
+        ),
+      ).not.toBeInTheDocument();
+    });
+
+    await ui.selectOptions(legalForm, "GMBH");
+    expect(
+      await screen.findByText(
+        "Handelsregisternummer ist für diese Rechtsform erforderlich.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("re-checks the IBAN and BIC when the country changes", async () => {
+    const ui = userEvent.setup();
+    server.use(
+      http.get(ROUTES.COMPANY, () =>
+        HttpResponse.json({
+          name: "Test Company",
+          legalForm: "KLEINGEWERBE",
+          street: "Teststraße",
+          houseNumber: "1",
+          zipCode: "12345",
+          city: "Test City",
+          country: "DE",
+          phone: "+49123456789",
+          email: "test@example.com",
+          // Missing on purpose: the failed submit is what turns revalidation
+          // on, without saving the company and resetting the form.
+          bank: "",
+          iban: "DE89 3704 0044 0532 0130 00",
+          bic: "INGDDEFFXXX",
+          steuernummer: "123/123/123",
+          isSubjectToVAT: false,
+          firstTaxRate: 19,
+          secondTaxRate: 7,
+        }),
+      ),
+    );
+    renderCompanySection();
+
+    await screen.findByText("Firmendaten bearbeiten");
+    // A change makes the form dirty, which is what enables the submit button.
+    await ui.type(screen.getByLabelText("Firmenname"), " GmbH");
+    await ui.click(screen.getByRole("button", { name: /speichern/i }));
+    expect(
+      await screen.findByText("Bank ist erforderlich"),
+    ).toBeInTheDocument();
+
+    const country = screen.getByLabelText("Land");
+    await ui.clear(country);
+    await ui.type(country, "Österreich");
+    await ui.keyboard("{Enter}");
+
+    expect(
+      await screen.findByText('IBAN sollte mit "AT" beginnen'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('BIC sollte den Ländercode "AT" enthalten'),
+    ).toBeInTheDocument();
+  });
+
   it("renders existing company", async () => {
-    renderWithIntl(<CompanySection />);
+    renderCompanySection();
 
     expect(
       await screen.findByText("Firmendaten bearbeiten"),

@@ -116,6 +116,26 @@ const cases = [
       },
     }),
   },
+  {
+    // Phase 9: a Leitweg-ID as the buyer's electronic address (BT-49, scheme
+    // 0204) and a supplier number the buyer assigned as the seller identifier
+    // (BT-29) — both must survive the KoSIT validator.
+    name: "leitweg-id",
+    document: toEInvoice({
+      profile: "XRechnung",
+      company,
+      invoice: {
+        ...invoice,
+        invoiceNumber: "INV-2026-0003",
+        customerElectronicAddress: "04011000-12345-34",
+        customerElectronicAddressScheme: "0204",
+        sellerIdentifier: "SUPPLIER-42",
+        items: [
+          { description: "Beratung", quantity: 2, unitPrice: 95, taxRate: 19 },
+        ],
+      },
+    }),
+  },
 ];
 
 const outDir = path.resolve(process.argv[2] ?? ".xml-fixtures");

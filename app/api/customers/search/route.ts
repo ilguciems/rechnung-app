@@ -58,6 +58,9 @@ export async function GET(req: Request) {
           email: true,
           phone: true,
           isBusiness: true,
+          electronicAddress: true,
+          electronicAddressScheme: true,
+          sellerIdentifier: true,
         },
         orderBy: { name: "asc" },
         take: 10,
@@ -77,6 +80,9 @@ export async function GET(req: Request) {
           customerEmail: customer.email,
           customerPhone: customer.phone,
           customerIsBusiness: customer.isBusiness,
+          customerElectronicAddress: customer.electronicAddress,
+          customerElectronicAddressScheme: customer.electronicAddressScheme,
+          sellerIdentifier: customer.sellerIdentifier,
         })),
       );
     }

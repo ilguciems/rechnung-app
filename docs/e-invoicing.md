@@ -482,23 +482,33 @@ later).
 - `BG-14` (a period instead of a single date) stays open: needed only for services billed per period, and
   a second date pair for a case nobody has asked for yet.
 
-### Phase 9 — buyer and seller identifiers (planned)
+### Phase 9 — buyer and seller identifiers (done)
 
 Two gaps that today bend or refuse an otherwise valid document, with no change to the arithmetic.
 
-- **Seller identifier (BT-29).** A `Company.sellerIdentifier` column, frozen into `CompanySnapshot`
-  like the other identifiers. The mapper uses it first and keeps the current fallback (the tax number
-  when neither a register entry nor a VAT ID exists) only while the field is empty.
-- **Electronic address (BT-34 / BT-49).** The customer's email is the only address we hold, sent under
-  EAS `EM`, so a recipient without one cannot get an XRechnung. Add optional `Customer.electronicAddress`
-  and `electronicAddressScheme` with the three schemes we can vouch for — `EM` (email), `0204`
-  (Leitweg-ID) and `0088` (GLN) — as a select in the customer form. Both are frozen on the invoice next
-  to `customerEmail`; an empty address falls back to the email under `EM`, as today.
-- The refusal does not move: an XRechnung with no usable address is still `missingBuyerElectronicAddress`,
-  and the route message names the customer field that is missing.
-- **Done when** a Leitweg-ID is emitted as `cbc:EndpointID@schemeID="0204"` and a KoSIT fixture with one
-  passes, `EM` documents are unchanged, and a company with a supplier number emits it as
-  `cac:PartyIdentification`.
+- **Seller identifier (BT-29).** BT-29 is the supplier number the buyer assigned ("Lieferantennummer"),
+  so it is a trait of the customer: `Customer.sellerIdentifier`, frozen as `Invoice.sellerIdentifier`
+  next to the customer fields. The mapper prefers it and keeps the tax-number fallback only while the
+  field is empty. Emitted as `cac:PartyIdentification/cbc:ID`.
+- **Electronic address (BT-34 / BT-49).** `Customer.electronicAddress` and `electronicAddressScheme`
+  (frozen as `Invoice.customerElectronicAddress` / `customerElectronicAddressScheme` next to
+  `customerEmail`), with the three schemes in `lib/einvoice/electronic-address.ts`: `EM` (email),
+  `0204` (Leitweg-ID) and `0088` (GLN). The fields appear in the invoice form only while the e-invoice
+  switch is on, next to the B2B checkbox, and only for a business customer; the autocomplete fills them
+  from the customer master. An empty address falls back to the email under `EM`, as before; the
+  unknown-scheme guard in `toPdfInvoice` keeps free text from the database out of the XML.
+  A routing scheme makes the address required: the label drops "(optional)", and
+  `electronicAddressErrorMessage` (the same helper the schema uses) reports a missing or wrongly
+  shaped value while the user types. The form derives that message from the watched values instead of
+  the resolver error, because react-hook-form only re-checks the field that changed and a schema
+  refinement is skipped while another field fails with an aborting issue (an empty price).
+- The refusal does not move: an XRechnung with no usable address is still `missingBuyerElectronicAddress`.
+- **Verified**: `lib/__tests__/einvoice-mapping.test.ts` (scheme kept, fallback EM, XRechnung accepted
+  without email when a Leitweg-ID is recorded, explicit seller identifier wins),
+  `lib/__tests__/einvoice-engine.test.ts` (`cbc:EndpointID@schemeID="0204"`, `cac:PartyIdentification`)
+  and `app/components/__tests__/InvoiceSectionB2B.test.tsx` (hidden for a private customer, label and
+  message follow the scheme, picking a customer clears a stale message);
+  `scripts/render-einvoice-fixtures.ts` gains the `leitweg-id` case for the KoSIT CI job.
 
 ### Phase 10 — reverse charge (§13b UStG) (planned)
 
@@ -610,6 +620,11 @@ The one remaining case that changes what a document says.
 ## 12. Open questions
 
 Items 1–4 are planned as Phases 9–11 in §8; item 5 waits for a customer that needs it.
+
+**Work order decided on 2026-12-20:** Phase 9 and the draft edit of
+[rechnungskorrektur.md](rechnungskorrektur.md) §5 first, then Phase 10 (reverse charge), then Phase 11
+(refund date) followed by the `CORRECTION` document; `BG-14` waits for demand. The decisions for the
+correction variants are in [rechnungskorrektur.md](rechnungskorrektur.md) §5.7 and §6.
 
 1. **Reverse charge (§13b UStG)** — construction and similar trades need it; the data model needs the
    buyer's VAT ID and a tax treatment per document first. Planned as Phase 10.

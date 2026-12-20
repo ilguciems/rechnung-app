@@ -7,6 +7,7 @@ export type InvoicePreviewItem = {
   id: string;
   description: string;
   quantity: number;
+  unitCode: string | null;
   unitPrice: number;
   taxRate: number | null;
 };
@@ -43,11 +44,19 @@ export type InvoicePreviewData = {
   customerZipCode: string;
   customerCity: string;
   customerCountry: string;
+  customerEmail: string | null;
+  customerPhone: string | null;
+  customerIsBusiness: boolean;
+  customerElectronicAddress: string | null;
+  customerElectronicAddressScheme: string | null;
+  sellerIdentifier: string | null;
+  buyerReference: string | null;
   createdAt: string;
   /** BT-72 from the form; null means "the invoice date". */
   serviceDate: string | null;
   status: "OPEN" | "PAID" | "ISSUED" | "CANCELLED";
   documentType: "INVOICE" | "STORNO";
+  deliveryMethod: "EMAIL" | "POST";
   paidAtIssue: boolean;
   paymentMethod: string | null;
   stornoOf: { invoiceNumber: string; createdAt: string } | null;
@@ -55,11 +64,12 @@ export type InvoicePreviewData = {
   companySnapshot: InvoicePreviewCompany | null;
 };
 
-export function useInvoicePreview(id: string) {
+export function useInvoicePreview(id: string | null) {
   return useQuery<InvoicePreviewData, Error>({
     queryKey: ["invoice-preview", id],
+    enabled: Boolean(id),
     queryFn: async () => {
-      const res = await fetch(ROUTES.INVOICE(id));
+      const res = await fetch(ROUTES.INVOICE(id as string));
 
       if (!res.ok) {
         const data = await res.json().catch(() => null);

@@ -42,6 +42,7 @@ import {
   useStornoPreview,
 } from "./useStornoPreview";
 import { useToggleInvoicePaid } from "./useToggleInvoicePaid";
+import { useUpdateInvoice } from "./useUpdateInvoice";
 
 export type {
   ChartDataType,
@@ -82,5 +83,6 @@ export {
   useStats,
   useStornoPreview,
   useToggleInvoicePaid,
+  useUpdateInvoice,
   useUpdateOrganizationName,
 };

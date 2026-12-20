@@ -130,6 +130,27 @@ describe("toEngineInvoice", () => {
     expect(party["cac:PartyIdentification"]).toBeUndefined();
   });
 
+  it("uses the buyer's supplier number as the seller identifier", () => {
+    const party = engine(
+      { sellerIdentifier: "SUPPLIER-42" },
+      { ustId: "DE123456789" },
+    )["cac:AccountingSupplierParty"]["cac:Party"];
+
+    expect(party["cac:PartyIdentification"]).toEqual([
+      { "cbc:ID": "SUPPLIER-42" },
+    ]);
+  });
+
+  it("writes a Leitweg-ID with the 0204 scheme as the buyer's endpoint", () => {
+    const party = engine({
+      customerElectronicAddress: "04011000-12345-34",
+      customerElectronicAddressScheme: "0204",
+    })["cac:AccountingCustomerParty"]["cac:Party"];
+
+    expect(party["cbc:EndpointID"]).toBe("04011000-12345-34");
+    expect(party["cbc:EndpointID@schemeID"]).toBe("0204");
+  });
+
   it("gives an exempt document a zero rate and the exemption reason", () => {
     const document = engine({}, { isSubjectToVAT: false, ustId: null });
     const [line] = document["cac:InvoiceLine"];

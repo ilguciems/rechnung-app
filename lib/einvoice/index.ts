@@ -1,3 +1,11 @@
+export {
+  DEFAULT_ELECTRONIC_ADDRESS_SCHEME,
+  ELECTRONIC_ADDRESS_SCHEMES,
+  type ElectronicAddressProblem,
+  type ElectronicAddressScheme,
+  electronicAddressProblem,
+  isElectronicAddressScheme,
+} from "./electronic-address";
 export { renderXRechnung } from "./render";
 export {
   type EInvoiceCompanyInput,

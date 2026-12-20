@@ -7,6 +7,7 @@ import { type InvoiceStatus, Prisma } from "@/app/generated/prisma/client";
 import { logActivity } from "@/lib/activity-log";
 import { auth } from "@/lib/auth";
 import { resolveCustomer } from "@/lib/customer";
+import { DEFAULT_ELECTRONIC_ADDRESS_SCHEME } from "@/lib/einvoice/electronic-address";
 import { isMailConfigured } from "@/lib/email-capability";
 import { toInvoiceAmounts } from "@/lib/money";
 import { prisma } from "@/lib/prisma-client";
@@ -121,6 +122,7 @@ export async function GET(req: Request) {
             items: true,
             stornoOf: { select: { id: true, invoiceNumber: true } },
             stornos: { select: { id: true, invoiceNumber: true } },
+            archives: { select: { id: true }, take: 1 },
             companySnapshot: { select: { eInvoiceEnabled: true } },
           },
           orderBy: { createdAt: "desc" },
@@ -128,18 +130,29 @@ export async function GET(req: Request) {
           take: pageSize,
         }),
       ]);
-      const invoicesWithOverduePaymentLevel = invoices.map((invoice) =>
-        toInvoiceAmounts({
-          ...invoice,
+      const invoicesWithOverduePaymentLevel = invoices.map((invoice) => {
+        const { archives, ...row } = invoice;
+        const editable =
+          invoice.documentType === "INVOICE" &&
+          invoice.status === "OPEN" &&
+          invoice.dispatchedAt === null &&
+          invoice.invoiceSentAt === null &&
+          archives.length === 0 &&
+          invoice.stornos.length === 0 &&
+          (membership.role === "admin" || invoice.createdByUserId === userId);
+
+        return toInvoiceAmounts({
+          ...row,
           // The XML action is only offered for a document that was issued as an
           // e-invoice; a later switch-on does not turn old PDFs into e-invoices,
           // and a private customer (B2C) never gets one.
           eInvoiceEnabled:
             (invoice.companySnapshot?.eInvoiceEnabled ?? false) &&
             invoice.customerIsBusiness !== false,
+          editable,
           overduePaymentLevel: calculateOverduePaymentLevel(invoice),
-        }),
-      );
+        });
+      });
 
       return NextResponse.json({
         data: invoicesWithOverduePaymentLevel,
@@ -252,6 +265,13 @@ export async function POST(req: Request) {
     // Resolve the customer master data; the invoice keeps its own copy of the
     // address as an immutable snapshot.
     const customerIsBusiness = data.customerIsBusiness ?? true;
+    const customerElectronicAddress =
+      data.customerElectronicAddress?.trim() || null;
+    const customerElectronicAddressScheme = customerElectronicAddress
+      ? (data.customerElectronicAddressScheme ??
+        DEFAULT_ELECTRONIC_ADDRESS_SCHEME)
+      : null;
+    const sellerIdentifier = data.sellerIdentifier?.trim() || null;
     const customer = await resolveCustomer(
       companyId,
       {
@@ -265,7 +285,12 @@ export async function POST(req: Request) {
         email: data.customerEmail,
         phone: data.customerPhone,
       },
-      customerIsBusiness,
+      {
+        isBusiness: customerIsBusiness,
+        electronicAddress: data.customerElectronicAddress,
+        electronicAddressScheme: data.customerElectronicAddressScheme,
+        sellerIdentifier: data.sellerIdentifier,
+      },
     );
 
     const invoice = await prisma.$transaction(async (tx) => {
@@ -323,6 +348,9 @@ export async function POST(req: Request) {
           buyerReference: data.buyerReference?.trim() || null,
           customerPhone: data.customerPhone?.trim() || null,
           customerIsBusiness,
+          customerElectronicAddress,
+          customerElectronicAddressScheme,
+          sellerIdentifier,
 
           items: {
             create: data.items.map((item) => ({

@@ -65,6 +65,9 @@ const original = () => ({
   customerEmail: "ada@example.com",
   customerPhone: null,
   customerIsBusiness: true,
+  customerElectronicAddress: "04011000-12345-34",
+  customerElectronicAddressScheme: "0204",
+  sellerIdentifier: "SUPPLIER-42",
   items: [
     {
       id: "item-1",
@@ -165,6 +168,20 @@ describe("POST /api/invoices/[id]/storno", () => {
     expect(mocks.stornoCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ customerIsBusiness: false }),
+      }),
+    );
+  });
+
+  it("keeps the buyer's electronic address and supplier number on the correction", async () => {
+    await post({ items: [{ itemId: "item-1", quantity: 2 }] });
+
+    expect(mocks.stornoCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          customerElectronicAddress: "04011000-12345-34",
+          customerElectronicAddressScheme: "0204",
+          sellerIdentifier: "SUPPLIER-42",
+        }),
       }),
     );
   });
