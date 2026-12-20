@@ -276,6 +276,9 @@ describe("PUT /api/invoices/[id] (draft edit)", () => {
     customerIsBusiness: true,
     customerElectronicAddress: null,
     customerElectronicAddressScheme: null,
+    sellerIdentifier: null,
+    customerVatId: null,
+    taxTreatment: "STANDARD",
     buyerReference: null,
     serviceDate: null,
     items: [
@@ -428,6 +431,41 @@ describe("PUT /api/invoices/[id] (draft edit)", () => {
         }),
       }),
     );
+  });
+
+  it("stores the reverse charge treatment and the buyer's VAT identifier with the draft", async () => {
+    mocks.findUnique.mockResolvedValue(draft());
+
+    await put({
+      ...putBody,
+      taxTreatment: "REVERSE_CHARGE",
+      customerVatId: "de123456789",
+    });
+
+    expect(mocks.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          taxTreatment: "REVERSE_CHARGE",
+          customerVatId: "DE123456789",
+        }),
+      }),
+    );
+  });
+
+  it("refuses reverse charge on a draft of a company that charges no VAT", async () => {
+    mocks.findUnique.mockResolvedValue(
+      draft({ companySnapshot: { isSubjectToVAT: false } }),
+    );
+
+    const { response, body } = await put({
+      ...putBody,
+      taxTreatment: "REVERSE_CHARGE",
+      customerVatId: "DE123456789",
+    });
+
+    expect(response.status).toBe(400);
+    expect(body.error).toBe("reverseChargeNotVatLiable");
+    expect(mocks.updateMany).not.toHaveBeenCalled();
   });
 
   it("refuses a dispatched invoice", async () => {

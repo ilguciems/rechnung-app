@@ -1,10 +1,19 @@
 import { roundAmount } from "@/lib/money";
+import { documentChargesVat, type TaxTreatment } from "@/lib/tax-treatment";
 
 type TotalsItem = {
   quantity: number;
   unitPrice: number;
   taxRate?: number | null;
 };
+
+/** What decides whether a document adds VAT: the company and the treatment. */
+export type InvoiceTotalsOptions = {
+  isSubjectToVAT: boolean;
+  /** §13b UStG: a reverse charge document shows no VAT, whatever the company does. */
+  taxTreatment?: TaxTreatment | null;
+};
+
 export type InvoiceTotals = {
   /** Sum of the line amounts without the VAT they include. */
   netTotal: number;
@@ -24,13 +33,14 @@ export const getItemGrossTotal = (item: TotalsItem): number =>
  * Prices are stored VAT included, so the net amount is derived from them. A
  * company that does not charge VAT never divides: its stored price is already
  * the amount the customer owes, and a rate that an old item still carries must
- * not shrink it.
+ * not shrink it. The same holds for a reverse charge document — whoever owes
+ * the VAT, the invoice states the price as it was agreed.
  */
 export const getItemNetTotal = (
   item: TotalsItem,
-  { isSubjectToVAT }: { isSubjectToVAT: boolean },
+  { isSubjectToVAT, taxTreatment }: InvoiceTotalsOptions,
 ): number =>
-  isSubjectToVAT
+  documentChargesVat(isSubjectToVAT, taxTreatment)
     ? item.quantity * (item.unitPrice / (1 + getItemTaxRate(item) / 100))
     : getItemGrossTotal(item);
 
@@ -47,14 +57,17 @@ export const getItemNetTotal = (
  */
 export function computeInvoiceTotals(
   items: readonly TotalsItem[],
-  { isSubjectToVAT }: { isSubjectToVAT: boolean },
+  { isSubjectToVAT, taxTreatment }: InvoiceTotalsOptions,
 ): InvoiceTotals {
+  const chargesVat = documentChargesVat(isSubjectToVAT, taxTreatment);
   let netTotal = 0;
   const netByRate = new Map<number, number>();
 
   for (const item of items) {
     const rate = getItemTaxRate(item);
-    const itemNet = roundAmount(getItemNetTotal(item, { isSubjectToVAT }));
+    const itemNet = roundAmount(
+      getItemNetTotal(item, { isSubjectToVAT, taxTreatment }),
+    );
 
     netTotal += itemNet;
     netByRate.set(rate, (netByRate.get(rate) ?? 0) + itemNet);
@@ -63,7 +76,7 @@ export function computeInvoiceTotals(
   const vatByRate: Record<number, number> = {};
 
   for (const [rate, basis] of netByRate) {
-    if (!isSubjectToVAT || rate <= 0) continue;
+    if (!chargesVat || rate <= 0) continue;
 
     vatByRate[rate] = roundAmount((basis * rate) / 100);
   }
@@ -76,6 +89,6 @@ export function computeInvoiceTotals(
     netTotal: roundAmount(netTotal),
     vatByRate,
     vatTotal,
-    grossTotal: roundAmount(isSubjectToVAT ? netTotal + vatTotal : netTotal),
+    grossTotal: roundAmount(chargesVat ? netTotal + vatTotal : netTotal),
   };
 }

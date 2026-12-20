@@ -169,6 +169,38 @@ describe("toEngineInvoice", () => {
     });
   });
 
+  it("writes category AE, the buyer's VAT ID and BT-80 under reverse charge", () => {
+    const document = engine({
+      taxTreatment: "REVERSE_CHARGE",
+      customerVatId: "DE123456789",
+    });
+    const [line] = document["cac:InvoiceLine"];
+    const [total] = document["cac:TaxTotal"];
+    const buyer = document["cac:AccountingCustomerParty"]["cac:Party"];
+
+    expect(line["cac:Item"]["cac:ClassifiedTaxCategory"]).toMatchObject({
+      "cbc:ID": "AE",
+      "cbc:Percent": "0",
+    });
+    expect(total["cac:TaxSubtotal"]?.[0]["cac:TaxCategory"]).toMatchObject({
+      "cbc:ID": "AE",
+      "cbc:Percent": "0",
+      "cbc:TaxExemptionReason": expect.stringContaining("§ 13b UStG"),
+    });
+    expect(total["cbc:TaxAmount"]).toBe("0.00");
+    // BT-48 and BT-80: what BR-AE-10 asks for.
+    expect(buyer["cac:PartyTaxScheme"]).toEqual({
+      "cbc:CompanyID": "DE123456789",
+      "cac:TaxScheme": { "cbc:ID": "VAT" },
+    });
+    expect(document["cac:Delivery"]).toEqual({
+      "cbc:ActualDeliveryDate": "2026-01-02",
+      "cac:DeliveryLocation": {
+        "cac:Address": { "cac:Country": { "cbc:IdentificationCode": "DE" } },
+      },
+    });
+  });
+
   it("transfers a paid-at-issue document without a due date", () => {
     const document = engine({ paidAtIssue: true, paymentMethod: "Vorkasse" });
 

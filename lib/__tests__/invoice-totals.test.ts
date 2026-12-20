@@ -35,6 +35,20 @@ describe("computeInvoiceTotals", () => {
     expect(totals.grossTotal).toBeCloseTo(288.5, 10);
   });
 
+  it("shows no VAT on a reverse charge document of a taxable company", () => {
+    // §13b UStG: the recipient owes the tax, so the stored 65 per hour is the
+    // amount owed — not gross and never divided, whatever a rate still says.
+    const totals = computeInvoiceTotals([item(8, 65, 19)], {
+      isSubjectToVAT: true,
+      taxTreatment: "REVERSE_CHARGE",
+    });
+
+    expect(totals.vatByRate).toEqual({});
+    expect(totals.vatTotal).toBe(0);
+    expect(totals.netTotal).toBe(520);
+    expect(totals.grossTotal).toBe(520);
+  });
+
   it("matches the printed row of a small business invoice", () => {
     const single = item(1, 20, 19);
     const totals = computeInvoiceTotals([single], { isSubjectToVAT: false });

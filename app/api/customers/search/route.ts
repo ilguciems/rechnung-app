@@ -61,6 +61,7 @@ export async function GET(req: Request) {
           electronicAddress: true,
           electronicAddressScheme: true,
           sellerIdentifier: true,
+          vatId: true,
         },
         orderBy: { name: "asc" },
         take: 10,
@@ -83,6 +84,7 @@ export async function GET(req: Request) {
           customerElectronicAddress: customer.electronicAddress,
           customerElectronicAddressScheme: customer.electronicAddressScheme,
           sellerIdentifier: customer.sellerIdentifier,
+          customerVatId: customer.vatId,
         })),
       );
     }

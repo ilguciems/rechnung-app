@@ -6,6 +6,7 @@ import {
   getItemGrossTotal,
   getItemTaxRate,
 } from "@/lib/invoice-totals";
+import { documentChargesVat, type TaxTreatment } from "@/lib/tax-treatment";
 import { unitShortLabel } from "@/lib/units";
 
 const euro = (value: number) => `${value.toFixed(2)} €`;
@@ -29,11 +30,14 @@ const quantityWithUnit = (item: Item) => {
 export function InvoiceItems({
   items,
   isSubjectToVAT,
+  taxTreatment,
 }: {
   items: Item[];
   isSubjectToVAT: boolean;
+  taxTreatment?: TaxTreatment | null;
 }) {
   const t = useTranslations("invoicesList.preview");
+  const chargesVat = documentChargesVat(isSubjectToVAT, taxTreatment);
 
   return (
     <>
@@ -56,7 +60,7 @@ export function InvoiceItems({
                 <dt className="text-gray-500">{t("unitPrice")}</dt>
                 <dd>{euro(item.unitPrice)}</dd>
               </div>
-              {isSubjectToVAT && (
+              {chargesVat && (
                 <div className="flex gap-1.5">
                   <dt className="text-gray-500">{t("vatRate")}</dt>
                   <dd>{getItemTaxRate(item)}%</dd>
@@ -86,7 +90,7 @@ export function InvoiceItems({
             <th scope="col" className="py-1 pr-2 text-right font-bold">
               {t("unitPrice")}
             </th>
-            {isSubjectToVAT && (
+            {chargesVat && (
               <th scope="col" className="py-1 pr-2 text-right font-bold">
                 {t("vatRate")}
               </th>
@@ -103,7 +107,7 @@ export function InvoiceItems({
               <td className="py-2 pr-2 wrap-break-word">{item.description}</td>
               <td className="py-2 pr-2 text-right">{quantityWithUnit(item)}</td>
               <td className="py-2 pr-2 text-right">{euro(item.unitPrice)}</td>
-              {isSubjectToVAT && (
+              {chargesVat && (
                 <td className="py-2 pr-2 text-right">
                   {getItemTaxRate(item)}%
                 </td>
@@ -122,16 +126,19 @@ export function InvoiceItems({
 export function InvoiceTotals({
   items,
   isSubjectToVAT,
+  taxTreatment,
 }: {
   items: { quantity: number; unitPrice: number; taxRate: number | null }[];
   isSubjectToVAT: boolean;
+  taxTreatment?: TaxTreatment | null;
 }) {
   const t = useTranslations("invoicesList.preview");
-  const totals = computeInvoiceTotals(items, { isSubjectToVAT });
+  const chargesVat = documentChargesVat(isSubjectToVAT, taxTreatment);
+  const totals = computeInvoiceTotals(items, { isSubjectToVAT, taxTreatment });
 
   return (
     <div className="mt-4 flex flex-col items-stretch gap-1 text-sm sm:items-end">
-      {isSubjectToVAT ? (
+      {chargesVat ? (
         <>
           <div className="flex justify-between gap-6 sm:w-72">
             <span className="text-gray-600">{t("net")}</span>
@@ -154,7 +161,11 @@ export function InvoiceTotals({
             <span>{t("amount")}</span>
             <span>{euro(totals.grossTotal)}</span>
           </div>
-          <p className="mt-2 text-xs text-gray-600">{t("smallBusinessNote")}</p>
+          <p className="mt-2 text-xs text-gray-600">
+            {taxTreatment === "REVERSE_CHARGE"
+              ? t("reverseChargeNote")
+              : t("smallBusinessNote")}
+          </p>
         </>
       )}
     </div>

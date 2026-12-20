@@ -13,7 +13,9 @@ import {
   isValidIbanChecksum,
 } from "@/lib/iban-utils";
 import { normalizePhone } from "@/lib/phone-utils";
+import { TAX_TREATMENTS } from "@/lib/tax-treatment";
 import { UNIT_CODES } from "@/lib/units";
+import { vatIdErrorMessage } from "@/lib/vat-id";
 
 export const EInvoiceFormatEnum = z.enum(["HYBRID", "BOTH"]);
 
@@ -310,6 +312,19 @@ export const invoiceSchema = z
     // the behaviour they had, and a private customer is always explicit.
     customerIsBusiness: z.boolean().optional(),
 
+    // §13b UStG: the recipient owes the VAT. Per document; absent means the
+    // standard treatment, as every row and fixture that predates it.
+    taxTreatment: z.enum(TAX_TREATMENTS).optional(),
+
+    // BT-48: the buyer's VAT identifier; mandatory under reverse charge
+    // (BR-AE-10) and useful on any invoice to a business.
+    customerVatId: z
+      .string()
+      .trim()
+      .max(20, "USt-IdNr. ist zu lang")
+      .optional()
+      .nullable(),
+
     // BT-49: an optional electronic address (Leitweg-ID, GLN, email) with its
     // EAS scheme. Empty falls back to the email under the email scheme.
     customerElectronicAddress: z
@@ -374,6 +389,33 @@ export const invoiceSchema = z
           code: "custom",
           path: ["customerElectronicAddress"],
           message,
+        });
+      }
+    }
+
+    // §13b UStG works between entrepreneurs only, and a reverse charge
+    // document needs the buyer's VAT identifier (BR-AE-10, fatal). A private
+    // customer has neither: the fields are hidden there, so nothing to check.
+    const reverseCharge = data.taxTreatment === "REVERSE_CHARGE";
+
+    if (reverseCharge && data.customerIsBusiness === false) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["taxTreatment"],
+        message: "Reverse Charge ist nur für Geschäftskunden möglich",
+      });
+    }
+
+    if (data.customerIsBusiness !== false) {
+      const vatIdError = vatIdErrorMessage(data.customerVatId, {
+        required: reverseCharge,
+      });
+
+      if (vatIdError) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["customerVatId"],
+          message: vatIdError,
         });
       }
     }

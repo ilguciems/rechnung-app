@@ -24,6 +24,8 @@ const ERROR_KEYS = {
   missingSellerTaxIdentifier: "einvoiceMissingTaxIdentifier",
   missingSellerContact: "einvoiceMissingSellerContact",
   missingBuyerElectronicAddress: "einvoiceMissingBuyerElectronicAddress",
+  missingBuyerVatId: "einvoiceMissingBuyerVatId",
+  reverseChargeNotVatLiable: "einvoiceReverseChargeNotVatLiable",
   missingLine: "einvoiceMissingLine",
   missingPrecedingInvoice: "einvoiceMissingPrecedingInvoice",
   invalidCountry: "einvoiceInvalidCountry",

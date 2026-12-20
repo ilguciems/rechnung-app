@@ -12,8 +12,11 @@
  * against the standard rather than against someone's memory.
  */
 
-/** BT-151 / BT-118: S = standard rate, Z = zero rated, E = exempt (§19). */
-export type VatCategory = "S" | "Z" | "E";
+/**
+ * BT-151 / BT-118: S = standard rate, Z = zero rated, E = exempt (§19) and
+ * AE = VAT reverse charge (§13b UStG, the recipient owes the tax).
+ */
+export type VatCategory = "S" | "Z" | "E" | "AE";
 
 export type Party = {
   /** BT-27 / BT-44 */
@@ -28,7 +31,7 @@ export type Party = {
   postCode: string;
   /** BT-40 / BT-55: ISO 3166-1 alpha-2. */
   countryCode: string;
-  /** BT-31, seller only. */
+  /** BT-31 (seller) / BT-48 (buyer): the party's VAT identifier. */
   vatIdentifier?: string;
   /** BT-32, seller only. */
   taxIdentifier?: string;
@@ -84,7 +87,7 @@ export type TaxBreakdown = {
   basisAmount: number;
   /** BT-117 */
   taxAmount: number;
-  /** BT-120, required when the category is E. */
+  /** BT-120, required when the category is E or AE. */
   exemptionReason?: string;
 };
 
@@ -117,6 +120,12 @@ export type EInvoiceDocument = {
    * without one states the invoice date.
    */
   deliveryDate: string;
+  /**
+   * BT-80, ISO 3166-1 alpha-2: where the supply went. BR-AE-10 (fatal) wants it
+   * as soon as a line carries the reverse charge category, so a reverse charge
+   * document states the buyer's country here.
+   */
+  deliverToCountryCode?: string;
   /** BT-9, YYYY-MM-DD; absent when the document was paid at issue. */
   dueDate?: string;
   /** BT-5 */

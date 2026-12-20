@@ -12,6 +12,7 @@ import {
   PAYMENT_METHOD_LABEL_KEYS,
   PAYMENT_METHODS,
 } from "@/lib/payment-methods";
+import { DEFAULT_TAX_TREATMENT } from "@/lib/tax-treatment";
 import { DEFAULT_UNIT_CODE } from "@/lib/units";
 import { type Company, type Invoice, invoiceSchemaFor } from "@/lib/zod-schema";
 import EmailSettingHint from "./EmailSettingHint";
@@ -38,6 +39,8 @@ const defaultInvoiceValues = (company?: Company | null): Partial<Invoice> => ({
   customerElectronicAddress: "",
   customerElectronicAddressScheme: DEFAULT_ELECTRONIC_ADDRESS_SCHEME,
   sellerIdentifier: "",
+  customerVatId: "",
+  taxTreatment: DEFAULT_TAX_TREATMENT,
   paidAtIssue: false,
   paymentMethod: "",
   items: [

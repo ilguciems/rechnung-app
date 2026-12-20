@@ -1,6 +1,7 @@
 import { Prisma } from "@/app/generated/prisma/client";
 import { type CustomerAddress, customerKey } from "@/lib/customer-key";
 import { prisma } from "@/lib/prisma-client";
+import { normalizeVatId } from "@/lib/vat-id";
 
 export type CustomerTraits = {
   isBusiness?: boolean;
@@ -16,6 +17,11 @@ export type CustomerTraits = {
    * `undefined` leaves the master as it is, empty string clears it.
    */
   sellerIdentifier?: string | null;
+  /**
+   * BT-48: the buyer's VAT identifier. `undefined` leaves the master as it is,
+   * empty string clears it.
+   */
+  vatId?: string | null;
 };
 
 /**
@@ -45,6 +51,10 @@ export async function resolveCustomer(
     traits.sellerIdentifier === undefined
       ? undefined
       : traits.sellerIdentifier?.trim() || null;
+  const vatId =
+    traits.vatId === undefined
+      ? undefined
+      : normalizeVatId(traits.vatId) || null;
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const existing = await prisma.customer.findUnique({
@@ -56,6 +66,7 @@ export async function resolveCustomer(
         electronicAddress: true,
         electronicAddressScheme: true,
         sellerIdentifier: true,
+        vatId: true,
       },
     });
 
@@ -87,6 +98,10 @@ export async function resolveCustomer(
         existing.sellerIdentifier !== sellerIdentifier
       ) {
         changes.sellerIdentifier = sellerIdentifier;
+      }
+
+      if (vatId !== undefined && existing.vatId !== vatId) {
+        changes.vatId = vatId;
       }
 
       if (Object.keys(changes).length > 0) {
@@ -125,6 +140,7 @@ export async function resolveCustomer(
             electronicAddress: electronicAddress ?? null,
             electronicAddressScheme: electronicAddressScheme ?? null,
             sellerIdentifier: sellerIdentifier ?? null,
+            vatId: vatId ?? null,
           },
           select: { id: true, customerNumber: true },
         });

@@ -11,8 +11,10 @@ import { DEFAULT_ELECTRONIC_ADDRESS_SCHEME } from "@/lib/einvoice/electronic-add
 import { isMailConfigured } from "@/lib/email-capability";
 import { toInvoiceAmounts } from "@/lib/money";
 import { prisma } from "@/lib/prisma-client";
+import { DEFAULT_TAX_TREATMENT } from "@/lib/tax-treatment";
 import { DEFAULT_UNIT_CODE } from "@/lib/units";
 import { validateQuery } from "@/lib/validateQuery";
+import { normalizeVatId } from "@/lib/vat-id";
 import { invoiceSchemaFor } from "@/lib/zod-schema";
 
 const querySchema = z.object({
@@ -244,6 +246,17 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: t2("noCompanyData") }, { status: 400 });
     }
 
+    // §13b UStG needs a seller who charges VAT; the form hides the switch for
+    // everyone else and a client must not be able to smuggle it in.
+    const taxTreatment = data.taxTreatment ?? DEFAULT_TAX_TREATMENT;
+
+    if (taxTreatment === "REVERSE_CHARGE" && !companyData.isSubjectToVAT) {
+      return NextResponse.json(
+        { error: t2("reverseChargeNotVatLiable") },
+        { status: 400 },
+      );
+    }
+
     // 2. Find latest snapshot
     let snapshot = await prisma.companySnapshot.findFirst({
       where: { companyId: companyData.id },
@@ -272,6 +285,11 @@ export async function POST(req: Request) {
         DEFAULT_ELECTRONIC_ADDRESS_SCHEME)
       : null;
     const sellerIdentifier = data.sellerIdentifier?.trim() || null;
+    // A private customer has no VAT identifier: the hidden field must neither
+    // store one nor wipe what the master holds.
+    const customerVatId = customerIsBusiness
+      ? normalizeVatId(data.customerVatId) || null
+      : null;
     const customer = await resolveCustomer(
       companyId,
       {
@@ -290,6 +308,7 @@ export async function POST(req: Request) {
         electronicAddress: data.customerElectronicAddress,
         electronicAddressScheme: data.customerElectronicAddressScheme,
         sellerIdentifier: data.sellerIdentifier,
+        vatId: customerIsBusiness ? data.customerVatId : undefined,
       },
     );
 
@@ -351,6 +370,8 @@ export async function POST(req: Request) {
           customerElectronicAddress,
           customerElectronicAddressScheme,
           sellerIdentifier,
+          customerVatId,
+          taxTreatment,
 
           items: {
             create: data.items.map((item) => ({

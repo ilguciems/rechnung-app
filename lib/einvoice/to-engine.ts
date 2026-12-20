@@ -162,8 +162,39 @@ const buyerParty = (party: Party) => ({
   "cac:PostalAddress": postalAddress(
     party,
   ) as EngineBuyerParty["cac:PostalAddress"],
+  // BT-48: the buyer's VAT identifier rides on the VAT scheme, as the seller's
+  // BT-31 does. Mandatory on a reverse charge document (BR-AE-10, fatal).
+  ...(party.vatIdentifier
+    ? {
+        "cac:PartyTaxScheme": {
+          "cbc:CompanyID": party.vatIdentifier,
+          "cac:TaxScheme": { "cbc:ID": "VAT" },
+        },
+      }
+    : {}),
   "cac:PartyLegalEntity": { "cbc:RegistrationName": party.name },
 });
+
+/**
+ * BG-13: BT-72 sits in the delivery group, not at the document root, and a
+ * reverse charge document also names the country the supply went to (BT-80,
+ * BR-AE-10, fatal).
+ */
+const delivery = (document: EInvoiceDocument): EngineInvoice["cac:Delivery"] =>
+  ({
+    "cbc:ActualDeliveryDate": document.deliveryDate,
+    ...(document.deliverToCountryCode
+      ? {
+          "cac:DeliveryLocation": {
+            "cac:Address": {
+              "cac:Country": {
+                "cbc:IdentificationCode": document.deliverToCountryCode,
+              },
+            },
+          },
+        }
+      : {}),
+  }) as EngineInvoice["cac:Delivery"];
 
 const taxCategory = (category: VatCategory, rate: number) => ({
   "cbc:ID": category,
@@ -223,8 +254,7 @@ export function toEngineInvoice(document: EInvoiceDocument): Invoice {
     "cbc:ID": document.invoiceNumber,
     "cbc:IssueDate": document.issueDate,
     ...(document.dueDate ? { "cbc:DueDate": document.dueDate } : {}),
-    // BT-72 sits in the BG-13 delivery group, not at the document root.
-    "cac:Delivery": { "cbc:ActualDeliveryDate": document.deliveryDate },
+    "cac:Delivery": delivery(document),
     "cbc:InvoiceTypeCode": document.documentTypeCode,
     "cbc:DocumentCurrencyCode": document.currency,
     "cbc:BuyerReference": document.buyerReference,

@@ -8,7 +8,7 @@ import {
 } from "motion/react";
 import * as m from "motion/react-m";
 import { useTranslations } from "next-intl";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import {
   type Control,
   type FieldErrors,
@@ -23,7 +23,9 @@ import {
   DEFAULT_ELECTRONIC_ADDRESS_SCHEME,
   ELECTRONIC_ADDRESS_SCHEMES,
 } from "@/lib/einvoice/electronic-address";
+import { DEFAULT_TAX_TREATMENT, documentChargesVat } from "@/lib/tax-treatment";
 import { DEFAULT_UNIT_CODE, isUnitCode, UNIT_CODES } from "@/lib/units";
+import { vatIdErrorMessage } from "@/lib/vat-id";
 import {
   type Company,
   electronicAddressErrorMessage,
@@ -105,9 +107,30 @@ export function InvoiceFields({
     name: "items",
   });
 
-  const withVat = company?.isSubjectToVAT ?? false;
+  // §13b UStG is a per-document switch, offered only where it can apply: a
+  // company that charges VAT billing a business customer. BT-48 is required
+  // once it is on, and its message updates while the user types.
+  const taxTreatment =
+    useWatch({ control, name: "taxTreatment" }) ?? DEFAULT_TAX_TREATMENT;
+  const reverseCharge = taxTreatment === "REVERSE_CHARGE";
+  const customerVatId = useWatch({ control, name: "customerVatId" });
+  const vatIdError = vatIdErrorMessage(customerVatId, {
+    required: reverseCharge,
+  });
+
+  const withVatCompany = company?.isSubjectToVAT ?? false;
+  const chargesVat = documentChargesVat(withVatCompany, taxTreatment);
   const firstTaxRate = Number(company?.firstTaxRate ?? "0");
   const secondTaxRate = Number(company?.secondTaxRate ?? "0");
+
+  // The switch disappears when the customer turns out to be private; a stale
+  // REVERSE_CHARGE would otherwise block the submit on a hidden field.
+  useEffect(() => {
+    if (!company || reverseCharge === false) return;
+    if (!company.isSubjectToVAT || !isBusinessCustomer) {
+      setValue("taxTreatment", DEFAULT_TAX_TREATMENT, { shouldDirty: true });
+    }
+  }, [company, isBusinessCustomer, reverseCharge, setValue]);
 
   const handleCustomerSelect = (customer: Invoice) => {
     setValue("sellerIdentifier", customer.sellerIdentifier ?? "");
@@ -124,6 +147,7 @@ export function InvoiceFields({
     setValue("customerEmail", customer.customerEmail);
     setValue("customerPhone", customer.customerPhone);
     setValue("customerIsBusiness", customer.customerIsBusiness ?? true);
+    setValue("customerVatId", customer.customerVatId ?? "");
     setValue(
       "customerElectronicAddressScheme",
       customer.customerElectronicAddressScheme ??
@@ -134,6 +158,42 @@ export function InvoiceFields({
       customer.customerElectronicAddress ?? "",
     );
   };
+
+  // Own border only without the e-invoice switch; inside the customer card the
+  // block is one more grid child.
+  const reverseChargeBlock = withVatCompany ? (
+    <div
+      className={`col-span-2 ${
+        company?.eInvoiceEnabled
+          ? ""
+          : "rounded border border-gray-300 p-3 dark:border-gray-700"
+      }`}
+    >
+      <label className="flex cursor-pointer items-center gap-2">
+        <input
+          id="taxTreatment"
+          type="checkbox"
+          className="h-4 w-4"
+          checked={reverseCharge}
+          onChange={(event) =>
+            setValue(
+              "taxTreatment",
+              event.target.checked ? "REVERSE_CHARGE" : "STANDARD",
+              { shouldDirty: true },
+            )
+          }
+          aria-describedby="taxTreatment-hint"
+        />
+        <span>{t("reverseCharge")}</span>
+      </label>
+      <p
+        id="taxTreatment-hint"
+        className="mt-1 text-sm text-gray-500 dark:text-gray-400"
+      >
+        {t("reverseChargeHint")}
+      </p>
+    </div>
+  ) : null;
 
   return (
     <>
@@ -230,7 +290,7 @@ export function InvoiceFields({
         />
       </div>
 
-      {company?.eInvoiceEnabled && (
+      {company?.eInvoiceEnabled ? (
         <div className="rounded border border-gray-300 p-3 dark:border-gray-700">
           <label className="flex cursor-pointer items-center gap-2">
             <input
@@ -300,16 +360,51 @@ export function InvoiceFields({
                   <Input
                     name="sellerIdentifier"
                     label={t("sellerIdentifier")}
-                    className="col-span-2"
+                    className="col-span-2 sm:col-span-1"
                     register={register}
                     errors={errors}
                     hint={t("sellerIdentifierHint")}
                   />
+                  <Input
+                    name="customerVatId"
+                    label={t(
+                      reverseCharge
+                        ? "customerVatIdRequired"
+                        : "customerVatIdOptional",
+                    )}
+                    className="col-span-2 sm:col-span-1"
+                    register={register}
+                    errors={errors}
+                    hint={t("customerVatIdHint")}
+                    errorMessage={vatIdError ?? ""}
+                  />
+                  {reverseChargeBlock}
                 </m.div>
               )}
             </AnimatePresence>
           </LazyMotion>
         </div>
+      ) : (
+        // BT-48 and §13b apply to a paper invoice too, so the VAT fields stay
+        // when the company does not issue e-invoices.
+        isBusinessCustomer && (
+          <div className="grid grid-cols-2 gap-3">
+            <Input
+              name="customerVatId"
+              label={t(
+                reverseCharge
+                  ? "customerVatIdRequired"
+                  : "customerVatIdOptional",
+              )}
+              className="col-span-2 sm:col-span-1"
+              register={register}
+              errors={errors}
+              hint={t("customerVatIdHint")}
+              errorMessage={vatIdError ?? ""}
+            />
+            {reverseChargeBlock}
+          </div>
+        )
       )}
 
       {/* Items */}
@@ -367,14 +462,14 @@ export function InvoiceFields({
               if (product.unitCode && isUnitCode(product.unitCode)) {
                 setValue(`items.${idx}.unitCode`, product.unitCode);
               }
-              if (withVat && product.taxRate != null) {
+              if (chargesVat && product.taxRate != null) {
                 setValue(`items.${idx}.taxRate`, product.taxRate);
               }
             }}
           />
           <div
             className={`mt-3 grid grid-cols-2 gap-2 ${
-              withVat ? "sm:grid-cols-4" : "sm:grid-cols-3"
+              chargesVat ? "sm:grid-cols-4" : "sm:grid-cols-3"
             }`}
           >
             <Input
@@ -396,7 +491,7 @@ export function InvoiceFields({
               errors={errors}
               bgWhite
             />
-            {withVat && (
+            {chargesVat && (
               <SelectField
                 name={`items.${idx}.taxRate`}
                 label={t("taxRate")}
@@ -413,7 +508,7 @@ export function InvoiceFields({
             )}
             <Input
               bgWhite
-              className={withVat ? undefined : "col-span-2 sm:col-span-1"}
+              className={chargesVat ? undefined : "col-span-2 sm:col-span-1"}
               name={`items.${idx}.unitPrice`}
               inputMode="decimal"
               step="0.01"

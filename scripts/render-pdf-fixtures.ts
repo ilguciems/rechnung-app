@@ -110,6 +110,22 @@ write(
   await generateInvoicePDF(invoice as never, company as never),
 );
 
+// §13b UStG: the page shows no VAT column, prints the reverse charge note and
+// names the buyer's VAT identifier — on a company that otherwise charges VAT.
+write(
+  "reverse-charge.pdf",
+  await generateInvoicePDF(
+    {
+      ...invoice,
+      invoiceNumber: "INV-2026-0003",
+      customerVatId: "DE123456789",
+      taxTreatment: "REVERSE_CHARGE",
+      items: invoice.items.map((item) => ({ ...item, taxRate: 19 })),
+    } as never,
+    { ...company, isSubjectToVAT: true, ustId: "DE123456789" } as never,
+  ),
+);
+
 write(
   "storno.pdf",
   await generateInvoicePDF(

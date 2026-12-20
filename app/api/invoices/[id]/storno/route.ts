@@ -217,6 +217,11 @@ export async function POST(
             customerElectronicAddressScheme:
               original.customerElectronicAddressScheme,
             sellerIdentifier: original.sellerIdentifier,
+            // A credit note states the same treatment as what it reverses: an
+            // ordinary storno keeps the VAT, a §13b one keeps the recipient
+            // liable and needs the same VAT identifier.
+            customerVatId: original.customerVatId,
+            taxTreatment: original.taxTreatment,
             // A credit note states the same performance date as what it reverses.
             serviceDate: original.serviceDate,
             items: {

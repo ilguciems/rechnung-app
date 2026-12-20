@@ -50,6 +50,9 @@ export type InvoicePreviewData = {
   customerElectronicAddress: string | null;
   customerElectronicAddressScheme: string | null;
   sellerIdentifier: string | null;
+  /** §13b UStG treatment frozen with the document. */
+  taxTreatment?: "STANDARD" | "REVERSE_CHARGE";
+  customerVatId?: string | null;
   buyerReference: string | null;
   createdAt: string;
   /** BT-72 from the form; null means "the invoice date". */

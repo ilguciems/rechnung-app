@@ -172,6 +172,74 @@ describe("POST /api/invoices", () => {
       }),
     );
   });
+  it("freezes the reverse charge treatment and the buyer's VAT identifier", async () => {
+    mocks.findFirst.mockResolvedValue({
+      id: "org-1",
+      mailjet: { isEnabled: true, publicKeyEnc: null, privateKeyEnc: null },
+      company: { id: "company-1", name: "Beispielfirma", isSubjectToVAT: true },
+    });
+    mocks.snapshotFindFirst.mockResolvedValue({ id: "snap-1" });
+    mocks.resolveCustomer.mockResolvedValue({
+      id: "cust-1",
+      customerNumber: "KND-0001",
+    });
+    mocks.companyUpdate.mockResolvedValue({ lastInvoiceNumber: 1 });
+    mocks.invoiceCreate.mockImplementation(
+      async ({ data }: { data: Record<string, unknown> }) => ({
+        id: "inv-1",
+        items: [],
+        ...data,
+      }),
+    );
+    mocks.transaction.mockImplementation(
+      async (callback: (tx: unknown) => unknown) =>
+        callback({
+          company: { update: mocks.companyUpdate },
+          invoice: { create: mocks.invoiceCreate },
+        }),
+    );
+
+    await create({
+      ...body,
+      taxTreatment: "REVERSE_CHARGE",
+      customerVatId: "de123456789",
+    });
+
+    expect(mocks.invoiceCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          taxTreatment: "REVERSE_CHARGE",
+          // Normalised: the schema accepted the lower-case form, the row says
+          // what a VAT identifier looks like.
+          customerVatId: "DE123456789",
+        }),
+      }),
+    );
+  });
+
+  it("refuses reverse charge for a company that does not charge VAT", async () => {
+    mocks.findFirst.mockResolvedValue({
+      id: "org-1",
+      mailjet: { isEnabled: true, publicKeyEnc: null, privateKeyEnc: null },
+      company: {
+        id: "company-1",
+        name: "Beispielfirma",
+        isSubjectToVAT: false,
+      },
+    });
+
+    const response = await create({
+      ...body,
+      taxTreatment: "REVERSE_CHARGE",
+      customerVatId: "DE123456789",
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: "reverseChargeNotVatLiable",
+    });
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
 });
 
 describe("GET /api/invoices", () => {

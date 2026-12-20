@@ -115,7 +115,7 @@ export default function Input<T extends FieldValues>({
   };
 
   return (
-    <div className={`grid relative ${className ?? ""}`}>
+    <div className={`grid content-start relative ${className ?? ""}`}>
       <label
         htmlFor={name}
         className={`text-xs text-gray-700 px-2 absolute -top-2 left-2 z-10 ${

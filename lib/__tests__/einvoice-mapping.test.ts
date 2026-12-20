@@ -467,4 +467,98 @@ describe("toEInvoice", () => {
   it("refuses an invoice without lines", () => {
     expect(() => map({ items: [] })).toThrow(/at least one line/);
   });
+
+  it("maps a reverse charge invoice to category AE without VAT", () => {
+    const doc = map({
+      taxTreatment: "REVERSE_CHARGE",
+      customerVatId: "DE123456789",
+      items: [
+        { description: "Bauleistung", quantity: 8, unitPrice: 65, taxRate: 19 },
+      ],
+    });
+
+    // §13b UStG: the recipient owes the tax. 65 per hour is the agreed price,
+    // not a gross amount — the line stays at 520 and carries category AE.
+    expect(doc.lines).toEqual([
+      {
+        id: "1",
+        name: "Bauleistung",
+        quantity: 8,
+        unitCode: "C62",
+        netUnitPrice: 65,
+        netAmount: 520,
+        vatCategory: "AE",
+        vatRate: 0,
+      },
+    ]);
+    expect(doc.taxBreakdown).toEqual([
+      {
+        vatCategory: "AE",
+        vatRate: 0,
+        basisAmount: 520,
+        taxAmount: 0,
+        exemptionReason: expect.stringContaining("§ 13b UStG"),
+      },
+    ]);
+    expect(doc.totals).toEqual({
+      lineNetTotal: 520,
+      taxExclusiveAmount: 520,
+      taxTotalAmount: 0,
+      taxInclusiveAmount: 520,
+      prepaidAmount: 0,
+      payableAmount: 520,
+    });
+    // BT-48 and BT-80 are what BR-AE-10 asks for.
+    expect(doc.buyer.vatIdentifier).toBe("DE123456789");
+    expect(doc.deliverToCountryCode).toBe("DE");
+  });
+
+  it("keeps category AE on the storno of a reverse charge invoice", () => {
+    const doc = map({
+      invoiceNumber: "STO-2026-0001",
+      documentType: "STORNO",
+      taxTreatment: "REVERSE_CHARGE",
+      customerVatId: "DE123456789",
+      items: [
+        {
+          description: "Bauleistung",
+          quantity: -8,
+          unitPrice: 65,
+          taxRate: 19,
+        },
+      ],
+      stornoOf: { invoiceNumber: "INV-2026-0004", createdAt: "2026-01-02" },
+    });
+
+    expect(doc.lines[0].vatCategory).toBe("AE");
+    expect(doc.lines[0].vatRate).toBe(0);
+    expect(doc.buyer.vatIdentifier).toBe("DE123456789");
+  });
+
+  it("passes the buyer's VAT identifier on an ordinary invoice too", () => {
+    const doc = map({ customerVatId: "DE123456789" });
+
+    expect(doc.buyer.vatIdentifier).toBe("DE123456789");
+    // Not a reverse charge document: no BT-80, no AE.
+    expect(doc.deliverToCountryCode).toBeUndefined();
+    expect(doc.lines[0].vatCategory).toBe("S");
+  });
+
+  it("refuses a reverse charge invoice without the buyer's VAT identifier", () => {
+    expect(() =>
+      map({ taxTreatment: "REVERSE_CHARGE", customerVatId: null }),
+    ).toThrow(/VAT identifier/);
+    expect(() =>
+      map({ taxTreatment: "REVERSE_CHARGE", customerVatId: "   " }),
+    ).toThrow(/VAT identifier/);
+  });
+
+  it("refuses reverse charge for a company that does not charge VAT", () => {
+    expect(() =>
+      map(
+        { taxTreatment: "REVERSE_CHARGE", customerVatId: "DE123456789" },
+        { isSubjectToVAT: false },
+      ),
+    ).toThrow(/charges VAT/);
+  });
 });

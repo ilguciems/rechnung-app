@@ -15,7 +15,9 @@ import {
   toRate,
 } from "@/lib/money";
 import { prisma } from "@/lib/prisma-client";
+import { DEFAULT_TAX_TREATMENT } from "@/lib/tax-treatment";
 import { DEFAULT_UNIT_CODE } from "@/lib/units";
+import { normalizeVatId } from "@/lib/vat-id";
 import { isAllowedRequestOrigin } from "@/lib/verify-request-origin";
 import { invoiceSchemaFor } from "@/lib/zod-schema";
 
@@ -238,6 +240,8 @@ const EDITABLE_FIELDS = [
   "customerElectronicAddress",
   "customerElectronicAddressScheme",
   "sellerIdentifier",
+  "customerVatId",
+  "taxTreatment",
   "serviceDate",
 ] as const;
 
@@ -331,6 +335,20 @@ export async function PUT(
       t("customerEmailRequired"),
     ).parse(await req.json());
 
+    // §13b UStG needs a seller who charges VAT; the snapshot is what the
+    // document will print, so it decides here as well.
+    const taxTreatment = data.taxTreatment ?? DEFAULT_TAX_TREATMENT;
+
+    if (
+      taxTreatment === "REVERSE_CHARGE" &&
+      !existing.companySnapshot?.isSubjectToVAT
+    ) {
+      return NextResponse.json(
+        { error: t("reverseChargeNotVatLiable") },
+        { status: 400 },
+      );
+    }
+
     const customerIsBusiness = data.customerIsBusiness ?? true;
     const customerElectronicAddress =
       data.customerElectronicAddress?.trim() || null;
@@ -339,6 +357,11 @@ export async function PUT(
         DEFAULT_ELECTRONIC_ADDRESS_SCHEME)
       : null;
     const sellerIdentifier = data.sellerIdentifier?.trim() || null;
+    // A private customer has no VAT identifier: the hidden field must neither
+    // store one nor wipe what the master holds.
+    const customerVatId = customerIsBusiness
+      ? normalizeVatId(data.customerVatId) || null
+      : null;
 
     const customer = await resolveCustomer(
       existing.companyId,
@@ -358,6 +381,7 @@ export async function PUT(
         electronicAddress: data.customerElectronicAddress,
         electronicAddressScheme: data.customerElectronicAddressScheme,
         sellerIdentifier: data.sellerIdentifier,
+        vatId: customerIsBusiness ? data.customerVatId : undefined,
       },
     );
 
@@ -378,6 +402,8 @@ export async function PUT(
       customerElectronicAddress,
       customerElectronicAddressScheme,
       sellerIdentifier,
+      customerVatId,
+      taxTreatment,
       serviceDate: data.serviceDate
         ? new Date(`${data.serviceDate}T00:00:00Z`)
         : null,

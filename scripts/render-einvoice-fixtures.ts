@@ -11,10 +11,12 @@ import { renderXRechnung, toEInvoice } from "@/lib/einvoice";
  *   java -jar validator.jar -r config -s config/scenarios.xml \
  *     -o out -h .xml-fixtures/*.xml
  *
- * The three cases are the ones that break a mapper: a taxed invoice with two
- * rates, a §19 invoice paid in advance (so nothing is due), and a storno, which
- * is a credit note with a reference to the original. Each is rendered as CII and
- * as UBL because the receiver decides which syntax it can read.
+ * The cases are the ones that break a mapper: a taxed invoice with two rates, a
+ * §19 invoice paid in advance (so nothing is due), a storno, which is a credit
+ * note with a reference to the original, a Leitweg-ID as the buyer's electronic
+ * address and a reverse charge invoice with its storno (category AE, BT-48,
+ * BT-80). Each is rendered as CII and as UBL because the receiver decides which
+ * syntax it can read.
  *
  * The data is synthetic and mirrors `render-pdf-fixtures.ts`, so the PDF and the
  * XML describe the same imaginary company.
@@ -133,6 +135,60 @@ const cases = [
         items: [
           { description: "Beratung", quantity: 2, unitPrice: 95, taxRate: 19 },
         ],
+      },
+    }),
+  },
+  {
+    // Phase 10: reverse charge (§13b UStG) — category AE on every line with
+    // rate 0, the exemption reason as BT-120, plus the buyer's VAT identifier
+    // (BT-48) and deliver-to country (BT-80) the BR-AE rules insist on.
+    name: "reverse-charge",
+    document: toEInvoice({
+      profile: "XRechnung",
+      company,
+      invoice: {
+        ...invoice,
+        invoiceNumber: "INV-2026-0004",
+        taxTreatment: "REVERSE_CHARGE",
+        customerVatId: "DE123456789",
+        items: [
+          {
+            description: "Bauleistung",
+            quantity: 8,
+            unitPrice: 65,
+            taxRate: 19,
+            unitCode: "HUR",
+          },
+        ],
+      },
+    }),
+  },
+  {
+    // A storno of a reverse charge invoice keeps the treatment: still category
+    // AE and still the buyer's VAT identifier.
+    name: "reverse-charge-storno",
+    document: toEInvoice({
+      profile: "XRechnung",
+      company,
+      invoice: {
+        ...invoice,
+        invoiceNumber: "STO-2026-0002",
+        documentType: "STORNO",
+        taxTreatment: "REVERSE_CHARGE",
+        customerVatId: "DE123456789",
+        items: [
+          {
+            description: "Bauleistung",
+            quantity: -8,
+            unitPrice: 65,
+            taxRate: 19,
+            unitCode: "HUR",
+          },
+        ],
+        stornoOf: {
+          invoiceNumber: "INV-2026-0004",
+          createdAt: invoice.createdAt,
+        },
       },
     }),
   },

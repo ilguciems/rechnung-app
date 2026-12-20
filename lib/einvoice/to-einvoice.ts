@@ -1,7 +1,12 @@
-import { PAYMENT_TERM_DAYS, SMALL_BUSINESS_NOTE } from "@/lib/document-terms";
+import {
+  PAYMENT_TERM_DAYS,
+  REVERSE_CHARGE_NOTE,
+  SMALL_BUSINESS_NOTE,
+} from "@/lib/document-terms";
 import { computeInvoiceTotals, getItemTaxRate } from "@/lib/invoice-totals";
 import { roundAmount } from "@/lib/money";
 import { getInvoicePaymentNote } from "@/lib/payment-note";
+import { documentChargesVat, type TaxTreatment } from "@/lib/tax-treatment";
 import { DEFAULT_UNIT_CODE } from "@/lib/units";
 import type {
   EInvoiceDocument,
@@ -53,6 +58,16 @@ export type EInvoiceInvoiceInput = {
    * number when neither exists.
    */
   sellerIdentifier?: string | null;
+  /**
+   * BT-48: the buyer's VAT identifier. Mandatory on a reverse charge document
+   * (BR-AE-10, fatal), optional otherwise.
+   */
+  customerVatId?: string | null;
+  /**
+   * §13b UStG: the recipient owes the VAT. Every line becomes category `AE`
+   * with rate 0; absent means the standard treatment.
+   */
+  taxTreatment?: TaxTreatment | null;
   /**
    * Whether the buyer is a business. Private customers (B2C) are outside the
    * e-invoice mandate; absent means business, as it was before the flag existed.
@@ -119,6 +134,8 @@ export class EInvoiceError extends Error {
       | "missingSellerTaxIdentifier"
       | "missingSellerContact"
       | "missingBuyerElectronicAddress"
+      | "missingBuyerVatId"
+      | "reverseChargeNotVatLiable"
       | "missingLine"
       | "missingPrecedingInvoice"
       | "invalidCountry",
@@ -222,6 +239,26 @@ export function toEInvoice({
     );
   }
 
+  // §13b UStG: the recipient owes the VAT, so the document shows none and every
+  // line carries category AE. BT-48 is then mandatory (BR-AE-10, fatal), and
+  // the treatment needs a seller who actually charges VAT.
+  const reverseCharge = invoice.taxTreatment === "REVERSE_CHARGE";
+  const buyerVatId = invoice.customerVatId?.trim() || undefined;
+
+  if (reverseCharge && !company.isSubjectToVAT) {
+    throw new EInvoiceError(
+      "reverseChargeNotVatLiable",
+      "A reverse charge document needs a company that charges VAT",
+    );
+  }
+
+  if (reverseCharge && !buyerVatId) {
+    throw new EInvoiceError(
+      "missingBuyerVatId",
+      "A reverse charge invoice needs the buyer's VAT identifier (BT-48)",
+    );
+  }
+
   if (profile === "XRechnung") {
     // BR-DE-5/6/7: XRechnung makes the whole BG-6 contact group mandatory,
     // while EN 16931 itself does not ask for it.
@@ -281,9 +318,14 @@ export function toEInvoice({
     quantity: item.quantity * sign,
   }));
 
+  const chargesVat = documentChargesVat(
+    company.isSubjectToVAT,
+    invoice.taxTreatment,
+  );
+
   const lines: EInvoiceLine[] = items.map((item, index) => {
     const rate = getItemTaxRate(item);
-    const netUnitPrice = company.isSubjectToVAT
+    const netUnitPrice = chargesVat
       ? item.unitPrice / (1 + rate / 100)
       : item.unitPrice;
 
@@ -294,15 +336,18 @@ export function toEInvoice({
       unitCode: item.unitCode ?? DEFAULT_UNIT_CODE,
       netUnitPrice,
       netAmount: roundAmount(item.quantity * netUnitPrice),
-      vatCategory: vatCategory(company.isSubjectToVAT, rate),
+      vatCategory: reverseCharge
+        ? "AE"
+        : vatCategory(company.isSubjectToVAT, rate),
       // A company that does not charge VAT carries no rate into the document,
-      // whatever an old item still holds.
-      vatRate: company.isSubjectToVAT ? rate : 0,
+      // whatever an old item still holds; a reverse charge document neither.
+      vatRate: chargesVat ? rate : 0,
     };
   });
 
   const totals = computeInvoiceTotals(items, {
     isSubjectToVAT: company.isSubjectToVAT,
+    taxTreatment: invoice.taxTreatment,
   });
 
   const breakdown = new Map<string, TaxBreakdown>();
@@ -316,7 +361,9 @@ export function toEInvoice({
       taxAmount: 0,
       ...(line.vatCategory === "E"
         ? { exemptionReason: SMALL_BUSINESS_NOTE }
-        : {}),
+        : line.vatCategory === "AE"
+          ? { exemptionReason: REVERSE_CHARGE_NOTE }
+          : {}),
     };
 
     entry.basisAmount += line.netAmount;
@@ -341,6 +388,9 @@ export function toEInvoice({
     deliveryDate: invoice.serviceDate
       ? toIsoDate(invoice.serviceDate)
       : toIsoDate(issueDate),
+    // BT-80: the buyer's country is where the supply went; BR-AE-10 wants it on
+    // a reverse charge document next to BT-48.
+    deliverToCountryCode: reverseCharge ? invoice.customerCountry : undefined,
     // BT-9 belongs to a document that asks for money; one paid at issue asks
     // for nothing, so the term it would state is not the buyer's business.
     dueDate: paidAtIssue
@@ -375,15 +425,18 @@ export function toEInvoice({
       },
     }),
     buyer: {
-      ...party({
-        name: invoice.customerName,
-        street: invoice.customerStreet,
-        houseNumber: invoice.customerHouseNumber,
-        addressSupplement: invoice.customerAddressSupplement,
-        zipCode: invoice.customerZipCode,
-        city: invoice.customerCity,
-        country: invoice.customerCountry,
-      }),
+      ...party(
+        {
+          name: invoice.customerName,
+          street: invoice.customerStreet,
+          houseNumber: invoice.customerHouseNumber,
+          addressSupplement: invoice.customerAddressSupplement,
+          zipCode: invoice.customerZipCode,
+          city: invoice.customerCity,
+          country: invoice.customerCountry,
+        },
+        buyerVatId ? { vatIdentifier: buyerVatId } : {},
+      ),
       ...(buyerElectronicAddress
         ? { electronicAddress: buyerElectronicAddress }
         : {}),

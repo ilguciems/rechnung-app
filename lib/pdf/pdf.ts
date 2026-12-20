@@ -3,7 +3,7 @@ import path from "node:path";
 import { PDFDocument, type PDFPage, rgb } from "pdf-lib";
 import type { InvoiceStatus } from "@/app/generated/prisma/client";
 import { DEFAULT_COUNTRY, getCountryName } from "@/lib/countries";
-import { SMALL_BUSINESS_NOTE } from "@/lib/document-terms";
+import { REVERSE_CHARGE_NOTE, SMALL_BUSINESS_NOTE } from "@/lib/document-terms";
 import { formatDate } from "@/lib/format-date";
 import {
   computeInvoiceTotals,
@@ -13,6 +13,7 @@ import {
 import { getDisplayCompanyName } from "@/lib/legal-form";
 import type { InvoiceWithItems } from "@/lib/money";
 import { getInvoicePaymentNote } from "@/lib/payment-note";
+import { documentChargesVat } from "@/lib/tax-treatment";
 import { unitShortLabel } from "@/lib/units";
 import type { Company, Invoice } from "@/lib/zod-schema";
 import { embedDocumentFonts } from "./fonts";
@@ -202,6 +203,15 @@ export async function generateInvoicePDF(
       font,
     });
   }
+  if (invoice.customerVatId) {
+    y -= 15;
+    page.drawText(`USt-IdNr. Kunde: ${invoice.customerVatId}`, {
+      x: 50,
+      y,
+      size: 12,
+      font,
+    });
+  }
 
   y -= 70;
 
@@ -244,11 +254,19 @@ export async function generateInvoicePDF(
   const tableWidth = 500;
   const baseRowHeight = 20;
 
-  const headers = company.isSubjectToVAT
+  // §13b UStG: the recipient owes the VAT, so the document shows none — the
+  // same arithmetic as a company that does not charge VAT, but with its own note.
+  const reverseCharge = invoice.taxTreatment === "REVERSE_CHARGE";
+  const chargesVat = documentChargesVat(
+    company.isSubjectToVAT,
+    invoice.taxTreatment,
+  );
+
+  const headers = chargesVat
     ? ["Pos.", "Beschreibung", "Menge", "Einzelpreis", "MwSt.", "Gesamt"]
     : ["Pos.", "Beschreibung", "Menge", "Einzelpreis", "Gesamt"];
 
-  const colWidths = company.isSubjectToVAT
+  const colWidths = chargesVat
     ? [40, 160, 60, 80, 60, 80]
     : [40, 180, 60, 100, 100];
 
@@ -267,6 +285,7 @@ export async function generateInvoicePDF(
   // totals helpers
   const totals = computeInvoiceTotals(invoice.items, {
     isSubjectToVAT: company.isSubjectToVAT,
+    taxTreatment: invoice.taxTreatment,
   });
 
   // ===================
@@ -305,7 +324,7 @@ export async function generateInvoicePDF(
     const vatRate = getItemTaxRate(item);
     const itemTotal = getItemGrossTotal(item);
 
-    const columns = company.isSubjectToVAT
+    const columns = chargesVat
       ? [
           String(i + 1),
           String(item.description ?? ""),
@@ -357,7 +376,7 @@ export async function generateInvoicePDF(
   }
 
   y -= 20;
-  if (company.isSubjectToVAT) {
+  if (chargesVat) {
     page.drawText(`Zwischensumme (Netto): ${totals.netTotal.toFixed(2)} €`, {
       x: 350,
       y,
@@ -390,7 +409,12 @@ export async function generateInvoicePDF(
       color: rgb(0, 0, 0),
     });
     y -= 30;
-    page.drawText(SMALL_BUSINESS_NOTE, { x: 50, y, size: 11, font });
+    page.drawText(reverseCharge ? REVERSE_CHARGE_NOTE : SMALL_BUSINESS_NOTE, {
+      x: 50,
+      y,
+      size: 11,
+      font,
+    });
   }
 
   // final thank you
@@ -583,6 +607,7 @@ export async function generateMahnungPDF(
 
   const { grossTotal: grandTotal } = computeInvoiceTotals(invoice.items, {
     isSubjectToVAT: company.isSubjectToVAT,
+    taxTreatment: invoice.taxTreatment,
   });
 
   page.drawText(`Offener Betrag aus Rechnung Nr. ${invoice.invoiceNumber}`, {

@@ -75,6 +75,11 @@ export function InvoicePreviewSheet({ data }: { data: InvoicePreviewData }) {
         {data.customerCountry !== DEFAULT_COUNTRY && (
           <p>{getCountryName(data.customerCountry)}</p>
         )}
+        {data.customerVatId && (
+          <p>
+            {t("customerVatId")}: {data.customerVatId}
+          </p>
+        )}
       </address>
 
       <h3 className="mt-8 text-lg font-bold">
@@ -100,8 +105,16 @@ export function InvoicePreviewSheet({ data }: { data: InvoicePreviewData }) {
         </p>
       )}
 
-      <InvoiceItems items={data.items} isSubjectToVAT={isSubjectToVAT} />
-      <InvoiceTotals items={data.items} isSubjectToVAT={isSubjectToVAT} />
+      <InvoiceItems
+        items={data.items}
+        isSubjectToVAT={isSubjectToVAT}
+        taxTreatment={data.taxTreatment}
+      />
+      <InvoiceTotals
+        items={data.items}
+        isSubjectToVAT={isSubjectToVAT}
+        taxTreatment={data.taxTreatment}
+      />
 
       <p className="mt-6 text-sm font-bold">{t("thanks")}</p>
 

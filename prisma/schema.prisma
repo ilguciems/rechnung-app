@@ -87,6 +87,16 @@ enum EInvoiceFormat {
   BOTH
 }
 
+/// How a document treats VAT. Per invoice, not per company: a construction
+/// business bills Bauleistungen under §13b and other services at the standard
+/// rate, so the switch belongs to the transaction.
+enum TaxTreatment {
+  /// The seller charges VAT on the document.
+  STANDARD
+  /// §13b UStG: the recipient owes the VAT; the document shows none.
+  REVERSE_CHARGE
+}
+
 model User {
   id            String    @id
   name          String
@@ -373,6 +383,9 @@ model Customer {
   /// BT-29: the supplier number this customer assigned to the seller
   /// (Lieferantennummer); frozen on every invoice issued to them.
   sellerIdentifier String?
+  /// BT-48: the buyer's VAT identifier (USt-IdNr.). Mandatory on a reverse
+  /// charge invoice, useful on any B2B invoice.
+  vatId String?
 
   invoices Invoice[]
 
@@ -409,6 +422,11 @@ model Invoice {
   /// BT-29 frozen with the document: the supplier number this buyer assigned
   /// (Lieferantennummer). Empty keeps the tax-number fallback for the seller.
   sellerIdentifier String?
+  /// BT-48 frozen with the document: the buyer's VAT identifier.
+  customerVatId String?
+  /// §13b UStG frozen with the document, like paidAtIssue: a later choice on a
+  /// new invoice never rewrites what an issued one states.
+  taxTreatment TaxTreatment @default(STANDARD)
   /// BT-10, the buyer's own reference (Leitweg-ID, order number).
   buyerReference String?
 

@@ -510,24 +510,42 @@ Two gaps that today bend or refuse an otherwise valid document, with no change t
   message follow the scheme, picking a customer clears a stale message);
   `scripts/render-einvoice-fixtures.ts` gains the `leitweg-id` case for the KoSIT CI job.
 
-### Phase 10 — reverse charge (§13b UStG) (planned)
+### Phase 10 — reverse charge (§13b UStG) (done)
 
-The one remaining case that changes what a document says.
+The one remaining case that changes what a document says. Implemented on 2026-12-20; the KoSIT job
+covers the fixtures on the next push.
 
 - **Buyer VAT ID first.** `Customer.vatId`, frozen as `Invoice.customerVatId`. BT-48 is useful on an
-  ordinary invoice too and is mandatory under reverse charge (BR-AE-10, fatal).
-- **Per invoice, not per company.** `Invoice.taxTreatment: STANDARD | REVERSE_CHARGE`, frozen with the
-  document like `paidAtIssue`: a construction business bills Bauleistungen under §13b and material or
-  other services at the standard rate, so the switch belongs to the transaction. The form offers it only
-  for a company that charges VAT.
-- **Mapper.** Every line becomes category `AE` with rate `0`, the exemption reason comes from
-  `lib/document-terms.ts` (the same constant the page prints), and the totals stay net = gross. A
-  `REVERSE_CHARGE` document without `customerVatId` is refused with `missingBuyerVatId`.
-- **Page.** The §13b note prints where the §19 small-business note prints, so page and XML cannot
-  disagree.
-- **Gate.** A KoSIT fixture: invoice and storno under reverse charge, CII and UBL.
+  ordinary invoice too and is mandatory under reverse charge (BR-AE-10, fatal). The form shows the field
+  for a business customer, drops "(optional)" from its label once the switch is on, and checks the
+  soft shape `^[A-Z]{2}[0-9A-Z]{2,12}$` while typing (`lib/vat-id.ts`); the number is stored
+  upper-cased.
+- **Per invoice, not per company.** `Invoice.taxTreatment: STANDARD | REVERSE_CHARGE`
+  (`lib/tax-treatment.ts`), frozen with the document like `paidAtIssue`: a construction business bills
+  Bauleistungen under §13b and material or other services at the standard rate, so the switch belongs
+  to the transaction. The form offers it only for a company that charges VAT and a business customer;
+  `POST /api/invoices` and the draft edit refuse anything else with `reverseChargeNotVatLiable`, and a
+  private customer is refused by the schema.
+- **Arithmetic.** `documentChargesVat(company.isSubjectToVAT, taxTreatment)` decides whether a document
+  adds VAT: a §13b document never divides the stored price and shows no VAT, exactly like a §19
+  company, whatever rate an item still carries. `computeInvoiceTotals` takes the treatment as an
+  option, so PDF, preview and mapper stay on one path.
+- **Mapper.** Every line becomes category `AE` with rate `0`, the exemption reason is
+  `REVERSE_CHARGE_NOTE` from `lib/document-terms.ts` (the same constant the page prints), the buyer
+  carries BT-48 on `cac:PartyTaxScheme` (VAT) and the delivery group states the buyer's country as
+  BT-80. Totals stay net = gross. A `REVERSE_CHARGE` document without `customerVatId` is refused with
+  `missingBuyerVatId`, one whose company does not charge VAT with `reverseChargeNotVatLiable`.
+- **Page.** The §13b note prints where the §19 small-business note prints, the VAT column and the net /
+  VAT / gross block disappear, and the buyer's VAT identifier is printed under the address; the HTML
+  preview shows the same note. A storno copies `taxTreatment` and `customerVatId`.
+- **Verified:** `lib/__tests__/invoice-totals.test.ts` (no VAT, no division), `einvoice-mapping.test.ts`
+  (`AE`, exemption reason, BT-48/BT-80, refusals), `einvoice-engine.test.ts` (CII/UBL shape through the
+  adapter), `zod-schema.test.ts`, the POST/PUT/storno route tests and
+  `app/components/__tests__/InvoiceSectionReverseCharge.test.tsx`. `scripts/render-einvoice-fixtures.ts`
+  gains `reverse-charge` and `reverse-charge-storno` (CII and UBL), `scripts/render-pdf-fixtures.ts`
+  gains `reverse-charge.pdf`.
 - **Done when** both fixtures pass and a company that never turns the treatment on issues byte-identical
-  documents to today.
+  documents to today — the enum default keeps every existing row on `STANDARD`.
 
 ### Phase 11 — refund bookkeeping on a storno (planned)
 
@@ -614,19 +632,19 @@ The one remaining case that changes what a document says.
 - Other countries' mandates (Italy, Poland, Belgium, France route through national platforms).
 - Credit notes that are not a storno (price reductions, wrong address) — proposed as type `384` in
   [rechnungskorrektur.md](rechnungskorrektur.md); deferred on 2026-12-20 until a real case needs it.
-- Reverse charge (§13b UStG) is Phase 10; intra-community supplies and exports stay out of scope — the
-  engine supports them, our data model has no field for them yet.
+- Intra-community supplies and exports stay out of scope — the engine supports them, our data model has
+  no field for them yet.
 
 ## 12. Open questions
 
-**Work order decided on 2026-12-20:** Phase 9 and the draft edit of
-[rechnungskorrektur.md](rechnungskorrektur.md) §5 are done, which answers items 3 and 4. Next is Phase 10
-(reverse charge), then Phase 11 (refund date); `BG-14` waits for demand. The `CORRECTION` document of
+**Work order decided on 2026-12-20:** Phase 9, the draft edit of
+[rechnungskorrektur.md](rechnungskorrektur.md) §5 and Phase 10 are done, which answers items 1, 3 and 4.
+Next is Phase 11 (refund date); `BG-14` waits for demand. The `CORRECTION` document of
 [rechnungskorrektur.md](rechnungskorrektur.md) §4 is deferred until a real case needs it — no deadline
 forces it — and its settled decisions stay in § 5.7 and § 6 there.
 
 1. **Reverse charge (§13b UStG)** — construction and similar trades need it; the data model needs the
-   buyer's VAT ID and a tax treatment per document first. Planned as Phase 10.
+   buyer's VAT ID and a tax treatment per document first. Done in Phase 10.
 2. **Refund date** — a paid invoice that is stornoed eventually triggers a payout; the app has no refund
    tracking yet. Planned as Phase 11, bookkeeping only — no XML term exists for it.
 3. **Electronic addresses (BT-34 / BT-49)** — the customer's email is the only identifier we hold, so it

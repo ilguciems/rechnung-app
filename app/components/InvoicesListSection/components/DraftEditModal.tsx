@@ -15,6 +15,7 @@ import {
   DEFAULT_ELECTRONIC_ADDRESS_SCHEME,
   isElectronicAddressScheme,
 } from "@/lib/einvoice/electronic-address";
+import { isTaxTreatment } from "@/lib/tax-treatment";
 import { DEFAULT_UNIT_CODE, isUnitCode } from "@/lib/units";
 import { type Company, type Invoice, invoiceSchemaFor } from "@/lib/zod-schema";
 import { InvoiceFields } from "../../InvoiceFields";
@@ -52,6 +53,10 @@ const toDefaults = (
     ? preview.customerElectronicAddressScheme
     : DEFAULT_ELECTRONIC_ADDRESS_SCHEME,
   sellerIdentifier: preview.sellerIdentifier ?? "",
+  customerVatId: preview.customerVatId ?? "",
+  taxTreatment: isTaxTreatment(preview.taxTreatment)
+    ? preview.taxTreatment
+    : "STANDARD",
   paidAtIssue: false,
   paymentMethod: "",
   items: preview.items.map((item) => ({

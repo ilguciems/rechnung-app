@@ -68,6 +68,8 @@ const original = () => ({
   customerElectronicAddress: "04011000-12345-34",
   customerElectronicAddressScheme: "0204",
   sellerIdentifier: "SUPPLIER-42",
+  customerVatId: "DE123456789",
+  taxTreatment: "REVERSE_CHARGE",
   items: [
     {
       id: "item-1",
@@ -181,6 +183,19 @@ describe("POST /api/invoices/[id]/storno", () => {
           customerElectronicAddress: "04011000-12345-34",
           customerElectronicAddressScheme: "0204",
           sellerIdentifier: "SUPPLIER-42",
+        }),
+      }),
+    );
+  });
+
+  it("keeps the reverse charge treatment and the buyer's VAT identifier on the correction", async () => {
+    await post({ items: [{ itemId: "item-1", quantity: 2 }] });
+
+    expect(mocks.stornoCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          taxTreatment: "REVERSE_CHARGE",
+          customerVatId: "DE123456789",
         }),
       }),
     );

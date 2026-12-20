@@ -168,6 +168,70 @@ describe("invoiceSchema electronic address", () => {
   });
 });
 
+describe("invoiceSchema reverse charge", () => {
+  const vatIdError = (input: unknown) =>
+    issueFor(invoiceSchema, input, "customerVatId");
+
+  it("requires the buyer's VAT identifier under reverse charge", () => {
+    expect(vatIdError({ ...base, taxTreatment: "REVERSE_CHARGE" })).toBe(
+      "Für Reverse Charge wird die USt-IdNr. des Kunden benötigt",
+    );
+    expect(
+      vatIdError({
+        ...base,
+        taxTreatment: "REVERSE_CHARGE",
+        customerVatId: "  ",
+      }),
+    ).toBe("Für Reverse Charge wird die USt-IdNr. des Kunden benötigt");
+  });
+
+  it("accepts the reverse charge document with a VAT identifier", () => {
+    expect(
+      invoiceSchema.safeParse({
+        ...base,
+        taxTreatment: "REVERSE_CHARGE",
+        customerVatId: "de123456789",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("checks the shape of a VAT identifier on any invoice", () => {
+    // Soft: two letters and a body of digits or capitals, no check digit.
+    expect(
+      invoiceSchema.safeParse({ ...base, customerVatId: "ATU12345678" })
+        .success,
+    ).toBe(true);
+    expect(vatIdError({ ...base, customerVatId: "123456789" })).toBe(
+      "Ungültige USt-IdNr. (erwartet z. B. DE123456789)",
+    );
+  });
+
+  it("refuses reverse charge for a private customer", () => {
+    expect(
+      issueFor(
+        invoiceSchema,
+        {
+          ...base,
+          customerIsBusiness: false,
+          taxTreatment: "REVERSE_CHARGE",
+          customerVatId: "DE123456789",
+        },
+        "taxTreatment",
+      ),
+    ).toBe("Reverse Charge ist nur für Geschäftskunden möglich");
+  });
+
+  it("skips the VAT identifier check for a private customer", () => {
+    expect(
+      invoiceSchema.safeParse({
+        ...base,
+        customerIsBusiness: false,
+        customerVatId: "keine",
+      }).success,
+    ).toBe(true);
+  });
+});
+
 describe("invoiceSchemaFor", () => {
   const byEmail = invoiceSchemaFor(true, "E-Mail ist erforderlich");
   it("requires the customer email when the invoice goes out by email", () => {
