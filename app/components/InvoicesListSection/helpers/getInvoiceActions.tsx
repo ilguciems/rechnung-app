@@ -1,4 +1,5 @@
 import {
+  Banknote,
   Bell,
   Clock,
   Eye,
@@ -23,7 +24,14 @@ export type Invoice = {
   status: "OPEN" | "PAID" | "ISSUED" | "CANCELLED";
   documentType: "INVOICE" | "STORNO";
   paidAtIssue: boolean;
-  stornoOf: { id: string; invoiceNumber: string } | null;
+  /** Bookkeeping only: the day the money of a storno went back (Phase 11). */
+  refundedAt: string | null;
+  stornoOf: {
+    id: string;
+    invoiceNumber: string;
+    /** Whether the original invoice was paid, i.e. whether there is money to return. */
+    isPaid: boolean;
+  } | null;
   stornos: { id: string; invoiceNumber: string }[];
   customerNumber: string;
   overduePaymentLevel: number | null;
@@ -99,6 +107,7 @@ export function getInvoiceActions({
   onEditDraft,
   onDispatchPost,
   onCreateStorno,
+  onSetRefund,
   togglePaid,
   canSendEmail,
   t,
@@ -116,6 +125,7 @@ export function getInvoiceActions({
   onEditDraft: (invoice: Invoice) => void;
   onDispatchPost: (id: string) => void;
   onCreateStorno: (invoice: Invoice) => void;
+  onSetRefund: (invoice: Invoice) => void;
   togglePaid: { mutate: (data: { id: string; current: boolean }) => void };
   canSendEmail: boolean;
   t: ActionT;
@@ -199,6 +209,24 @@ export function getInvoiceActions({
       ),
       onClick: () => downloadInvoice(sourceInvoice.id),
     });
+
+    // Only money that was received can go back; the date is bookkeeping only
+    // (Phase 11) and never changes the archived document.
+    if (sourceInvoice.isPaid) {
+      const label = inv.refundedAt ? t("editRefundDate") : t("recordRefund");
+
+      actions.push({
+        id: `${inv.id}-refund`,
+        text: label,
+        node: (
+          <span className="flex items-center">
+            <Banknote className="w-4 h-4 mr-2" />
+            <span>{label}</span>
+          </span>
+        ),
+        onClick: () => onSetRefund(inv),
+      });
+    }
   }
 
   // The reversed invoice can open every correction document that belongs to it.

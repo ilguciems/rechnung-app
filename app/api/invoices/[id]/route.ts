@@ -27,6 +27,13 @@ const paymentSchema = z.object({
   paymentMethod: z.string().trim().max(100).nullish(),
 });
 
+/** Bookkeeping only (Phase 11): a storno records the day its money went back. */
+const refundSchema = z.object({
+  refundedAt: z.iso.date("Ungültiges Rückzahlungsdatum").nullable(),
+});
+
+const patchSchema = z.union([paymentSchema, refundSchema]);
+
 /**
  * Read-only view of a single invoice for the HTML preview. Deliberately has no
  * side effects, unlike the PDF route that marks invoices as sent and logs the
@@ -78,14 +85,101 @@ export async function PATCH(
   const t = await getTranslations("apiErrors");
   try {
     const { id } = await context.params;
-    const { isPaid, paidAt, paymentMethod } = paymentSchema.parse(
-      await req.json(),
-    );
+    const body = patchSchema.parse(await req.json());
     const session = await getAuthData();
 
     if (!session?.org?.companyId) {
       return NextResponse.json({ error: t("unauthorized") }, { status: 401 });
     }
+
+    if ("refundedAt" in body) {
+      const storno = await prisma.invoice.findUnique({
+        where: { id, companyId: session.org.companyId },
+        select: {
+          id: true,
+          invoiceNumber: true,
+          documentType: true,
+          refundedAt: true,
+          stornoOf: { select: { isPaid: true } },
+        },
+      });
+
+      if (!storno) {
+        return NextResponse.json(
+          { error: t("noInvoiceFound") },
+          { status: 404 },
+        );
+      }
+
+      if (storno.documentType !== "STORNO") {
+        return NextResponse.json(
+          { error: t("refundOnlyForStorno") },
+          { status: 409 },
+        );
+      }
+
+      // Only money that was actually received can go back; a storno of an
+      // unpaid invoice has nothing to refund.
+      if (!storno.stornoOf?.isPaid) {
+        return NextResponse.json(
+          { error: t("refundOriginalNotPaid") },
+          { status: 409 },
+        );
+      }
+
+      const refundedAt = body.refundedAt
+        ? new Date(`${body.refundedAt}T00:00:00.000Z`)
+        : null;
+
+      const invoice = await prisma.invoice.update({
+        where: { id: storno.id },
+        data: { refundedAt },
+        include: { items: true },
+      });
+
+      try {
+        const ably = new Ably.Rest(process.env.ABLY_API_KEY as string);
+        const channel = ably.channels.get(`org-${session.org.id}`);
+
+        channel
+          .publish({
+            name: "invoice_refunded",
+            data: {
+              id: invoice.id,
+              number: invoice.invoiceNumber,
+              userName: session.user.name,
+              refundedAt: invoice.refundedAt?.toISOString() ?? null,
+            },
+            clientId: session.user.id,
+          })
+          .catch((err) => console.error("Ably publish error:", err));
+      } catch (e) {
+        console.error("Ably setup error:", e);
+      }
+
+      await logActivity({
+        userId: session.user.id,
+        organizationId: session.org.id,
+        companyId: invoice.companyId,
+        action: "UPDATE",
+        entityType: "INVOICE",
+        entityId: invoice.id,
+        metadata: {
+          type: "storno",
+          invoiceNumber: invoice.invoiceNumber,
+          changes: {
+            refundedAt: {
+              old: storno.refundedAt?.toISOString() ?? null,
+              new: invoice.refundedAt?.toISOString() ?? null,
+            },
+          },
+        },
+      });
+
+      return NextResponse.json(toInvoiceAmounts(invoice));
+    }
+
+    const { isPaid, paidAt, paymentMethod } = body;
 
     const existing = await prisma.invoice.findUnique({
       where: { id, companyId: session.org.companyId },

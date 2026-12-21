@@ -122,7 +122,11 @@ export async function GET(req: Request) {
           where,
           include: {
             items: true,
-            stornoOf: { select: { id: true, invoiceNumber: true } },
+            // isPaid decides whether a storno offers the refund action: only
+            // money that was received can go back.
+            stornoOf: {
+              select: { id: true, invoiceNumber: true, isPaid: true },
+            },
             stornos: { select: { id: true, invoiceNumber: true } },
             archives: { select: { id: true }, take: 1 },
             companySnapshot: { select: { eInvoiceEnabled: true } },

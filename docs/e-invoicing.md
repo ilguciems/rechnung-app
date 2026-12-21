@@ -1,6 +1,6 @@
 # E-invoicing (E-Rechnung): engine, mapping and rollout
 
-Phases 1–8 are implemented; phases 9–11 are planned (§8). This file records the decisions, the evidence
+Phases 1–11 are implemented (§8). This file records the decisions, the evidence
 behind them and the order the work is built in. The legal context — who has to issue and receive
 e-invoices when, what counts as content — is in [invoicing-rules.md](invoicing-rules.md) §3
 "E-invoicing"; the frozen-document model it fits into is in [architecture.md](architecture.md) §F
@@ -549,15 +549,30 @@ covers the fixtures on the next push.
 - **Done when** both fixtures pass and a company that never turns the treatment on issues byte-identical
   documents to today — the enum default keeps every existing row on `STANDARD`.
 
-### Phase 11 — refund bookkeeping on a storno (planned)
+### Phase 11 — refund bookkeeping on a storno (done)
 
-- `Invoice.refundedAt DateTime?`, meaningful only on a storno of a paid invoice; a "Rückzahlung erfasst"
-  action records it, the date stays editable, the change lands in `ActivityLog`.
-- **Not in the XML.** EN 16931 has no business term for the day a credit note was paid out; the storno
-  already states the payment means and the amount to pay back, so a later refund is bookkeeping and
-  never changes the archived bytes or the XML.
-- **Done when** a storno of a paid invoice can be marked refunded and its archived PDF and XML stay
-  byte-identical before and after.
+Implemented on 2026-12-21. The date decides the §17 correction period (UStAE 17.1 Abs. 2 S. 3) and is
+bookkeeping only: it never trips the document.
+
+- **Data.** `Invoice.refundedAt DateTime? @db.Date` (migration `20261221140000_add_invoice_refunded_at`),
+  written only through `PATCH /api/invoices/[id]` with `{ refundedAt: "YYYY-MM-DD" | null }`. The route
+  refuses a document that is not a storno (`refundOnlyForStorno`) and a storno whose original invoice was
+  never paid (`refundOriginalNotPaid`); clearing the date is allowed. The change lands in `ActivityLog`
+  (`type: "storno"`, `changes.refundedAt` old → new) and is published on the org channel as
+  `invoice_refunded`.
+- **List.** `GET /api/invoices` returns `refundedAt` on the row and `stornoOf.isPaid`, which is what
+  decides whether the refund action exists: only money that was received can go back. A storno row of a
+  paid invoice shows «Rückzahlung offen» until a date is recorded and «Erstattet am …» afterwards; the
+  action menu offers «Rückzahlung erfasst» / «Rückzahlungsdatum bearbeiten», opening `RefundModal`
+  (date input, default today; «Eintrag entfernen» clears the date). The modal is accessible like the
+  other list modals — dialog role, focus trap, Escape.
+- **Not in the XML or the PDF.** EN 16931 has no business term for the day a credit note was paid out;
+  the storno already states the payment means and the amount to pay back, so a later refund never
+  changes the archived bytes or the XML, and the customer-facing preview does not mention it.
+- **Verified:** `app/api/invoices/[id]/__tests__/route.test.tsx` (record, move, clear, non-storno
+  refusal, unpaid-original refusal, malformed date, audit trail) and
+  `app/components/__tests__/InvoicesListSection.test.tsx` (pending badge and action, modal prefilled,
+  recorded state and removal, no action for an unpaid original).
 
 - Migrations hit production on merge (`pnpm start` runs `prisma migrate deploy`) — see
   [AGENTS.md](../AGENTS.md).
@@ -640,15 +655,15 @@ covers the fixtures on the next push.
 ## 12. Open questions
 
 **Work order decided on 2026-12-20:** Phase 9, the draft edit of
-[rechnungskorrektur.md](rechnungskorrektur.md) §5 and Phase 10 are done, which answers items 1, 3 and 4.
-Next is Phase 11 (refund date); `BG-14` waits for demand. The `CORRECTION` document of
+[rechnungskorrektur.md](rechnungskorrektur.md) §5, Phase 10 and Phase 11 are done, which answers items 1,
+2, 3 and 4. What remains is `BG-14`, which waits for demand. The `CORRECTION` document of
 [rechnungskorrektur.md](rechnungskorrektur.md) §4 is deferred until a real case needs it — no deadline
 forces it — and its settled decisions stay in § 5.7 and § 6 there.
 
 1. **Reverse charge (§13b UStG)** — construction and similar trades need it; the data model needs the
    buyer's VAT ID and a tax treatment per document first. Done in Phase 10.
-2. **Refund date** — a paid invoice that is stornoed eventually triggers a payout; the app has no refund
-   tracking yet. Planned as Phase 11, bookkeeping only — no XML term exists for it.
+2. **Refund date** — a paid invoice that is stornoed eventually triggers a payout; the refund date is
+   bookkeeping only (`Invoice.refundedAt`, no XML term exists for it). Done in Phase 11.
 3. **Electronic addresses (BT-34 / BT-49)** — the customer's email is the only identifier we hold, so it
    is sent with EAS scheme `EM` and a customer without an email cannot receive an XRechnung. A Leitweg-ID
    or GLN would be the real answer for public-sector buyers. Done in Phase 9.

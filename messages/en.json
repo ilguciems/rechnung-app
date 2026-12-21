@@ -262,6 +262,8 @@
     "statusPaid": "Paid",
     "statusOpen": "Open",
     "statusCancelled": "Cancelled",
+    "statusRefundPending": "Refund pending",
+    "statusRefunded": "Refunded on {date}",
     "dispatchedByPost": "Posted on {date}",
     "dispatchedByEmail": "Sent by email on {date}",
     "dispatchedAt": "Sent on {date}",
@@ -336,6 +338,16 @@
       "submitting": "Saving...",
       "close": "Close"
     },
+    "refund": {
+      "title": "Refund for {number}",
+      "dateLabel": "Refund date",
+      "hint": "For bookkeeping only: the date sets the VAT correction period and changes neither the PDF nor the e-invoice.",
+      "cancel": "Cancel",
+      "confirm": "Save",
+      "submitting": "Saving...",
+      "remove": "Remove entry",
+      "close": "Close"
+    },
     "actions": {
       "preview": "Preview",
       "edit": "Edit",
@@ -350,6 +362,8 @@
       "stornoPdf": "Storno document as PDF",
       "stornoDocumentPdf": "Storno document {number} as PDF",
       "originalPdf": "Original invoice as PDF",
+      "recordRefund": "Record refund",
+      "editRefundDate": "Edit refund date",
       "dispatchPost": "Mark as posted (PDF)",
       "einvoiceXml": "E-invoice (XML)",
       "stornoEinvoiceXml": "Credit note as e-invoice (XML)",
@@ -522,7 +536,9 @@
       "invoiceAction": "{userName} has {action} invoice {number}",
       "invoiceDispatched": "{userName} has posted invoice {number}",
       "invoiceEmailSent": "{userName} has sent invoice {number} by email",
-      "reminderEmailSent": "{userName} has sent the {type} for invoice {number} by email"
+      "reminderEmailSent": "{userName} has sent the {type} for invoice {number} by email",
+      "invoiceRefunded": "{userName} has recorded the refund for invoice {number}",
+      "invoiceRefundCleared": "{userName} has removed the refund for invoice {number}"
     }
   },
   "mainPage": {
@@ -656,6 +672,7 @@
       "handelsregisternummer": "Commercial register number",
       "isPaid": "Payment status",
       "paidAt": "Paid at",
+      "refundedAt": "Refund date",
       "status": "Status",
       "paymentMethod": "Payment method"
     },
@@ -681,6 +698,8 @@
     "noInvoices": "No invoices available",
     "noInvoiceFound": "Invoice not found",
     "invoiceNotPayable": "This document has no payment status and cannot be marked as paid",
+    "refundOnlyForStorno": "A refund can only be recorded for a storno document",
+    "refundOriginalNotPaid": "The original invoice was not paid – there is nothing to refund",
     "invoicePaidAtIssue": "This invoice was issued as paid and cannot be set back to open",
     "emailUnavailable": "Email dispatch is unavailable. Please download the PDF and send it manually",
     "invoiceAlreadyPosted": "This invoice was already posted and can no longer be sent by email",

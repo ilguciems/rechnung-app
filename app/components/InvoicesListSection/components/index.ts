@@ -6,6 +6,7 @@ import { InvoicePreviewModal } from "./InvoicePreviewModal";
 import InvoicesSkeleton, { SKELETON_KEYS } from "./InvoicesSkeleton";
 import Pagination from "./Pagination";
 import PdfLoadingModal from "./PdfLoadingModal";
+import { RefundModal } from "./RefundModal";
 import { SendEmailModal } from "./SendEmailModal";
 import { StornoModal } from "./StornoModal";
 
@@ -18,6 +19,7 @@ export {
   InvoicesSkeleton,
   Pagination,
   PdfLoadingModal,
+  RefundModal,
   SendEmailModal,
   SKELETON_KEYS,
   StornoModal,

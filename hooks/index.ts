@@ -36,6 +36,7 @@ import {
   emailSchema,
   useSendEmail,
 } from "./useSendEmail";
+import { useSetInvoiceRefunded } from "./useSetInvoiceRefunded";
 import {
   type StornoPreviewData,
   type StornoPreviewItem,
@@ -80,6 +81,7 @@ export {
   useSaveCompany,
   useSendEmail,
   useSendInvite,
+  useSetInvoiceRefunded,
   useStats,
   useStornoPreview,
   useToggleInvoicePaid,

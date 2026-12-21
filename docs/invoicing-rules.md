@@ -176,7 +176,8 @@ document are implemented.
 2. Yearly archive export: `GET /api/archive/export?year=YYYY` (ZIP plus CSV manifest with number,
    document type, date and `sha256`) is specified in [architecture.md](architecture.md) §F but not
    implemented yet.
-3. Store the actual refund date — it decides the §17 correction period.
+3. ~~Store the actual refund date — it decides the §17 correction period.~~ Done: `Invoice.refundedAt`
+   on a storno (Phase 11 of [e-invoicing.md](e-invoicing.md) §8), bookkeeping only.
 4. Drop the legacy `isPaid` and `invoiceSentAt` columns once every reader uses `status` and
    `dispatchedAt`.
 5. E-invoicing: engine, mapping and the phased plan are specified in

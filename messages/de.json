@@ -263,6 +263,8 @@
     "statusPaid": "Bezahlt",
     "statusOpen": "Offen",
     "statusCancelled": "Storniert",
+    "statusRefundPending": "Rückzahlung offen",
+    "statusRefunded": "Erstattet am {date}",
     "dispatchedByPost": "Per Post versendet am {date}",
     "dispatchedByEmail": "Per E-Mail versendet am {date}",
     "dispatchedAt": "Versendet am {date}",
@@ -336,6 +338,16 @@
       "submitting": "Speichern...",
       "close": "Schließen"
     },
+    "refund": {
+      "title": "Rückzahlung zu {number}",
+      "dateLabel": "Rückzahlungsdatum",
+      "hint": "Nur für die Buchhaltung: Das Datum bestimmt den Korrekturzeitraum der Umsatzsteuer und ändert weder das PDF noch die E-Rechnung.",
+      "cancel": "Abbrechen",
+      "confirm": "Speichern",
+      "submitting": "Speichern...",
+      "remove": "Eintrag entfernen",
+      "close": "Schließen"
+    },
     "actions": {
       "preview": "Vorschau",
       "edit": "Bearbeiten",
@@ -350,6 +362,8 @@
       "stornoPdf": "Stornorechnung als PDF",
       "stornoDocumentPdf": "Stornorechnung {number} als PDF",
       "originalPdf": "Originalrechnung als PDF",
+      "recordRefund": "Rückzahlung erfasst",
+      "editRefundDate": "Rückzahlungsdatum bearbeiten",
       "dispatchPost": "Per Post versenden (PDF)",
       "einvoiceXml": "E-Rechnung (XML)",
       "stornoEinvoiceXml": "Stornorechnung als E-Rechnung (XML)",
@@ -522,7 +536,9 @@
       "invoiceAction": "{userName} hat die Rechnung {number} {action}",
       "invoiceDispatched": "{userName} hat die Rechnung {number} per Post versendet",
       "invoiceEmailSent": "{userName} hat die Rechnung {number} per E-Mail gesendet",
-      "reminderEmailSent": "{userName} hat die {type} für Rechnung {number} per E-Mail gesendet"
+      "reminderEmailSent": "{userName} hat die {type} für Rechnung {number} per E-Mail gesendet",
+      "invoiceRefunded": "{userName} hat die Rückzahlung für Rechnung {number} erfasst",
+      "invoiceRefundCleared": "{userName} hat die Rückzahlung für Rechnung {number} entfernt"
     }
   },
   "mainPage": {
@@ -656,6 +672,7 @@
       "handelsregisternummer": "Handelsregisternummer",
       "isPaid": "Bezahlstatus",
       "paidAt": "Bezahlt am",
+      "refundedAt": "Rückzahlungsdatum",
       "status": "Status",
       "paymentMethod": "Zahlungsart"
     },
@@ -681,6 +698,8 @@
     "noInvoices": "Keine Rechnungen vorhanden",
     "noInvoiceFound": "Keine Rechnung gefunden",
     "invoiceNotPayable": "Dieses Dokument hat keinen Zahlungsstatus und kann nicht als bezahlt markiert werden",
+    "refundOnlyForStorno": "Eine Rückzahlung kann nur für eine Stornorechnung erfasst werden",
+    "refundOriginalNotPaid": "Die ursprüngliche Rechnung wurde nicht bezahlt – es gibt nichts zu erstatten",
     "invoicePaidAtIssue": "Diese Rechnung wurde als bezahlt ausgestellt und kann nicht auf offen gesetzt werden",
     "emailUnavailable": "Der E-Mail-Versand ist nicht verfügbar. Bitte laden Sie das PDF herunter und versenden Sie es manuell",
     "invoiceAlreadyPosted": "Diese Rechnung wurde bereits per Post versendet und kann nicht mehr per E-Mail versendet werden",

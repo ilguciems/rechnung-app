@@ -95,6 +95,7 @@ const invoicePayload = {
       status: "OPEN",
       documentType: "INVOICE",
       paidAtIssue: false,
+      refundedAt: null,
       stornoOf: null,
       stornos: [],
       dispatchedAt: null,

@@ -393,12 +393,12 @@ creation page). No migration was needed.
 ## 6. Decisions for the `CORRECTION` document
 
 Settled on 2026-12-20. The `CORRECTION` document itself is deferred until a real case needs it: no
-deadline forces it and the app manages today with storno plus a new invoice. When it is built, it comes
-after Phase 11 of [e-invoicing.md](e-invoicing.md) §8, because amount changes depend on the refund
-bookkeeping.
+deadline forces it and the app manages today with storno plus a new invoice. Phase 11 of
+[e-invoicing.md](e-invoicing.md) §8 — the refund date on a storno — is done; the correction still waits
+for a real case.
 
 1. **Amount changes.** Not in v1: a correction only fixes details that leave the amount alone. Amount
-   changes wait for the refund/delta tracking of Phase 11; until then the path is storno plus a new
+   changes wait for a delta model the app does not have yet; until then the path is storno plus a new
    invoice (a kumulierende Berichtigung reusing the storno mechanics is the later option).
 2. **Payment anchor.** The original invoice stays the payment and dunning anchor and the correction is a
    document only. `SUPERSEDED` on the original plus the leaf as the active invoice is only needed if

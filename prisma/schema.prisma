@@ -446,6 +446,10 @@ model Invoice {
   cancelledAt   DateTime?
   /// True when the document was issued with the "Betrag bereits dankend erhalten" note.
   paidAtIssue   Boolean       @default(false)
+  /// Bookkeeping only: the day a storno's money went back to the customer.
+  /// The refund date decides the §17 correction period (UStAE 17.1 Abs. 2 S. 3);
+  /// it is never printed and never reaches the XML (docs/e-invoicing.md, Phase 11).
+  refundedAt    DateTime?     @db.Date
 
   /// Set once, on the first dispatch (email or print); channel is history afterwards.
   dispatchedAt    DateTime?

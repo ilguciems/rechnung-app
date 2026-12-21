@@ -85,6 +85,7 @@ export default function Logs() {
       handelsregisternummer: t("fields.handelsregisternummer"),
       isPaid: t("fields.isPaid"),
       paidAt: t("fields.paidAt"),
+      refundedAt: t("fields.refundedAt"),
       status: t("fields.status"),
       paymentMethod: t("fields.paymentMethod"),
     }),

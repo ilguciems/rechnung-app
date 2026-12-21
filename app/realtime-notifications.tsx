@@ -68,6 +68,15 @@ export const NotificationHandler = ({
         number: message.data.number,
         status: message.data.status === "PAID" ? t("paid") : t("open"),
       }),
+      invoice_refunded: message.data.refundedAt
+        ? t("realtime.invoiceRefunded", {
+            userName: message.data.userName,
+            number: message.data.number,
+          })
+        : t("realtime.invoiceRefundCleared", {
+            userName: message.data.userName,
+            number: message.data.number,
+          }),
       invoice_dispatched: t("realtime.invoiceDispatched", {
         userName: message.data.userName,
         number: message.data.number,

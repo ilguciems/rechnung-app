@@ -106,7 +106,7 @@ export default function ActionMenu({
   };
 
   return (
-    <div className="relative inline-block p-2">
+    <div className="relative inline-block shrink-0 p-2">
       <button
         id={`${invoiceId}-action-button`}
         ref={buttonRef}

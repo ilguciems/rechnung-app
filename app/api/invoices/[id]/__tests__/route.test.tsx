@@ -253,6 +253,132 @@ describe("PATCH /api/invoices/[id]", () => {
   });
 });
 
+describe("PATCH /api/invoices/[id] (refund date)", () => {
+  const stornoRow = (overrides: Record<string, unknown> = {}) => ({
+    id: "st-1",
+    invoiceNumber: "STO-2026-0001",
+    documentType: "STORNO",
+    status: "ISSUED",
+    refundedAt: null,
+    stornoOf: { isPaid: true },
+    ...overrides,
+  });
+
+  it("records the refund date on a storno of a paid invoice", async () => {
+    mocks.findUnique.mockResolvedValue(stornoRow());
+    mocks.update.mockResolvedValue(
+      invoiceRow({
+        id: "st-1",
+        invoiceNumber: "STO-2026-0001",
+        documentType: "STORNO",
+        status: "ISSUED",
+        refundedAt: new Date("2026-12-21T00:00:00.000Z"),
+      }),
+    );
+
+    const { response } = await patch({ refundedAt: "2026-12-21" }, "st-1");
+
+    expect(response.status).toBe(200);
+    const data = mocks.update.mock.calls[0][0].data;
+    expect(data.refundedAt).toBeInstanceOf(Date);
+    expect(data.refundedAt.toISOString()).toBe("2026-12-21T00:00:00.000Z");
+    // Bookkeeping only: the document itself is untouched.
+    expect(data).toEqual({ refundedAt: expect.any(Date) });
+
+    expect(mocks.logActivity).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "UPDATE",
+        entityType: "INVOICE",
+        entityId: "st-1",
+        metadata: expect.objectContaining({
+          type: "storno",
+          invoiceNumber: "STO-2026-0001",
+          changes: {
+            refundedAt: {
+              old: null,
+              new: "2026-12-21T00:00:00.000Z",
+            },
+          },
+        }),
+      }),
+    );
+  });
+
+  it("moves the refund date and can clear it", async () => {
+    mocks.findUnique.mockResolvedValue(
+      stornoRow({ refundedAt: new Date("2026-12-21T00:00:00.000Z") }),
+    );
+    mocks.update.mockResolvedValue(
+      invoiceRow({
+        id: "st-1",
+        invoiceNumber: "STO-2026-0001",
+        documentType: "STORNO",
+        status: "ISSUED",
+        refundedAt: null,
+      }),
+    );
+
+    const { response } = await patch({ refundedAt: null }, "st-1");
+
+    expect(response.status).toBe(200);
+    expect(mocks.update.mock.calls[0][0].data).toEqual({ refundedAt: null });
+    expect(mocks.logActivity).toHaveBeenCalledWith(
+      expect.objectContaining({
+        metadata: expect.objectContaining({
+          changes: {
+            refundedAt: {
+              old: "2026-12-21T00:00:00.000Z",
+              new: null,
+            },
+          },
+        }),
+      }),
+    );
+  });
+
+  it("refuses a refund date on a document that is not a storno", async () => {
+    mocks.findUnique.mockResolvedValue(
+      stornoRow({
+        id: "inv-1",
+        documentType: "INVOICE",
+        status: "PAID",
+        stornoOf: null,
+      }),
+    );
+
+    const { response, body } = await patch(
+      { refundedAt: "2026-12-21" },
+      "inv-1",
+    );
+
+    expect(response.status).toBe(409);
+    expect(body.error).toBe("refundOnlyForStorno");
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("refuses a refund date when the original invoice was not paid", async () => {
+    mocks.findUnique.mockResolvedValue(
+      stornoRow({ stornoOf: { isPaid: false } }),
+    );
+
+    const { response, body } = await patch(
+      { refundedAt: "2026-12-21" },
+      "st-1",
+    );
+
+    expect(response.status).toBe(409);
+    expect(body.error).toBe("refundOriginalNotPaid");
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("refuses a malformed date", async () => {
+    const { response } = await patch({ refundedAt: "21.12.2026" }, "st-1");
+
+    expect(response.status).toBe(400);
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+});
+
 describe("PUT /api/invoices/[id] (draft edit)", () => {
   const draft = (overrides: Record<string, unknown> = {}) => ({
     id: "inv-1",

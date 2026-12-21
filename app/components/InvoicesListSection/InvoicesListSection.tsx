@@ -1,6 +1,6 @@
 "use client";
 
-import { BellRing, Square, SquareCheckBig } from "lucide-react";
+import { Banknote, BellRing, Square, SquareCheckBig } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import {
@@ -25,6 +25,7 @@ import {
   InvoicesSkeleton,
   Pagination,
   PdfLoadingModal,
+  RefundModal,
   SendEmailModal,
   SKELETON_KEYS,
   StornoModal,
@@ -77,6 +78,7 @@ export default function InvoicesListSection() {
   const [previewInvoiceId, setPreviewInvoiceId] = useState<string | null>(null);
   const [stornoInvoice, setStornoInvoice] = useState<Invoice | null>(null);
   const [editInvoice, setEditInvoice] = useState<Invoice | null>(null);
+  const [refundInvoice, setRefundInvoice] = useState<Invoice | null>(null);
 
   const { downloadInvoice, loading: invoiceLoading } = useDownloadInvoicePdf();
   const { downloadXml, loading: xmlLoading } = useDownloadInvoiceXml();
@@ -116,6 +118,15 @@ export default function InvoicesListSection() {
 
   const handleCloseEdit = (id: string) => {
     setEditInvoice(null);
+    requestAnimationFrame(() => {
+      document
+        .getElementById(`${id}-action-button`)
+        ?.focus({ preventScroll: true });
+    });
+  };
+
+  const handleCloseRefund = (id: string) => {
+    setRefundInvoice(null);
     requestAnimationFrame(() => {
       document
         .getElementById(`${id}-action-button`)
@@ -188,15 +199,17 @@ export default function InvoicesListSection() {
               return (
                 <li
                   key={inv.id}
-                  className="flex items-center justify-between border p-3 rounded bg-white dark:bg-gray-900"
+                  className="flex items-center justify-between gap-2 border p-3 rounded bg-white dark:bg-gray-900"
                 >
-                  <div>
+                  {/* min-w-0 lets the text wrap on a phone instead of pushing
+                      the menu button out of the card. */}
+                  <div className="min-w-0">
                     <p className="font-medium">
                       <span>{inv.invoiceNumber}</span>
                       <span> / </span>
                       <span>{inv.customerNumber}</span>
                     </p>
-                    <p className="text-sm text-gray-600 dark:text-gray-300">
+                    <p className="text-sm text-gray-600 dark:text-gray-300 wrap-break-word">
                       {inv.customerName} – {formatDate(inv.createdAt)}
                     </p>
                     <p className="text-sm font-semibold">
@@ -208,16 +221,53 @@ export default function InvoicesListSection() {
                       €
                     </p>
                     {inv.documentType === "STORNO" && (
-                      <p className="text-sm font-semibold text-red-600 dark:text-red-400">
-                        {t("stornoBadge")}
+                      // One wrapping meta line: on a desktop the badge, the
+                      // reference and the refund state sit on one row (like the
+                      // other cards), on a phone they wrap between the tokens
+                      // instead of splitting the invoice number.
+                      <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold">
+                        <span className="whitespace-nowrap text-red-600 dark:text-red-400">
+                          {t("stornoBadge")}
+                        </span>
                         {inv.stornoOf && (
                           <>
-                            {" · "}
-                            <span className="font-normal text-gray-600 dark:text-gray-300">
+                            <span aria-hidden="true" className="text-gray-400">
+                              ·
+                            </span>
+                            <span className="whitespace-nowrap font-normal text-gray-600 dark:text-gray-300">
                               {t("stornoReference", {
                                 number: inv.stornoOf.invoiceNumber,
                               })}
                             </span>
+                            {inv.stornoOf.isPaid && (
+                              <>
+                                <span
+                                  aria-hidden="true"
+                                  className="text-gray-400"
+                                >
+                                  ·
+                                </span>
+                                {inv.refundedAt ? (
+                                  <span className="flex items-center gap-1 whitespace-nowrap text-green-600">
+                                    <Banknote
+                                      className="w-4 h-4 shrink-0"
+                                      aria-hidden="true"
+                                    />
+                                    {t("statusRefunded", {
+                                      date: formatDate(inv.refundedAt),
+                                    })}
+                                  </span>
+                                ) : (
+                                  <span className="flex items-center gap-1 whitespace-nowrap text-amber-600 dark:text-amber-400">
+                                    <Banknote
+                                      className="w-4 h-4 shrink-0"
+                                      aria-hidden="true"
+                                    />
+                                    {t("statusRefundPending")}
+                                  </span>
+                                )}
+                              </>
+                            )}
                           </>
                         )}
                       </p>
@@ -287,6 +337,7 @@ export default function InvoicesListSection() {
                       onEditDraft: setEditInvoice,
                       onDispatchPost: (id) => dispatchInvoice.mutate(id),
                       onCreateStorno: setStornoInvoice,
+                      onSetRefund: setRefundInvoice,
                       togglePaid,
                       canSendEmail: emailAvailable,
                       t: actionsT,
@@ -347,6 +398,15 @@ export default function InvoicesListSection() {
           invoice={editInvoice}
           isOpen={!!editInvoice}
           onClose={() => handleCloseEdit(editInvoice.id)}
+        />
+      )}
+      {refundInvoice && (
+        <RefundModal
+          invoiceId={refundInvoice.id}
+          invoiceNumber={refundInvoice.invoiceNumber}
+          refundedAt={refundInvoice.refundedAt}
+          isOpen={!!refundInvoice}
+          onClose={() => handleCloseRefund(refundInvoice.id)}
         />
       )}
     </>
