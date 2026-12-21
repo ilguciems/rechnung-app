@@ -15,8 +15,8 @@ importers:
   .:
     dependencies:
       '@e-invoice-eu/core':
-        specifier: ^3.5.0
-        version: 3.5.0(html-entities@2.6.1)
+        specifier: 3.4.4
+        version: 3.4.4(html-entities@2.6.1)
       '@hookform/resolvers':
         specifier: ^7.0.24
         version: 7.0.24(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(valibot@1.4.2(typescript@7.1.2))(zod@4.6.7)
@@ -462,8 +462,8 @@ packages:
     resolution: {integrity: sha512-gdkFe/Z4KU1q8Y5S3GYScXGcOnO56dgWwIs5+97Ij1VIKISItOIUlCXUq4VLbdnRclF+SSQ49sLsn3KeV111AA==}
     engines: {node: '>=20.19.0'}
 
-  '@e-invoice-eu/core@3.5.0':
-    resolution: {integrity: sha512-ZdvyeAIvCt7Vl6H4K8OWvmTgbVbl5+L3Te7/d+6IfiLjRtuI6UJB6ljabA0mGigNrf1GKGp7gu28EBRtmCXTew==}
+  '@e-invoice-eu/core@3.4.4':
+    resolution: {integrity: sha512-ph8BrTjsvMEn/Zfil702YKJAYtHa/cQ1ySF9MybQcCqbxqy09EsnRzyG0j9rA5zBRQPyb8HejScnbciadyBekQ==}
 
   '@e965/xlsx@0.20.3':
     resolution: {integrity: sha512-703RN/3OdsRD5mtse2HBX7Um7xwaP9tlswEG6svOtjqokXoX7rJdQj7DyabD2I+xk22RgaIIU+R6BHgkpZGB/w==}
@@ -1231,21 +1231,21 @@ packages:
     resolution: {integrity: sha512-mhnBGOEFngMqupzVZ3fN0kiDrb5SMM9mXnG3FE4FlUSR+wRlaUr1P5GGvTc7aaiZfW5ZtDwPMILuy7IyNpIE4g==}
     engines: {node: '>= 20.19.0'}
 
-  '@oozcitak/dom@5.2.1':
-    resolution: {integrity: sha512-r4kcFzwszxE8fJBnryNaIwglqVicBGzF71QcXiScSCL4EQhBdU0avOnncFFESyKHsBIgl0LwSmi/COK3wXTdPg==}
-    engines: {node: '>=22.0'}
+  '@oozcitak/dom@3.0.1':
+    resolution: {integrity: sha512-ycdCiL6+/vHdf8RD1JuWuPdIVzOiWXsWL/KUiBsadfxURZZAa3iIplYc4AXryDnzl3WCRm1z+ulfJ+PgdTcOXQ==}
+    engines: {node: '>=20.0'}
 
-  '@oozcitak/infra@4.0.0':
-    resolution: {integrity: sha512-xf/RoZybE6vEsgrydGDl4aQAPJs3H1KwaSjxQgmE8RlG98MITutgshmRZjBj8SQSKiVjcP08+ME38Da69xCh0Q==}
-    engines: {node: '>=22.0'}
+  '@oozcitak/infra@3.0.1':
+    resolution: {integrity: sha512-HymARIbg4MB3TZKmeT+DX3x4n6lPwAd6gjm1P0u3w05gteaaZCROk8N6hq7efW/jwfT33PDsWqi4oALw7WCaxQ==}
+    engines: {node: '>=20.0'}
 
-  '@oozcitak/url@5.0.0':
-    resolution: {integrity: sha512-UikMp1+299NXI8i5a2UdvvExxdBhxqlj3gIN85/2Mc07CvjKVLso3ccXUftS8ZqcEdAZswi7RAVti09WW7spZA==}
-    engines: {node: '>=22.0'}
+  '@oozcitak/url@4.0.2':
+    resolution: {integrity: sha512-txD1d7ploZEAvuJHY9u4bvBq4Lncf/DJzhgJZJ+bc1YeyhVjE5CK/TjXiw9hSXDgqXT/WkMt/7Cv6FmazlYMjQ==}
+    engines: {node: '>=20.0'}
 
-  '@oozcitak/util@12.0.0':
-    resolution: {integrity: sha512-DuAesQc8X0LtEiKF6/rOozub1GZtV8Ml5rQ37TjwpnZHSYKMkIGonZZgCBMGWAxyxbGvtoaTMGmWhqUnqe1tsQ==}
-    engines: {node: '>=22.0'}
+  '@oozcitak/util@11.0.3':
+    resolution: {integrity: sha512-nxY0IuSe1WK4Ag5wGx1+fZBQyV2auhuL6ffac97QezSsGHe72T17d84mCXtxguu2eKRR9B8xXt2wp9uiziZMVw==}
+    engines: {node: '>=20.0'}
 
   '@open-draft/until@3.0.1':
     resolution: {integrity: sha512-s7/9ELP4aP9YZtW7RJaa0Xf3RISaRH9+EFN18FtykJYRHGNrl8f9ymvoNXzjhrjmftFvkQudtuDU9RYhk0xs3A==}
@@ -4745,9 +4745,9 @@ packages:
     resolution: {integrity: sha512-EvGK8EJ3DhaHfbRlETOWAS5pO9MZITeauHKJyb8wyajUfQUenkIg2MvLDTZ4T/TgIcm3HU0TFBgWWboAZ30UHg==}
     engines: {node: '>=18'}
 
-  xmlbuilder2@5.1.4:
-    resolution: {integrity: sha512-hq3wb8la1ZzZT4ZTSDDPBKChAYHFIaSVbj14DtDN8Bh68S6ZrZcvAByV+3FJgoZoVg4qLDOp/r9vKA3sNEmigQ==}
-    engines: {node: '>=22.0'}
+  xmlbuilder2@4.1.0:
+    resolution: {integrity: sha512-WnISm7eVpHIEssC9zcuY95mFCReeYARaT3Y0kvhyWaJXtTQzcQaOoCQeM4egqabkAPMWnxyCtiidMIaZubBLzQ==}
+    engines: {node: '>=20.0'}
 
   xmlchars@2.2.0:
     resolution: {integrity: sha512-JZnDKK8B0RCDw84FNdDAIpZK+JuJw+s7Lz8nksI7SIuU3UXJJslUthsi+uWBUYOwPFwW7W7PRLRfUKpxjtjFCw==}
@@ -5077,7 +5077,7 @@ snapshots:
 
   '@csstools/css-tokenizer@4.0.3': {}
 
-  '@e-invoice-eu/core@3.5.0(html-entities@2.6.1)':
+  '@e-invoice-eu/core@3.4.4(html-entities@2.6.1)':
     dependencies:
       '@cantoo/pdf-lib': 2.11.1(html-entities@2.6.1)
       '@e965/xlsx': 0.20.3
@@ -5086,7 +5086,7 @@ snapshots:
       jsonpath-plus: 11.3.0
       tmp-promise: 3.0.3
       tslib: 2.9.1
-      xmlbuilder2: 5.1.4
+      xmlbuilder2: 4.1.0
     transitivePeerDependencies:
       - html-entities
 
@@ -5619,22 +5619,22 @@ snapshots:
 
   '@noble/hashes@2.5.1': {}
 
-  '@oozcitak/dom@5.2.1':
+  '@oozcitak/dom@3.0.1':
     dependencies:
-      '@oozcitak/infra': 4.0.0
-      '@oozcitak/url': 5.0.0
-      '@oozcitak/util': 12.0.0
+      '@oozcitak/infra': 3.0.1
+      '@oozcitak/url': 4.0.2
+      '@oozcitak/util': 11.0.3
 
-  '@oozcitak/infra@4.0.0':
+  '@oozcitak/infra@3.0.1':
     dependencies:
-      '@oozcitak/util': 12.0.0
+      '@oozcitak/util': 11.0.3
 
-  '@oozcitak/url@5.0.0':
+  '@oozcitak/url@4.0.2':
     dependencies:
-      '@oozcitak/infra': 4.0.0
-      '@oozcitak/util': 12.0.0
+      '@oozcitak/infra': 3.0.1
+      '@oozcitak/util': 11.0.3
 
-  '@oozcitak/util@12.0.0': {}
+  '@oozcitak/util@11.0.3': {}
 
   '@open-draft/until@3.0.1': {}
 
@@ -8743,12 +8743,12 @@ snapshots:
 
   xml-name-validator@5.0.0: {}
 
-  xmlbuilder2@5.1.4:
+  xmlbuilder2@4.1.0:
     dependencies:
-      '@oozcitak/dom': 5.2.1
-      '@oozcitak/infra': 4.0.0
-      '@oozcitak/url': 5.0.0
-      '@oozcitak/util': 12.0.0
+      '@oozcitak/dom': 3.0.1
+      '@oozcitak/infra': 3.0.1
+      '@oozcitak/url': 4.0.2
+      '@oozcitak/util': 11.0.3
       js-yaml: 4.3.3
 
   xmlchars@2.2.0: {}
