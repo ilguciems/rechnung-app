@@ -293,9 +293,7 @@ export async function PATCH(
 }
 
 type DraftEditConflictKey =
-  | "invoiceEditArchived"
-  | "invoiceEditHasStorno"
-  | "invoiceEditConflict";
+  "invoiceEditArchived" | "invoiceEditHasStorno" | "invoiceEditConflict";
 
 /** A draft that stopped being editable between the check and the write. */
 class DraftEditConflict extends Error {

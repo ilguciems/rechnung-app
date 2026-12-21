@@ -11,10 +11,7 @@
  * cannot be turned on by a request the form would have refused.
  */
 export type EInvoiceRequirement =
-  | "taxIdentifier"
-  | "contactPoint"
-  | "phone"
-  | "email";
+  "taxIdentifier" | "contactPoint" | "phone" | "email";
 
 export type EInvoiceReadiness = {
   ready: boolean;

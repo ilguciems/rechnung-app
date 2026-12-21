@@ -1,10 +1,7 @@
 import { prisma } from "@/lib/prisma-client";
 
 export type EmailCapabilityReason =
-  | "ENABLED"
-  | "DISABLED"
-  | "MISSING_KEYS"
-  | "NOT_CONFIGURED";
+  "ENABLED" | "DISABLED" | "MISSING_KEYS" | "NOT_CONFIGURED";
 
 export type EmailCapability = {
   available: boolean;
