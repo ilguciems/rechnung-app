@@ -27,16 +27,18 @@ export function useCreateStorno(invoiceId: string, onSuccess?: () => void) {
 
       return res.json();
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
+    onSuccess: () => {
+      // Close first: while the modal stays open its preview query would refetch
+      // the now-reversed invoice and retry the 409 before the promise settles.
+      onSuccess?.();
+      toast.success("Stornorechnung erstellt!");
+      void queryClient.invalidateQueries({
         predicate: (query) =>
           query.queryKey[0] === "invoices" ||
           query.queryKey[0] === "organization-logs" ||
           query.queryKey[0] === "organization-stats" ||
           query.queryKey[0] === "storno-preview",
       });
-      toast.success("Stornorechnung erstellt!");
-      onSuccess?.();
     },
     onError: (error) => {
       toast.error(error.message);
