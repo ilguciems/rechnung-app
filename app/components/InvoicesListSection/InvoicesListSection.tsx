@@ -14,7 +14,15 @@ import {
   useToggleInvoicePaid,
 } from "@/hooks";
 import { formatDate } from "@/lib/format-date";
+import {
+  type InvoiceDispatchFilter,
+  type InvoiceStatusFilter,
+  type InvoiceTypeFilter,
+  STATUSES_BY_TYPE,
+} from "@/lib/invoice-filters";
+import type { InvoicePeriodFilter } from "@/lib/invoice-period";
 import { Select } from "../Select";
+import { TextField } from "../TextField";
 
 import {
   ActionMenu,
@@ -46,18 +54,53 @@ const LIST_HEIGHT = "min-h-[42.25rem]";
 
 const EMPTY_SLOT_KEYS = ["slot-1", "slot-2", "slot-3", "slot-4", "slot-5"];
 
+/** The empty-state message takes the middle placeholder of the reserved page. */
+const EMPTY_MESSAGE_SLOT = Math.floor(EMPTY_SLOT_KEYS.length / 2);
+
+/**
+ * The filters fill their grid cell (four equal columns from md up, two on
+ * narrower screens); the smaller text keeps the longest option readable in a
+ * quarter of the row.
+ */
+const FILTER_SELECT_CLASS = "min-w-0 text-sm";
+
+const STATUS_LABEL_KEYS: Record<
+  InvoiceStatusFilter,
+  | "statusOpen"
+  | "statusPaid"
+  | "statusCancelled"
+  | "statusRefundPending"
+  | "statusRefundedShort"
+> = {
+  open: "statusOpen",
+  paid: "statusPaid",
+  cancelled: "statusCancelled",
+  "refund-pending": "statusRefundPending",
+  refunded: "statusRefundedShort",
+};
+
 export default function InvoicesListSection() {
   const t = useTranslations("invoicesList");
   const actionsT = useTranslations("invoicesList.actions") as ActionT;
   const mahnungOpts = buildMahnungOptions(actionsT);
   const {
-    setSearchDebounced,
-    isPaid,
-    setIsPaid,
+    searchInput,
+    setSearchInput,
     typeFilter,
     setTypeFilter,
+    statusFilter,
+    setStatusFilter,
+    periodFilter,
+    setPeriodFilter,
+    from,
+    to,
+    setRange,
+    dispatchedFilter,
+    setDispatchedFilter,
     page,
     setPage,
+    resetFilters,
+    hasActiveFilters,
     query,
   } = useInvoicesList();
   const togglePaid = useToggleInvoicePaid();
@@ -85,8 +128,28 @@ export default function InvoicesListSection() {
   const { downloadReminder, loading: reminderLoading } =
     useDownloadReminderPdf();
 
-  const handlePaidFilter = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setIsPaid(e.target.value);
+  const handleTypeFilter = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setTypeFilter(e.target.value as InvoiceTypeFilter);
+  };
+
+  const handleStatusFilter = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setStatusFilter(
+      e.target.value === "all" ? null : (e.target.value as InvoiceStatusFilter),
+    );
+  };
+
+  const handlePeriodFilter = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setPeriodFilter(
+      e.target.value === "all" ? null : (e.target.value as InvoicePeriodFilter),
+    );
+  };
+
+  const handleDispatchedFilter = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setDispatchedFilter(
+      e.target.value === "all"
+        ? null
+        : (e.target.value as InvoiceDispatchFilter),
+    );
   };
 
   const handleCloseSendEmailModal = (id: string) => {
@@ -134,45 +197,131 @@ export default function InvoicesListSection() {
     });
   };
 
+  // A storno has no payment status and an invoice no refund state, so the
+  // options follow the picked document type (lib/invoice-filters.ts).
+  const statusOptions = [
+    { label: t("filterAll"), value: "all" },
+    ...STATUSES_BY_TYPE[typeFilter].map((value) => ({
+      label: t(STATUS_LABEL_KEYS[value]),
+      value,
+    })),
+  ];
+
+  const periodOptions = [
+    { label: t("filterAll"), value: "all" },
+    { label: t("filterPeriodThisMonth"), value: "this-month" },
+    { label: t("filterPeriodLastMonth"), value: "last-month" },
+    { label: t("filterPeriodLast30Days"), value: "last-30-days" },
+    { label: t("filterPeriodThisYear"), value: "this-year" },
+    { label: t("filterPeriodCustom"), value: "custom" },
+  ];
+
+  const dispatchOptions = [
+    { label: t("filterAll"), value: "all" },
+    { label: t("filterDispatched"), value: "true" },
+    { label: t("filterNotDispatched"), value: "false" },
+  ];
+
   return (
     <>
       <div>
         <h2 className="text-xl font-semibold my-5">{t("title")}</h2>
         <DeleteLastInvoiceButton hasInvoices={invoices.length > 0} />
         {/* Filter */}
-        <div className="my-3 flex flex-wrap gap-2">
-          <input
-            type="text"
-            placeholder={t("searchPlaceholder")}
-            onChange={(e) => setSearchDebounced(e.target.value)}
-            className="min-w-0 flex-1 basis-full rounded border p-2 sm:basis-0"
-          />
-          <Select
-            id="invoice-status-filter"
-            label={t("filterStatusLabel")}
-            value={isPaid}
-            onChange={handlePaidFilter}
-            options={[
-              { label: t("filterAll"), value: "" },
-              { label: t("filterPaid"), value: "true" },
-              { label: t("filterOpen"), value: "false" },
-            ]}
-            labelBg="bg-background"
-            className="min-w-0 flex-1 sm:flex-none"
-          />
-          <Select
-            id="invoice-type-filter"
-            label={t("filterTypeLabel")}
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-            options={[
-              { label: t("filterInvoices"), value: "invoice" },
-              { label: t("filterStornos"), value: "storno" },
-              { label: t("filterAllTypes"), value: "" },
-            ]}
-            labelBg="bg-background"
-            className="min-w-0 flex-1 sm:flex-none"
-          />
+        <div className="my-3 space-y-3">
+          <div className="flex flex-wrap items-end gap-2">
+            <TextField
+              id="invoice-search"
+              label={t("filterSearchLabel")}
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder={t("searchPlaceholder")}
+              className="min-w-40 flex-1 text-sm"
+              labelBg="bg-background"
+            />
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={() => {
+                  resetFilters();
+                  // The button disappears with the last active filter, so focus
+                  // moves to the search field instead of falling back to <body>.
+                  requestAnimationFrame(() => {
+                    document
+                      .getElementById("invoice-search")
+                      ?.focus({ preventScroll: true });
+                  });
+                }}
+                className="shrink-0 cursor-pointer rounded border border-gray-300 px-3 py-2 text-xs font-medium transition-colors hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800"
+              >
+                {t("filterReset")}
+              </button>
+            )}
+          </div>
+          <div className="grid grid-cols-2 items-end gap-x-2 gap-y-3 md:grid-cols-4">
+            <Select
+              id="invoice-type-filter"
+              label={t("filterTypeLabel")}
+              value={typeFilter}
+              onChange={handleTypeFilter}
+              options={[
+                { label: t("filterInvoices"), value: "invoice" },
+                { label: t("filterStornos"), value: "storno" },
+                { label: t("filterAllTypes"), value: "all" },
+              ]}
+              labelBg="bg-background"
+              className={FILTER_SELECT_CLASS}
+            />
+            <Select
+              id="invoice-status-filter"
+              label={t("filterStatusLabel")}
+              value={statusFilter ?? "all"}
+              onChange={handleStatusFilter}
+              options={statusOptions}
+              labelBg="bg-background"
+              className={FILTER_SELECT_CLASS}
+            />
+            <Select
+              id="invoice-period-filter"
+              label={t("filterPeriodLabel")}
+              value={periodFilter ?? "all"}
+              onChange={handlePeriodFilter}
+              options={periodOptions}
+              labelBg="bg-background"
+              className={FILTER_SELECT_CLASS}
+            />
+            <Select
+              id="invoice-dispatch-filter"
+              label={t("filterDispatchLabel")}
+              value={dispatchedFilter ?? "all"}
+              onChange={handleDispatchedFilter}
+              options={dispatchOptions}
+              labelBg="bg-background"
+              className={FILTER_SELECT_CLASS}
+            />
+            {periodFilter === "custom" && (
+              <>
+                <label className="flex min-w-0 flex-col gap-1 text-xs text-gray-700 dark:text-gray-200">
+                  <span>{t("filterDateFrom")}</span>
+                  <input
+                    type="date"
+                    value={from ?? ""}
+                    onChange={(e) => setRange(e.target.value, to ?? "")}
+                    className="min-w-0 rounded border p-2 text-sm dark:scheme-dark dark:border-gray-700 dark:bg-gray-950"
+                  />
+                </label>
+                <label className="flex min-w-0 flex-col gap-1 text-xs text-gray-700 dark:text-gray-200">
+                  <span>{t("filterDateTo")}</span>
+                  <input
+                    type="date"
+                    value={to ?? ""}
+                    onChange={(e) => setRange(from ?? "", e.target.value)}
+                    className="min-w-0 rounded border p-2 text-sm dark:scheme-dark dark:border-gray-700 dark:bg-gray-950"
+                  />
+                </label>
+              </>
+            )}
+          </div>
         </div>
         {query.isLoading ? (
           <ul
@@ -187,7 +336,33 @@ export default function InvoicesListSection() {
         ) : query.error ? (
           <p className="text-red-600">{t("error")}</p>
         ) : invoices.length === 0 ? (
-          <p className="text-gray-600 dark:text-gray-300">{t("empty")}</p>
+          // Nothing matched: the reserved page stays, drawn as the same dashed
+          // placeholders the list uses for unfilled slots, with the message in
+          // the middle one, so the view does not collapse and jump.
+          <ul
+            className={`flex flex-col space-y-3 bg-gray-100 dark:bg-gray-950 rounded ${LIST_HEIGHT}`}
+          >
+            {EMPTY_SLOT_KEYS.map((key, index) => {
+              const isMessage = index === EMPTY_MESSAGE_SLOT;
+
+              return (
+                <li
+                  key={key}
+                  aria-hidden={isMessage ? undefined : true}
+                  className="relative flex-1 rounded border border-dashed border-gray-200 dark:border-gray-800"
+                >
+                  {isMessage && (
+                    <p
+                      role="status"
+                      className="absolute inset-0 flex items-center justify-center p-3 text-center text-sm text-gray-600 dark:text-gray-300"
+                    >
+                      {t("empty")}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         ) : (
           <ul
             aria-busy={query.isFetching}

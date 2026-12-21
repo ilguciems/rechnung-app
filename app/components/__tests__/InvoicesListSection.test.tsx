@@ -1,8 +1,10 @@
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
+import { NuqsTestingAdapter, type UrlUpdateEvent } from "nuqs/adapters/testing";
 import { ROUTES } from "@/lib/api-routes";
+import { periodRange } from "@/lib/invoice-period";
 import { togglePaidSpy } from "@/tests/mocks/handlers";
 import { server } from "@/tests/mocks/server";
 import { renderWithIntl } from "@/tests/test-utils";
@@ -21,12 +23,21 @@ function CaptureQueryClient() {
   return null;
 }
 
-const renderList = () =>
+const renderList = (
+  options: {
+    searchParams?: string;
+    onUrlUpdate?: (event: UrlUpdateEvent) => void;
+  } = {},
+) =>
   renderWithIntl(
-    <>
+    <NuqsTestingAdapter
+      hasMemory
+      searchParams={options.searchParams}
+      onUrlUpdate={options.onUrlUpdate}
+    >
       <CaptureQueryClient />
       <InvoicesListSection />
-    </>,
+    </NuqsTestingAdapter>,
   );
 
 const stornoPayload = (overrides: Record<string, unknown> = {}) => ({
@@ -244,5 +255,161 @@ describe("InvoicesListSection refund date", () => {
       screen.queryByRole("menuitem", { name: "Rückzahlung erfasst" }),
     ).not.toBeInTheDocument();
     expect(within(row).getByText("zur Rechnung INV-123")).toBeInTheDocument();
+  });
+});
+
+describe("InvoicesListSection filters", () => {
+  const user = userEvent.setup();
+
+  const captureRequests = () => {
+    const requests: string[] = [];
+    server.use(
+      http.get(ROUTES.INVOICES, ({ request }) => {
+        requests.push(new URL(request.url).search);
+        return HttpResponse.json(stornoPayload());
+      }),
+    );
+    return requests;
+  };
+
+  it("offers the statuses of the picked type and keeps the choice in the URL", async () => {
+    const requests = captureRequests();
+    const onUrlUpdate = vi.fn<(event: UrlUpdateEvent) => void>();
+
+    renderList({ onUrlUpdate });
+    await screen.findByText("STO-2026-0001");
+
+    const type = screen.getByLabelText("Typ");
+    const status = screen.getByLabelText("Status");
+
+    // A storno has no payment status; an invoice has no refund state.
+    expect(
+      within(status).getByRole("option", { name: "Bezahlt" }),
+    ).toBeInTheDocument();
+    expect(
+      within(status).queryByRole("option", { name: "Rückzahlung offen" }),
+    ).not.toBeInTheDocument();
+
+    await user.selectOptions(type, "storno");
+
+    expect(
+      within(status).getByRole("option", { name: "Rückzahlung offen" }),
+    ).toBeInTheDocument();
+    expect(
+      within(status).getByRole("option", { name: "Erstattet" }),
+    ).toBeInTheDocument();
+    expect(
+      within(status).queryByRole("option", { name: "Bezahlt" }),
+    ).not.toBeInTheDocument();
+
+    await user.selectOptions(status, "refund-pending");
+
+    await waitFor(() => {
+      expect(requests.at(-1)).toContain("type=storno");
+      expect(requests.at(-1)).toContain("status=refund-pending");
+    });
+    const lastUpdate = onUrlUpdate.mock.calls.at(-1)?.[0];
+    expect(lastUpdate?.searchParams.get("type")).toBe("storno");
+    expect(lastUpdate?.searchParams.get("status")).toBe("refund-pending");
+  });
+
+  it("clears a status that does not fit the newly picked type", async () => {
+    renderList({ searchParams: "?type=invoice&status=cancelled" });
+    await screen.findByText("INV-123");
+
+    expect(screen.getByLabelText("Status")).toHaveValue("cancelled");
+
+    await user.selectOptions(screen.getByLabelText("Typ"), "storno");
+
+    expect(screen.getByLabelText("Status")).toHaveValue("all");
+  });
+
+  it("restores filters from the URL and resets them", async () => {
+    const requests = captureRequests();
+
+    renderList({
+      searchParams: "?type=storno&status=refunded&period=this-month",
+    });
+    await screen.findByText("STO-2026-0001");
+
+    expect(screen.getByLabelText("Typ")).toHaveValue("storno");
+    expect(screen.getByLabelText("Status")).toHaveValue("refunded");
+    expect(screen.getByLabelText("Zeitraum")).toHaveValue("this-month");
+    // The preset is resolved to plain Berlin days before it reaches the API.
+    expect(requests[0]).toContain("status=refunded");
+    expect(requests[0]).toMatch(/from=\d{4}-\d{2}-\d{2}/);
+    expect(requests[0]).toMatch(/to=\d{4}-\d{2}-\d{2}/);
+
+    await user.click(
+      screen.getByRole("button", { name: "Filter zurücksetzen" }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("Typ")).toHaveValue("invoice");
+      expect(screen.getByLabelText("Status")).toHaveValue("all");
+      expect(screen.getByLabelText("Zeitraum")).toHaveValue("all");
+    });
+    expect(
+      screen.queryByRole("button", { name: "Filter zurücksetzen" }),
+    ).not.toBeInTheDocument();
+    // The button vanished with the last filter; focus must not drop to <body>.
+    await waitFor(() => {
+      expect(screen.getByLabelText("Suche")).toHaveFocus();
+    });
+  });
+
+  it("keeps the page height and puts the message in the middle placeholder when nothing matches", async () => {
+    server.use(
+      http.get(ROUTES.INVOICES, () =>
+        HttpResponse.json({
+          data: [],
+          page: 1,
+          pageSize: 5,
+          total: 0,
+          totalPages: 1,
+        }),
+      ),
+    );
+
+    renderList();
+
+    const message = await screen.findByText("Keine Rechnungen gefunden");
+    const card = message.closest("li") as HTMLElement;
+    const list = card.parentElement as HTMLElement;
+
+    expect(list.tagName).toBe("UL");
+    expect(list.children).toHaveLength(5);
+    expect(list.className).toContain("min-h-[42.25rem]");
+    expect(message).toHaveAttribute("role", "status");
+    expect([...list.children].indexOf(card)).toBe(2);
+
+    // The other four slots are the same dashed placeholders as on a short page.
+    const placeholder = [...list.children].find(
+      (child) => child !== card,
+    ) as HTMLElement;
+    expect(placeholder).toHaveAttribute("aria-hidden", "true");
+    expect(placeholder.className).toContain("border-dashed");
+  });
+
+  it("opens custom date inputs on the current month and sends the picked day", async () => {
+    const requests = captureRequests();
+
+    renderList();
+    await screen.findByText("STO-2026-0001");
+
+    await user.selectOptions(screen.getByLabelText("Zeitraum"), "custom");
+
+    const fromInput = screen.getByLabelText("Von") as HTMLInputElement;
+    const toInput = screen.getByLabelText("Bis") as HTMLInputElement;
+    const month = periodRange("this-month");
+    expect(fromInput.value).toBe(month.from);
+    expect(toInput.value).toBe(month.to);
+
+    fireEvent.change(fromInput, { target: { value: "2026-12-01" } });
+
+    await waitFor(() => {
+      expect(requests.at(-1)).toContain("from=2026-12-01");
+      expect(requests.at(-1)).toContain(`to=${month.to}`);
+    });
   });
 });

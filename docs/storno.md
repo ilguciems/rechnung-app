@@ -162,8 +162,16 @@ today:
 
 ## 7. List, filters and stats
 
-- `GET /api/invoices` returns both types; add `type` (`invoice` / `storno` / `all`, default `all`).
-  Default sorting is unchanged, so a storno appears where it was issued.
+- `GET /api/invoices` returns both types; `type` (`invoice` / `storno` / `all`) narrows the document
+  type, `status` (`open` / `paid` / `cancelled` / `refund-pending` / `refunded`) the lifecycle state,
+  `from` / `to` bound the invoice date as Berlin calendar days (`lib/berlin-date.ts`) and `dispatched`
+  splits sent from unsent documents. The list offers only the statuses that belong to the picked type
+  (`lib/invoice-filters.ts`): an invoice is filtered by its payment state, a storno by its refund
+  state. Default sorting is unchanged, so a storno appears where it was issued.
+- The list keeps its filters in the URL through nuqs (`hooks/useInvoicesList.ts`, adapter in
+  `app/layout.tsx`), so a reload, a shared link and the Back button restore the same view. The search
+  box commits after a 500 ms pause; date presets ("Dieser Monat", …) are resolved to plain `from` /
+  `to` days by `lib/invoice-period.ts` before they reach the API.
 - Row rendering: badge `Stornorechnung`, negative gross total, link to the original invoice.
 - `getInvoiceActions`: no paid toggle and no reminders for stornos; `Stornieren` only for invoices whose
   `status !== "CANCELLED"` and that still have a remaining quantity.

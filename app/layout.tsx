@@ -11,6 +11,7 @@ import { ThemeProvider } from "@teispace/next-themes";
 import { getTheme, getThemeScript } from "@teispace/next-themes/server";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 import RealtimeNotifications from "./realtime-notifications";
 
 const geistSans = Geist({
@@ -62,42 +63,46 @@ export default async function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
         cz-shortcut-listen="true"
       >
-        <NextIntlClientProvider locale={locale} messages={messages}>
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="light"
-            enableSystem={false}
-            initialTheme={initialTheme}
-            noScript
-          >
-            <LogoutWrapper>
-              <TimerProvider>
-                <Providers>
-                  <RealtimeProvider>
-                    <RealtimeNotifications />
-                    <div className="flex min-h-dvh">
-                      <SideNav />
-                      <div className="flex min-w-0 flex-1 flex-col">
-                        <Header />
-                        <main className="flex-1">{children}</main>
-                        <Footer />
+        {/* nuqs keeps the invoice list filters in the URL so a reload, a shared
+            link or the Back button restores the same view. */}
+        <NuqsAdapter>
+          <NextIntlClientProvider locale={locale} messages={messages}>
+            <ThemeProvider
+              attribute="class"
+              defaultTheme="light"
+              enableSystem={false}
+              initialTheme={initialTheme}
+              noScript
+            >
+              <LogoutWrapper>
+                <TimerProvider>
+                  <Providers>
+                    <RealtimeProvider>
+                      <RealtimeNotifications />
+                      <div className="flex min-h-dvh">
+                        <SideNav />
+                        <div className="flex min-w-0 flex-1 flex-col">
+                          <Header />
+                          <main className="flex-1">{children}</main>
+                          <Footer />
+                        </div>
                       </div>
-                    </div>
-                    <Toaster
-                      position="top-right"
-                      reverseOrder={false}
-                      toastOptions={{
-                        className:
-                          "bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100",
-                      }}
-                    />
-                    <SessionTimerUI />
-                  </RealtimeProvider>
-                </Providers>
-              </TimerProvider>
-            </LogoutWrapper>
-          </ThemeProvider>
-        </NextIntlClientProvider>
+                      <Toaster
+                        position="top-right"
+                        reverseOrder={false}
+                        toastOptions={{
+                          className:
+                            "bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100",
+                        }}
+                      />
+                      <SessionTimerUI />
+                    </RealtimeProvider>
+                  </Providers>
+                </TimerProvider>
+              </LogoutWrapper>
+            </ThemeProvider>
+          </NextIntlClientProvider>
+        </NuqsAdapter>
       </body>
     </html>
   );

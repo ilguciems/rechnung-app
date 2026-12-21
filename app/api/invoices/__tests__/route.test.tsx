@@ -263,6 +263,8 @@ describe("GET /api/invoices", () => {
   });
 
   const list = () => GET(new Request("http://localhost/api/invoices"));
+  const listQuery = (query: string) =>
+    GET(new Request(`http://localhost/api/invoices?${query}`));
 
   beforeEach(() => {
     mocks.memberFindFirst.mockResolvedValue({
@@ -311,5 +313,91 @@ describe("GET /api/invoices", () => {
     const json = await (await list()).json();
 
     expect(json.data[0].editable).toBe(false);
+  });
+
+  it("filters stornos by the refund state of their original invoice", async () => {
+    mocks.invoiceFindMany.mockResolvedValue([]);
+
+    const response = await listQuery("type=storno&status=refund-pending");
+
+    expect(response.status).toBe(200);
+    expect(mocks.invoiceCount).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        AND: expect.arrayContaining([
+          { documentType: "STORNO" },
+          {
+            documentType: "STORNO",
+            refundedAt: null,
+            stornoOf: { is: { isPaid: true } },
+          },
+        ]),
+      }),
+    });
+
+    await listQuery("type=storno&status=refunded");
+
+    expect(mocks.invoiceCount).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        AND: expect.arrayContaining([
+          { documentType: "STORNO", refundedAt: { not: null } },
+        ]),
+      }),
+    });
+  });
+
+  it("filters invoices by payment status, including cancelled ones", async () => {
+    mocks.invoiceFindMany.mockResolvedValue([]);
+
+    await listQuery("type=invoice&status=cancelled");
+
+    expect(mocks.invoiceCount).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        AND: expect.arrayContaining([
+          { documentType: "INVOICE" },
+          { status: "CANCELLED" },
+        ]),
+      }),
+    });
+  });
+
+  it("bounds the invoice date by Berlin calendar days", async () => {
+    mocks.invoiceFindMany.mockResolvedValue([]);
+
+    const response = await listQuery("from=2026-12-01&to=2026-12-31");
+
+    expect(response.status).toBe(200);
+    expect(mocks.invoiceCount).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        AND: expect.arrayContaining([
+          { createdAt: { gte: new Date("2026-11-30T23:00:00.000Z") } },
+          { createdAt: { lte: new Date("2026-12-31T22:59:59.999Z") } },
+        ]),
+      }),
+    });
+  });
+
+  it("filters dispatched and undispatched documents", async () => {
+    mocks.invoiceFindMany.mockResolvedValue([]);
+
+    await listQuery("dispatched=false");
+    expect(mocks.invoiceCount).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        AND: expect.arrayContaining([{ dispatchedAt: null }]),
+      }),
+    });
+
+    await listQuery("dispatched=true");
+    expect(mocks.invoiceCount).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        AND: expect.arrayContaining([{ dispatchedAt: { not: null } }]),
+      }),
+    });
+  });
+
+  it("refuses an unknown status filter", async () => {
+    const response = await listQuery("status=bogus");
+
+    expect(response.status).toBe(400);
+    expect(mocks.invoiceFindMany).not.toHaveBeenCalled();
   });
 });

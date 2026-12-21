@@ -6,9 +6,16 @@ import { z } from "zod";
 import { type InvoiceStatus, Prisma } from "@/app/generated/prisma/client";
 import { logActivity } from "@/lib/activity-log";
 import { auth } from "@/lib/auth";
+import { berlinDayEnd, berlinDayStart } from "@/lib/berlin-date";
 import { resolveCustomer } from "@/lib/customer";
 import { DEFAULT_ELECTRONIC_ADDRESS_SCHEME } from "@/lib/einvoice/electronic-address";
 import { isMailConfigured } from "@/lib/email-capability";
+import {
+  INVOICE_DISPATCH_FILTERS,
+  INVOICE_STATUS_FILTERS,
+  INVOICE_TYPE_FILTERS,
+  type InvoiceStatusFilter,
+} from "@/lib/invoice-filters";
 import { toInvoiceAmounts } from "@/lib/money";
 import { prisma } from "@/lib/prisma-client";
 import { DEFAULT_TAX_TREATMENT } from "@/lib/tax-treatment";
@@ -19,11 +26,31 @@ import { invoiceSchemaFor } from "@/lib/zod-schema";
 
 const querySchema = z.object({
   search: z.string().optional(),
-  isPaid: z.enum(["true", "false"]).optional(),
-  type: z.enum(["invoice", "storno", "all"]).optional(),
+  status: z.enum(INVOICE_STATUS_FILTERS).optional(),
+  type: z.enum(INVOICE_TYPE_FILTERS).optional(),
+  from: z.iso.date().optional(),
+  to: z.iso.date().optional(),
+  dispatched: z.enum(INVOICE_DISPATCH_FILTERS).optional(),
   page: z.string().transform(Number).default(1),
   pageSize: z.string().transform(Number).default(10),
 });
+
+/**
+ * A status filter is a question about one document lifecycle: an invoice is
+ * open, paid or fully reversed, a storno either waits for its refund or was
+ * refunded (docs/e-invoicing.md, Phase 11).
+ */
+const statusWhere: Record<InvoiceStatusFilter, Prisma.InvoiceWhereInput> = {
+  open: { status: "OPEN" },
+  paid: { status: "PAID" },
+  cancelled: { status: "CANCELLED" },
+  "refund-pending": {
+    documentType: "STORNO",
+    refundedAt: null,
+    stornoOf: { is: { isPaid: true } },
+  },
+  refunded: { documentType: "STORNO", refundedAt: { not: null } },
+};
 
 type QueryType = z.infer<typeof querySchema>;
 
@@ -94,7 +121,16 @@ export async function GET(req: Request) {
   return validateQuery(
     req,
     querySchema,
-    async ({ search, isPaid, type, page, pageSize }: QueryType) => {
+    async ({
+      search,
+      status,
+      type,
+      from,
+      to,
+      dispatched,
+      page,
+      pageSize,
+    }: QueryType) => {
       const where: Prisma.InvoiceWhereInput = {
         companyId,
         AND: [
@@ -107,12 +143,18 @@ export async function GET(req: Request) {
                 ],
               }
             : {},
-          isPaid ? { status: isPaid === "true" ? "PAID" : "OPEN" } : {},
           type === "storno"
             ? { documentType: "STORNO" }
             : type === "invoice"
               ? { documentType: "INVOICE" }
               : {},
+          status ? statusWhere[status] : {},
+          // The invoice date is a Berlin calendar day (the one the list prints).
+          from ? { createdAt: { gte: berlinDayStart(from) } } : {},
+          to ? { createdAt: { lte: berlinDayEnd(to) } } : {},
+          dispatched
+            ? { dispatchedAt: dispatched === "true" ? { not: null } : null }
+            : {},
         ],
       };
 
