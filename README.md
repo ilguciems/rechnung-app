@@ -64,19 +64,19 @@ Built with **Next.js 16**, **TypeScript**, **Prisma** and **PostgreSQL**; everyt
 
 ## 🧰 Tech stack
 
-| Layer      | Choice                                                          |
-| ---------- | --------------------------------------------------------------- |
-| Framework  | Next.js 16 (App Router), React 19, TypeScript (strict)          |
-| Styling    | Tailwind CSS 4, `motion` animations                             |
-| Forms      | react-hook-form + Zod                                           |
-| State/Data | TanStack Query, jotai                                           |
-| Auth       | better-auth (email + verification)                              |
-| Database   | PostgreSQL 18 via Prisma 7                                      |
-| PDF        | pdf-lib, embedded Liberation Sans                               |
-| E-Invoice  | `@e-invoice-eu/core` (CII/UBL, XRechnung 3.0, Factur-X/ZUGFeRD) |
-| Email      | Mailjet                                                         |
-| Realtime   | Ably                                                            |
-| Tests / CI | Vitest, Testing Library, MSW; veraPDF and KoSIT validator gates |
+| Layer      | Choice                                                                          |
+| ---------- | ------------------------------------------------------------------------------- |
+| Framework  | Next.js 16 (App Router), React 19, TypeScript (strict)                          |
+| Styling    | Tailwind CSS 4, `motion` animations                                             |
+| Forms      | react-hook-form + Zod                                                           |
+| State/Data | TanStack Query, jotai                                                           |
+| Auth       | better-auth (email + verification)                                              |
+| Database   | PostgreSQL 18 via Prisma 7                                                      |
+| PDF        | pdf-lib, embedded Liberation Sans                                               |
+| E-Invoice  | `@e-invoice-eu/core` (CII/UBL, XRechnung 3.0, Factur-X/ZUGFeRD)                 |
+| Email      | Mailjet                                                                         |
+| Realtime   | Ably                                                                            |
+| Tests / CI | Vitest, Testing Library, MSW, Playwright E2E; veraPDF and KoSIT validator gates |
 
 ## 🚀 Getting started
 
@@ -226,22 +226,24 @@ Click **Deploy** and wait for the build to finish. Open the domain and sign up �
 
 ## 🛠 Development
 
-| Task             | Command                                              |
-| ---------------- | ---------------------------------------------------- |
-| Dev server       | `pnpm dev` → <http://localhost:3000>                 |
-| Build            | `pnpm build`                                         |
-| Production start | `pnpm start` (migrates, then serves)                 |
-| Tests            | `pnpm test --run` (one shot); `pnpm test` watches    |
-| Lint / format    | `pnpm lint` / `pnpm format`                          |
-| Typecheck        | `pnpm typecheck`                                     |
-| Deep diagnostics | `pnpm doctor` (react-doctor score and findings)      |
-| Prisma           | `pnpm exec prisma generate`, `migrate dev`, `studio` |
+| Task             | Command                                                                          |
+| ---------------- | -------------------------------------------------------------------------------- |
+| Dev server       | `pnpm dev` → <http://localhost:3000>                                             |
+| Build            | `pnpm build`                                                                     |
+| Production start | `pnpm start` (migrates, then serves)                                             |
+| Tests            | `pnpm test --run` (one shot); `pnpm test` watches                                |
+| E2E tests        | `pnpm test:e2e` (Playwright; needs `docker compose up -d`, owns `invoicedb_e2e`) |
+| Lint / format    | `pnpm lint` / `pnpm format`                                                      |
+| Typecheck        | `pnpm typecheck`                                                                 |
+| Deep diagnostics | `pnpm doctor` (react-doctor score and findings)                                  |
+| Prisma           | `pnpm exec prisma generate`, `migrate dev`, `studio`                             |
 
-CI (`.github/workflows/tests.yml`) runs three gates on every push and PR:
+CI (`.github/workflows/tests.yml`) runs four gates on every push and PR:
 
 1. **test** — Vitest suite
-2. **pdfa** — renders PDF fixtures and validates them with veraPDF (`-f 3b`)
-3. **xrechnung** — validates XRechnung fixtures and hybrid PDF XML against the official KoSIT validator
+2. **e2e** — Playwright against the real Next server and Postgres 18
+3. **pdfa** — renders PDF fixtures and validates them with veraPDF (`-f 3b`)
+4. **xrechnung** — validates XRechnung fixtures and hybrid PDF XML against the official KoSIT validator
 
 Before opening a PR, run `pnpm lint`, `pnpm typecheck` and `pnpm test --run`.
 
@@ -254,6 +256,7 @@ Before opening a PR, run `pnpm lint`, `pnpm typecheck` and `pnpm test --run`.
 | [docs/invoicing-rules.md](docs/invoicing-rules.md)       | German invoice rules: payment status, corrections, retention, e-invoicing |
 | [docs/rechnungskorrektur.md](docs/rechnungskorrektur.md) | Rechnungskorrektur: legal frame and proposal for corrected invoices       |
 | [docs/storno.md](docs/storno.md)                         | Storno documents: model, numbering, API, PDF, rollout, tests              |
+| [docs/e2e.md](docs/e2e.md)                               | Playwright E2E: running, test-only switches, specs, conventions, backlog  |
 | [docs/product.md](docs/product.md)                       | Users, brand, design principles, accessibility requirements               |
 | [AGENTS.md](AGENTS.md)                                   | Agent guide, invariants and repository map                                |
 

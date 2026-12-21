@@ -1,3 +1,4 @@
+import { appendFile } from "node:fs/promises";
 import Mailjet from "node-mailjet";
 
 type SendEmailProps = {
@@ -11,6 +12,17 @@ export async function sendAuthorizationEmail({
   subject,
   text,
 }: SendEmailProps) {
+  // E2E runs have no Mailjet credentials: the outbox file replaces the network call.
+  const outbox = process.env.E2E_EMAIL_OUTBOX;
+  if (outbox) {
+    await appendFile(
+      outbox,
+      `${JSON.stringify({ to, subject, text })}\n`,
+      "utf8",
+    );
+    return;
+  }
+
   const apiKey = process.env.MAILJET_API_KEY;
   const apiSecret = process.env.MAILJET_API_SECRET;
   const emailFrom = process.env.EMAIL_FROM;

@@ -17,6 +17,11 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
+  // E2E signs several users in within seconds; the default limiter would reject them.
+  rateLimit:
+    process.env.E2E_DISABLE_RATE_LIMIT === "true"
+      ? { enabled: false }
+      : undefined,
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: true,

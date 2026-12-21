@@ -11,6 +11,7 @@ This file is the entry point. Deeper material lives in:
 | [docs/invoicing-rules.md](docs/invoicing-rules.md)       | German invoice rules: payment status, corrections, retention, e-invoicing |
 | [docs/rechnungskorrektur.md](docs/rechnungskorrektur.md) | Rechnungskorrektur: legal frame and proposal for corrected invoices       |
 | [docs/storno.md](docs/storno.md)                         | Storno documents: model, numbering, API, PDF, rollout, tests              |
+| [docs/e2e.md](docs/e2e.md)                               | Playwright E2E: running, test-only switches, specs, conventions, backlog  |
 | [docs/product.md](docs/product.md)                       | Users, brand, design principles, WCAG AA requirements                     |
 | [README.md](README.md)                                   | User-facing overview, setup, deployment                                   |
 | `node_modules/next/dist/docs/`                           | Bundled Next.js 16 guides — authoritative over your training data         |
@@ -40,6 +41,7 @@ Terminal rules live in VS Code User settings (`chat.tools.terminal.autoApprove`)
 | Build            | `pnpm build`                                                                           |
 | Production start | `pnpm start` (migrates, then serves)                                                   |
 | Tests            | `pnpm test --run` (one shot); `pnpm test` watches                                      |
+| E2E              | `pnpm test:e2e` (Playwright; real Postgres `invoicedb_e2e`, port 3100)                 |
 | Lint / format    | `pnpm lint` / `pnpm format`                                                            |
 | Deep diagnostics | `pnpm doctor` (react-doctor score and findings)                                        |
 | Prisma           | `pnpm exec prisma generate`, `pnpm exec prisma migrate dev`, `pnpm exec prisma studio` |
@@ -55,7 +57,7 @@ Terminal rules live in VS Code User settings (`chat.tools.terminal.autoApprove`)
 | `hooks/`, `store/`, `utils/`, `types/` | TanStack Query hooks, jotai atoms, helpers, shared types                                                        |
 | `i18n/`, `messages/`                   | next-intl config and German translations                                                                        |
 | `prisma/`                              | `schema.prisma` is the source of truth; migrations in `prisma/migrations/`                                      |
-| `tests/`                               | msw mocks and test helpers                                                                                      |
+| `tests/`                               | msw mocks and test helpers; `tests/e2e/` holds the Playwright specs                                             |
 | `doctor.config.json`                   | react-doctor config; excludes `.agents/**` (gitignored third-party skill bundles) from the scan                 |
 
 ## Invariants you must not break
@@ -83,6 +85,9 @@ Terminal rules live in VS Code User settings (`chat.tools.terminal.autoApprove`)
 2. `pnpm typecheck`
 3. `pnpm test --run`
 4. `pnpm build` — required for anything touching routes, config, or dependencies
+5. `pnpm test:e2e` — Playwright against the built app and real Postgres (`docker compose up -d`; it wipes the `invoicedb_e2e` database and refuses a database name without `e2e`). Required for auth, invite links, proxy, storno and document dispatch/archive changes. The specs create their own users and companies through the API, so `auth.spec.ts` must stay first (it asserts the first-user-superadmin rule on an empty database).
+
+The e2e server runs with two test-only switches: `E2E_EMAIL_OUTBOX` makes `sendAuthorizationEmail` append mails to `.e2e/outbox.jsonl` instead of calling Mailjet, and `E2E_DISABLE_RATE_LIMIT` disables the better-auth limiter so specs can sign in several users within seconds. Never set either on a real deployment.
 
 Keep changes small and run the smallest useful command first; see the debugging recipes in [docs/architecture.md](docs/architecture.md).
 
