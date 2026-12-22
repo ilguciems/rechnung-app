@@ -47,6 +47,7 @@ uploaded. Both are expected noise in the server output.
 | `invoice.spec.ts`      | First PDF download archives bytes (`sha256`, `DocumentArchive`), second download serves the archive; hybrid PDF + XML for a business customer; private customer gets 409                                                                                                                    |
 | `onboarding.spec.ts`   | A user without a company is kept on `/onboarding` (direct `/`, `/invoices`, `/invoices/new`, `/company` redirect there; nav hides the company links, profile links back); saving the company form opens `/invoices/new`, the list links back, then the dashboard and `/company` routes work |
 | `storno.spec.ts`       | Full storno from the list (numbering, negative lines, original untouched and cancelled, immutable afterwards); partial storno and remaining quantities; B2C storno stays PDF                                                                                                                |
+| `wcag.spec.ts`         | axe-core WCAG 2.1 A/AA scan of `/sign-in`, `/invoices`, `/invoices/new` and `/company` with zero violations                                                                                                                                                                                 |
 
 ## Conventions
 
@@ -61,6 +62,9 @@ uploaded. Both are expected noise in the server output.
   filter switched to `all` (`#invoice-type-filter`).
 - Each browser context uses `locale: "de-DE"`, because `LanguageSwitcher` seeds
   `NEXT_LOCALE` from `navigator.language` on the first page view.
+- `wcag.spec.ts` runs `@axe-core/playwright` with the WCAG 2.1 A/AA tags over
+  the rendered production build. Automated checks catch only part of the
+  requirement; keyboard and screen-reader passes stay manual.
 
 ## CI
 
@@ -75,10 +79,10 @@ otherwise fail the image build with `Cannot find module`.
 
 ## Next steps
 
-1. **Accessibility scan** — axe-core over the sign-in page, the invoice list and
-   the invoice form; WCAG 2.1 AA is a product requirement
-   ([product.md](product.md)). The bundled `a11y-audit` skill accepts Playwright
-   storage state.
+1. **Manual accessibility checks** — axe-core covers contrast, labels and ARIA
+   on the main routes, but keyboard navigation, focus order and screen-reader
+   behaviour still need a manual pass; WCAG 2.1 AA is a product requirement
+   ([product.md](product.md)).
 2. **Draft editing** — `PUT /api/invoices/[id]` and `DraftEditModal`: edit before
    the first download, 409 afterwards (the storno spec already asserts the
    rejected paths).

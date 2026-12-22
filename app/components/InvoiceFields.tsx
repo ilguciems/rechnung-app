@@ -188,7 +188,7 @@ export function InvoiceFields({
       </label>
       <p
         id="taxTreatment-hint"
-        className="mt-1 text-sm text-gray-500 dark:text-gray-400"
+        className="mt-1 text-sm text-gray-600 dark:text-gray-300"
       >
         {t("reverseChargeHint")}
       </p>
@@ -306,7 +306,7 @@ export function InvoiceFields({
           </label>
           <p
             id="customerIsBusiness-hint"
-            className="mt-1 text-sm text-gray-500 dark:text-gray-400"
+            className="mt-1 text-sm text-gray-600 dark:text-gray-300"
           >
             {t("customerIsBusinessHint")}
           </p>

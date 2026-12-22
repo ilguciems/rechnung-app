@@ -23,7 +23,7 @@ export default function EmailSettingHint({ id }: { id: string }) {
             })}
           </p>
         </div>
-        <p className="text-[12px] text-blue-100 opacity-90 text-center leading-relaxed max-w-2xl">
+        <p className="max-w-2xl text-center text-[12px] leading-relaxed text-white">
           {t.rich("postOnly", {
             strong: (chunks) => <strong>{chunks}</strong>,
           })}
