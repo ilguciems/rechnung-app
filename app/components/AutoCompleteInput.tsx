@@ -133,9 +133,13 @@ export default function AutoCompleteInput<
     <div ref={containerRef} className={`grid relative ${className ?? ""}`}>
       <label
         htmlFor={name}
-        className={`text-xs text-gray-700 px-2 absolute -top-2 left-2 ${
+        className={`text-xs px-2 absolute -top-2 left-2 z-10 ${
           bgWhite ? "bg-white" : "bg-gray-100"
-        } dark:bg-gray-950 dark:text-white z-10`}
+        } dark:bg-gray-950 ${
+          errorMessage
+            ? "text-red-700 dark:text-red-400"
+            : "text-gray-700 dark:text-white"
+        }`}
       >
         {label}
       </label>
@@ -187,12 +191,21 @@ export default function AutoCompleteInput<
         }}
         onFocus={() => query && setOpen(true)}
         className={`border p-2 rounded w-full ${
-          errorMessage ? "border-red-500" : "border-gray-300"
-        } dark:bg-gray-950 dark:text-white dark:border-gray-700 dark:placeholder:text-gray-500`}
+          errorMessage
+            ? "border-red-500 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500 dark:border-red-400 dark:focus:border-red-400"
+            : "border-gray-300 dark:border-gray-700"
+        } dark:bg-gray-950 dark:text-white dark:placeholder:text-gray-500`}
         aria-autocomplete="list"
         aria-controls={`${name}-listbox`}
         role="combobox"
         aria-expanded={open && results.length > 0}
+        aria-invalid={errorMessage ? true : undefined}
+        aria-describedby={errorMessage ? `${name}-error` : undefined}
+        aria-activedescendant={
+          open && highlightedIndex >= 0
+            ? `${name}-option-${highlightedIndex}`
+            : undefined
+        }
       />
 
       {open && results.length > 0 && (
@@ -229,7 +242,12 @@ export default function AutoCompleteInput<
           })}
         </div>
       )}
-      <p className="h-4 text-xs text-red-500 mt-1">{errorMessage ?? ""}</p>
+      <p
+        id={`${name}-error`}
+        className="h-4 text-xs text-red-700 dark:text-red-400 mt-1"
+      >
+        {errorMessage ?? ""}
+      </p>
     </div>
   );
 }

@@ -9,6 +9,7 @@
     "adminOrg": "Organization",
     "logout": "Logout",
     "navigation": "Main navigation",
+    "skipToContent": "Skip to content",
     "switchLanguage": "Switch language",
     "notificationsBell": {
       "label": "Notification List",

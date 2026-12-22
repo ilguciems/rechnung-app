@@ -93,7 +93,7 @@ export default function ConfirmationModal({
     >
       <div
         ref={modalRef}
-        className="bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6 max-w-sm w-full animate-in fade-in zoom-in duration-200 relative"
+        className="bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6 max-w-sm w-full animate-in fade-in zoom-in duration-200 motion-reduce:animate-none relative"
       >
         <button
           type="button"

@@ -454,7 +454,7 @@ export default function CompanySection({
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <button
               type="submit"
-              className="px-3 py-1 bg-blue-500 text-white rounded-md flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed min-w-40 cursor-pointer"
+              className="px-3 py-1 bg-blue-600 text-white rounded-md flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed min-w-40 cursor-pointer hover:bg-blue-700"
               disabled={isSubmitting || saveCompany.isPending || !isDirty}
             >
               {saveCompany.isPending || isSubmitting ? (

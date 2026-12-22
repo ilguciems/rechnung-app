@@ -70,6 +70,7 @@ export default function Input<T extends FieldValues>({
   const [showPassword, setShowPassword] = useState(false);
   const errorMessage =
     errorOverride ?? (get(errors, name) as FieldError | undefined)?.message;
+  const messageId = `${name}-message`;
 
   const { onChange, onBlur, ...rest } = register(name, {
     valueAsNumber: type === "number" || inputMode === "decimal",
@@ -118,9 +119,13 @@ export default function Input<T extends FieldValues>({
     <div className={`grid content-start relative ${className ?? ""}`}>
       <label
         htmlFor={name}
-        className={`text-xs text-gray-700 px-2 absolute -top-2 left-2 z-10 ${
+        className={`text-xs px-2 absolute -top-2 left-2 z-10 ${
           bgWhite ? "bg-white" : "bg-gray-100"
-        } dark:bg-gray-950 dark:text-white`}
+        } dark:bg-gray-950 ${
+          errorMessage
+            ? "text-red-700 dark:text-red-400"
+            : "text-gray-700 dark:text-white"
+        }`}
       >
         {label}
       </label>
@@ -135,11 +140,17 @@ export default function Input<T extends FieldValues>({
           step={step}
           onChange={handleChange}
           onBlur={handleBlur}
+          aria-invalid={errorMessage ? true : undefined}
+          aria-describedby={errorMessage || hint ? messageId : undefined}
           className={`border p-2 rounded w-full 
-          ${errorMessage ? "border-red-500" : "border-gray-300"}
+          ${
+            errorMessage
+              ? "border-red-500 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500 dark:border-red-400 dark:focus:border-red-400"
+              : "border-gray-300 dark:border-gray-700"
+          }
           ${isPassword ? "pr-10" : ""}
           ${type === "date" ? "dark:scheme-dark" : ""}
-          dark:bg-gray-950 dark:text-white dark:border-gray-700 dark:placeholder:text-gray-500
+          dark:bg-gray-950 dark:text-white dark:placeholder:text-gray-500
           `}
         />
 
@@ -161,9 +172,11 @@ export default function Input<T extends FieldValues>({
         )}
       </div>
       <p
-        id={hint ? `${name}-hint` : undefined}
+        id={messageId}
         className={`min-h-4 text-xs mt-1 ${
-          errorMessage ? "text-red-500" : "text-gray-600 dark:text-gray-400"
+          errorMessage
+            ? "text-red-700 dark:text-red-400"
+            : "text-gray-600 dark:text-gray-400"
         }`}
       >
         {errorMessage || hint || ""}

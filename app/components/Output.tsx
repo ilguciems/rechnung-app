@@ -42,7 +42,7 @@ export default function Output<T extends FieldValues>({
         {...register(name)}
         className={`border border-gray-300 p-2 rounded w-full min min-h-10 dark:bg-gray-950 dark:text-white dark:border-gray-700`}
       />
-      <p className="h-4 text-xs text-red-500 mt-1">
+      <p className="h-4 text-xs text-red-700 dark:text-red-400 mt-1">
         {errorMessage ?? customError}
       </p>
     </div>

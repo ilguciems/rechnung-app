@@ -37,10 +37,11 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [locale, messages, storedTheme] = await Promise.all([
+  const [locale, messages, storedTheme, headerT] = await Promise.all([
     getLocale(),
     getMessages(),
     getTheme({ headers: {} }),
+    getTranslations("header"),
   ]);
 
   const initialTheme =
@@ -79,11 +80,23 @@ export default async function RootLayout({
                   <Providers>
                     <RealtimeProvider>
                       <RealtimeNotifications />
+                      <a
+                        href="#main-content"
+                        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-400 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:text-black focus:shadow-lg dark:focus:bg-gray-800 dark:focus:text-white"
+                      >
+                        {headerT("skipToContent")}
+                      </a>
                       <div className="flex min-h-dvh">
                         <SideNav />
                         <div className="flex min-w-0 flex-1 flex-col">
                           <Header />
-                          <main className="flex-1">{children}</main>
+                          <main
+                            id="main-content"
+                            tabIndex={-1}
+                            className="flex-1"
+                          >
+                            {children}
+                          </main>
                           <Footer />
                         </div>
                       </div>
