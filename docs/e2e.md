@@ -65,6 +65,11 @@ uploaded. Both are expected noise in the server output.
 and uploads the Playwright HTML report as an artifact. The job is independent of
 `test`, `pdfa` and `xrechnung`; those gates stay authoritative for compliance.
 
+The Docker production build excludes `tests/` but `next build` type-checks every
+file matched by `tsconfig.json`, so `playwright.config.ts` is listed in
+`.dockerignore` as well. A test config that imports something from `tests/` would
+otherwise fail the image build with `Cannot find module`.
+
 ## Next steps
 
 1. **Forms through the UI** — company and invoice are currently prepared through
