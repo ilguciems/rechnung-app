@@ -174,7 +174,76 @@
       "phone": "phone",
       "email": "email"
     },
-    "save": "Save"
+    "save": "Save",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "legalForms": {
+      "KLEINGEWERBE": "Small business",
+      "FREIBERUFLER": "Freelancer",
+      "GBR": "GbR",
+      "EINZELKAUFMANN": "Sole trader",
+      "OHG": "OHG",
+      "KG": "KG",
+      "GMBH_CO_KG": "GmbH & Co. KG",
+      "GMBH": "GmbH",
+      "UG": "UG",
+      "AG": "AG",
+      "KGaA": "KGaA",
+      "SE": "SE",
+      "EWIV": "EWIV"
+    },
+    "view": {
+      "title": "Company details",
+      "memberHint": "Only administrators can edit this information.",
+      "editHint": "Changes apply only to new invoices; documents already issued stay unchanged.",
+      "edit": "Edit",
+      "logoAlt": "Company logo",
+      "emptyValue": "—",
+      "yes": "Yes",
+      "no": "No",
+      "sections": {
+        "address": "Address",
+        "contact": "Contact",
+        "bank": "Bank details",
+        "tax": "Tax",
+        "eInvoice": "E-invoicing"
+      },
+      "labels": {
+        "name": "Company name",
+        "legalForm": "Legal form",
+        "street": "Street",
+        "houseNumber": "House number",
+        "addressSupplement": "Address addition",
+        "zipCode": "ZIP",
+        "city": "City",
+        "country": "Country",
+        "phone": "Phone",
+        "email": "Email",
+        "contactPoint": "Contact person",
+        "bank": "Bank",
+        "iban": "IBAN",
+        "bic": "BIC",
+        "steuernummer": "Tax number",
+        "ustId": "VAT ID",
+        "handelsregisternummer": "Commercial register number",
+        "isSubjectToVAT": "Subject to VAT",
+        "firstTaxRate": "First tax rate",
+        "secondTaxRate": "Second tax rate",
+        "eInvoiceEnabled": "Issue e-invoices",
+        "eInvoiceFormat": "Dispatch format",
+        "defaultCustomerIsBusiness": "Customer base",
+        "logoUrl": "Logo"
+      }
+    },
+    "changeModal": {
+      "title": "Save company data?",
+      "warning": "Changes apply only to new invoices. Documents already issued or archived keep the company data from the time they were issued.",
+      "from": "Before",
+      "to": "After",
+      "close": "Close",
+      "cancel": "Cancel",
+      "confirm": "Save"
+    }
   },
   "invoice": {
     "newTitle": "New invoice",

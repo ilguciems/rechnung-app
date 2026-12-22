@@ -97,6 +97,7 @@ test("saving the company on onboarding opens the invoice workspace and the new r
   await page.getByRole("link", { name: "Unternehmen" }).click();
   await expect(page).toHaveURL(/\/company$/);
   await expect(
-    page.getByRole("heading", { name: "Firmendaten bearbeiten" }),
+    page.getByRole("heading", { name: "Unternehmensdaten" }),
   ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Bearbeiten" })).toBeVisible();
 });

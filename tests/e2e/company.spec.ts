@@ -1,0 +1,83 @@
+import { expect, test } from "@playwright/test";
+import { signIn } from "./helpers/auth";
+import { queryDb } from "./helpers/db";
+import { createCompany } from "./helpers/org";
+import { createVerifiedUser, type E2eUser } from "./helpers/users";
+
+test("company data opens read-only and asks to confirm recorded changes", async ({
+  page,
+}) => {
+  const user: E2eUser = {
+    name: "E2E Firma Admin",
+    email: "company-edit@e2e.test",
+    password: "E2e-passwort-22",
+  };
+
+  await createVerifiedUser(user);
+  await signIn(page, user.email, user.password);
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await createCompany(page.request);
+
+  await page.goto("/company");
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Unternehmensdaten" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Bearbeiten" })).toBeVisible();
+  await expect(page.getByText("Kleingewerbe", { exact: true })).toBeVisible();
+  await expect(page.getByText("Deutschland", { exact: true })).toBeVisible();
+  await expect(page.getByText("Erika Mustermann")).toBeVisible();
+  await expect(
+    page.getByText("Umsatzsteuerpflichtig", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("19 %", { exact: true })).toBeVisible();
+  await expect(page.getByText("Überwiegend Unternehmen (B2B)")).toBeVisible();
+  await expect(page.getByText("DE89 **** **** 3000")).toBeVisible();
+
+  await page.getByRole("button", { name: "Bearbeiten" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Firmendaten bearbeiten" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Unternehmensdaten" }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Bearbeiten" }).click();
+  await page.getByLabel("Firmenname").fill("E2E Beispiel GmbH Neu");
+  await page.getByRole("button", { name: "Speichern" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Firmendaten speichern?" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText(
+    "Änderungen gelten nur für neue Rechnungen",
+  );
+  await expect(dialog.getByText("Firmenname", { exact: true })).toBeVisible();
+  await expect(dialog).toContainText("Vorher: E2E Beispiel GmbH");
+  await expect(dialog).toContainText("Nachher: E2E Beispiel GmbH Neu");
+
+  await dialog.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByLabel("Firmenname")).toHaveValue(
+    "E2E Beispiel GmbH Neu",
+  );
+  const [unchanged] = await queryDb<{ name: string }>(
+    "SELECT name FROM company WHERE name = $1",
+    ["E2E Beispiel GmbH"],
+  );
+  expect(unchanged.name).toBe("E2E Beispiel GmbH");
+
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Unternehmensdaten" }),
+  ).toBeVisible();
+  await expect(page.getByText("E2E Beispiel GmbH Neu")).toBeVisible();
+
+  const [saved] = await queryDb<{ name: string }>(
+    "SELECT name FROM company WHERE name = $1",
+    ["E2E Beispiel GmbH Neu"],
+  );
+  expect(saved.name).toBe("E2E Beispiel GmbH Neu");
+});

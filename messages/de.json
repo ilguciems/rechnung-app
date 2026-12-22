@@ -174,7 +174,76 @@
       "phone": "Telefon",
       "email": "E-Mail"
     },
-    "save": "Speichern"
+    "save": "Speichern",
+    "saving": "Speichern...",
+    "cancel": "Abbrechen",
+    "legalForms": {
+      "KLEINGEWERBE": "Kleingewerbe",
+      "FREIBERUFLER": "Freiberufler",
+      "GBR": "GbR",
+      "EINZELKAUFMANN": "Einzelkaufmann",
+      "OHG": "OhG",
+      "KG": "KG",
+      "GMBH_CO_KG": "Gmbh & Co. KG",
+      "GMBH": "GmbH",
+      "UG": "UG",
+      "AG": "AG",
+      "KGaA": "KGaA",
+      "SE": "SE",
+      "EWIV": "EWIV"
+    },
+    "view": {
+      "title": "Unternehmensdaten",
+      "memberHint": "Diese Informationen können nur von Administratoren bearbeitet werden.",
+      "editHint": "Änderungen gelten nur für neue Rechnungen; bereits ausgestellte Dokumente bleiben unverändert.",
+      "edit": "Bearbeiten",
+      "logoAlt": "Firmenlogo",
+      "emptyValue": "—",
+      "yes": "Ja",
+      "no": "Nein",
+      "sections": {
+        "address": "Adresse",
+        "contact": "Kontakt",
+        "bank": "Bankverbindung",
+        "tax": "Steuern",
+        "eInvoice": "E-Rechnung"
+      },
+      "labels": {
+        "name": "Firmenname",
+        "legalForm": "Rechtsform",
+        "street": "Straße",
+        "houseNumber": "Hausnummer",
+        "addressSupplement": "Adresszusatz",
+        "zipCode": "PLZ",
+        "city": "Ort",
+        "country": "Land",
+        "phone": "Telefon",
+        "email": "E-Mail",
+        "contactPoint": "Ansprechpartner",
+        "bank": "Bank",
+        "iban": "IBAN",
+        "bic": "BIC",
+        "steuernummer": "Steuernummer",
+        "ustId": "USt-IdNr.",
+        "handelsregisternummer": "Handelsregisternummer",
+        "isSubjectToVAT": "Umsatzsteuerpflichtig",
+        "firstTaxRate": "Erster Steuersatz",
+        "secondTaxRate": "Zweiter Steuersatz",
+        "eInvoiceEnabled": "E-Rechnungen ausstellen",
+        "eInvoiceFormat": "Versandformat",
+        "defaultCustomerIsBusiness": "Kundenkreis",
+        "logoUrl": "Logo"
+      }
+    },
+    "changeModal": {
+      "title": "Firmendaten speichern?",
+      "warning": "Änderungen gelten nur für neue Rechnungen. Bereits ausgestellte und archivierte Dokumente behalten die Firmendaten vom Zeitpunkt ihrer Ausstellung.",
+      "from": "Vorher",
+      "to": "Nachher",
+      "close": "Schließen",
+      "cancel": "Abbrechen",
+      "confirm": "Speichern"
+    }
   },
   "invoice": {
     "newTitle": "Neue Rechnung",

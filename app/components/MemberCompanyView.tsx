@@ -1,91 +1,99 @@
 "use client";
 
+import { Pencil } from "lucide-react";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
+import type { RefObject } from "react";
 import { useCompany } from "@/hooks";
+import {
+  COMPANY_VIEW_SECTIONS,
+  formatCompanyFieldValue,
+} from "@/lib/company-display";
 import type { Company } from "@/lib/zod-schema";
 
-const LABELS: Partial<Record<keyof Company, string>> = {
-  name: "Firmenname",
-  legalForm: "Gesellschaftsform",
-  street: "Straße",
-  houseNumber: "Hausnummer",
-  zipCode: "PLZ",
-  city: "Stadt",
-  country: "Land",
-  phone: "Telefon",
-  email: "E-Mail",
-  bank: "Bank",
-  iban: "IBAN",
-  bic: "BIC",
-  ustId: "USt-IdNr.",
-  steuernummer: "Steuernummer",
-  handelsregisternummer: "Handelsregisternummer",
+type Props = {
+  company?: Company;
+  /** When set, the admin can switch the read-only view into the edit form. */
+  onEdit?: () => void;
+  editButtonRef?: RefObject<HTMLButtonElement | null>;
 };
 
-function maskIban(value: string) {
-  return value.slice(0, 4) + " **** **** " + value.slice(-4);
-}
-
-function formatCompanyValue(key: keyof Company, value: Company[keyof Company]) {
-  if (key === "iban") return maskIban(String(value));
-  if (typeof value === "boolean") return value ? "Ja" : "Nein";
-  return String(value);
-}
-
-export default function MemberCompanyView() {
-  const { data: company } = useCompany();
+export default function MemberCompanyView({
+  company: providedCompany,
+  onEdit,
+  editButtonRef,
+}: Props = {}) {
+  const { data: loadedCompany } = useCompany();
+  const company = providedCompany ?? loadedCompany;
+  const t = useTranslations("company");
+  const translate = t as unknown as (key: string) => string;
 
   if (!company) return null;
 
   return (
     <section
       aria-labelledby="company-details-heading"
-      className="rounded-lg border border-gray-200 dark:border-gray-700 p-6"
+      className="rounded-lg border border-gray-200 p-6 dark:border-gray-700"
     >
-      {company.logoUrl && (
-        <Image
-          src={company.logoUrl}
-          width={180}
-          height={100}
-          alt="Firmenlogo"
-          style={{ objectFit: "contain" }}
-          quality={80}
-          className="h-10 mb-4 p-0"
-        />
-      )}
-      <div className="mb-4">
-        <h2
-          id="company-details-heading"
-          className="text-lg font-semibold text-gray-900 dark:text-white"
-        >
-          Unternehmensdaten
-        </h2>
-        <p className="text-sm text-gray-500 dark:text-gray-400">
-          Diese Informationen können nur von Administratoren bearbeitet werden.
-        </p>
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <div>
+          {company.logoUrl && (
+            <Image
+              src={company.logoUrl}
+              width={180}
+              height={100}
+              alt={t("view.logoAlt")}
+              style={{ objectFit: "contain" }}
+              quality={80}
+              className="mb-4 h-10 p-0"
+            />
+          )}
+          <h2
+            id="company-details-heading"
+            className="text-lg font-semibold text-gray-900 dark:text-white"
+          >
+            {t("view.title")}
+          </h2>
+          <p className="text-sm text-gray-600 dark:text-gray-300">
+            {onEdit ? t("view.editHint") : t("view.memberHint")}
+          </p>
+        </div>
+        {onEdit && (
+          <button
+            ref={editButtonRef}
+            type="button"
+            onClick={onEdit}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          >
+            <Pencil className="h-4 w-4" aria-hidden="true" />
+            {t("view.edit")}
+          </button>
+        )}
       </div>
 
-      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
-        {Object.entries(LABELS).map(([key, label]) => {
-          const typedKey = key as keyof Company;
-          const rawValue = company[typedKey];
-
-          if (!rawValue) return null;
-
-          const value = formatCompanyValue(typedKey, rawValue);
-
-          return (
-            <div key={key} className="space-y-1">
-              <dt className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                {label}
-              </dt>
-              <dd className="text-sm text-gray-900 dark:text-gray-300">
-                {String(value)}
-              </dd>
-            </div>
-          );
-        })}
-      </dl>
+      <div className="space-y-6">
+        {COMPANY_VIEW_SECTIONS.map((section) => (
+          <div key={section.id}>
+            <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+              {t(`view.sections.${section.id}`)}
+            </h3>
+            <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+              {section.fields.map((field) => (
+                <div key={field} className="space-y-1">
+                  <dt className="text-xs font-medium uppercase tracking-wide text-gray-600 dark:text-gray-300">
+                    {t(`view.labels.${field}`)}
+                  </dt>
+                  <dd className="break-words text-sm text-gray-900 dark:text-gray-100">
+                    {formatCompanyFieldValue(field, company[field], translate, {
+                      maskIban: true,
+                    })}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }
