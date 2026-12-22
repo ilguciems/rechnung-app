@@ -178,8 +178,6 @@
   },
   "invoice": {
     "newTitle": "Neue Rechnung",
-    "editCompany": "Firmendaten bearbeiten",
-    "viewCompany": "Firmendaten ansehen",
     "customerInfo": "Kundeninformationen",
     "customerName": "Kundenname / Firmenname",
     "street": "Strasse",

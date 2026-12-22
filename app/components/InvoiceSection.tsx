@@ -1,9 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowUp } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { useAuth, useCompany, useCreateInvoice, useMailStatus } from "@/hooks";
 import { DEFAULT_COUNTRY } from "@/lib/countries";
@@ -57,28 +56,15 @@ const defaultInvoiceValues = (company?: Company | null): Partial<Invoice> => ({
 export default function InvoiceSection() {
   const t = useTranslations("invoice");
   const { data: company } = useCompany();
-  const { isOrgAdmin, orgRole, orgId } = useAuth();
+  const { isOrgAdmin, orgId } = useAuth();
   const { data: mailStatus, isLoading: isMailStatusLoading } = useMailStatus();
 
-  const invoiceFormRef = useRef<HTMLDivElement | null>(null);
   const canSendEmail = mailStatus?.canSendEmail ?? false;
 
   const invoiceSchema = useMemo(
     () => invoiceSchemaFor(canSendEmail, t("emailRequired")),
     [canSendEmail, t],
   );
-
-  useEffect(() => {
-    if (company) {
-      const timer = setTimeout(() => {
-        invoiceFormRef.current?.scrollIntoView({
-          behavior: "smooth",
-          block: "start",
-        });
-      }, 100);
-      return () => clearTimeout(timer);
-    }
-  }, [company]);
 
   const {
     register,
@@ -121,36 +107,13 @@ export default function InvoiceSection() {
     createInvoice.mutate(payload);
   };
 
-  /* 
-  When creating a new company, the user automatically becomes the organization admin, 
-  but orgRole is not yet set by the hook during the first rendering,
-  so orgRole is set to null and isOrgAdmin is set to false.
-  In all other cases, the role is always present at the time of rendering.
-  */
-  const canEdit = !orgRole || isOrgAdmin; //TODO: probably a better way to do this
-
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <div className="py-6" ref={invoiceFormRef} />
       <div className="space-y-4 rounded-xl bg-gray-100 p-4 shadow dark:bg-gray-950 dark:text-white">
         {!canSendEmail && isOrgAdmin && !isMailStatusLoading && (
           <EmailSettingHint id={orgId} />
         )}
-        <div className="flex flex-col justify-between gap-3 pt-3 sm:flex-row">
-          <h2 className="order-last text-xl font-semibold sm:order-first">
-            {t("newTitle")}
-          </h2>
-          <button
-            type="button"
-            className="underline hover:cursor-pointer hover:decoration-0"
-            onClick={() => scrollTo({ top: 0, behavior: "smooth" })}
-          >
-            <span className="flex">
-              {canEdit ? t("editCompany") : t("viewCompany")}
-              <ArrowUp className="ml-1" />
-            </span>
-          </button>
-        </div>
+        <h2 className="pt-3 text-xl font-semibold">{t("newTitle")}</h2>
         <InvoiceFields
           control={control}
           register={register}

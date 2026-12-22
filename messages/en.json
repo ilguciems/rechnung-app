@@ -178,8 +178,6 @@
   },
   "invoice": {
     "newTitle": "New invoice",
-    "editCompany": "Edit company data",
-    "viewCompany": "View company data",
     "customerInfo": "Customer information",
     "customerName": "Customer name / Company name",
     "street": "Street",
