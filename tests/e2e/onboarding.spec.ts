@@ -24,7 +24,7 @@ test("a verified user without a company is kept on onboarding and can return fro
   await expect(page.getByRole("link", { name: "Rechnungen" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Dashboard" })).toHaveCount(0);
 
-  for (const path of ["/", "/invoices", "/company"]) {
+  for (const path of ["/", "/invoices", "/invoices/new", "/company"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/onboarding$/);
   }
@@ -68,19 +68,27 @@ test("saving the company on onboarding opens the invoice workspace and the new r
   await page.getByLabel("Steuernummer").fill("12/345/67890");
   await page.getByRole("button", { name: "Speichern" }).click();
 
-  await expect(page).toHaveURL(/\/invoices$/);
+  await expect(page).toHaveURL(/\/invoices\/new$/);
   await expect(
     page.getByRole("heading", { name: "Neue Rechnung" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Gespeicherte Rechnungen" }),
-  ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Rechnungen" })).toBeVisible();
+    page.getByRole("link", { name: "Rechnungen", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("link", { name: "Unternehmen" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Dashboard" })).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Firma einrichten" }),
   ).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Zurück zu Rechnungen" }).click();
+  await expect(page).toHaveURL(/\/invoices$/);
+  await expect(
+    page.getByRole("heading", { name: "Gespeicherte Rechnungen" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Neue Rechnung" }),
+  ).toHaveAttribute("href", "/invoices/new");
 
   await page.getByRole("link", { name: "Dashboard" }).click();
   await expect(page).toHaveURL(/\/$/);

@@ -3,6 +3,7 @@ export const APP_ROUTES = {
   DASHBOARD: "/",
   ONBOARDING: "/onboarding",
   INVOICES: "/invoices",
+  INVOICES_NEW: "/invoices/new",
   COMPANY: "/company",
   ADMIN: "/admin",
   PROFILE: (userId: string) => `/profile/${userId}`,

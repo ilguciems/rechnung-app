@@ -53,7 +53,7 @@ export default function Onboarding({
           <UploadLogoSection />
           <CompanySection
             onCreated={() => {
-              router.push(APP_ROUTES.INVOICES);
+              router.push(APP_ROUTES.INVOICES_NEW);
               router.refresh();
             }}
           />

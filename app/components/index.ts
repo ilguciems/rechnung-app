@@ -9,6 +9,7 @@ import InvoiceSection from "./InvoiceSection";
 import InvoicesListSection from "./InvoicesListSection";
 import LogoutWrapper from "./LogoutWrapper";
 import MemberCompanyView from "./MemberCompanyView";
+import NewInvoicePage from "./NewInvoicePage";
 import Onboarding from "./Onboarding";
 import Output from "./Output";
 import { SelectField } from "./SelectField";
@@ -30,6 +31,7 @@ export {
   LinkButton,
   LogoutWrapper,
   MemberCompanyView,
+  NewInvoicePage,
   Onboarding,
   Output,
   SelectField,

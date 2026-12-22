@@ -1,10 +1,12 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { useAuth, useCompany, useCreateInvoice, useMailStatus } from "@/hooks";
+import { APP_ROUTES } from "@/lib/app-routes";
 import { DEFAULT_COUNTRY } from "@/lib/countries";
 import { DEFAULT_ELECTRONIC_ADDRESS_SCHEME } from "@/lib/einvoice/electronic-address";
 import {
@@ -53,7 +55,11 @@ const defaultInvoiceValues = (company?: Company | null): Partial<Invoice> => ({
   ],
 });
 
-export default function InvoiceSection() {
+export default function InvoiceSection({
+  onCreated,
+}: {
+  onCreated?: () => void;
+} = {}) {
   const t = useTranslations("invoice");
   const { data: company } = useCompany();
   const { isOrgAdmin, orgId } = useAuth();
@@ -86,9 +92,10 @@ export default function InvoiceSection() {
     reset(defaultInvoiceValues(company));
   }, [company, reset]);
 
-  const createInvoice = useCreateInvoice(() =>
-    reset(defaultInvoiceValues(company)),
-  );
+  const createInvoice = useCreateInvoice(() => {
+    reset(defaultInvoiceValues(company));
+    onCreated?.();
+  });
 
   const paidAtIssue = watch("paidAtIssue");
 
@@ -113,7 +120,15 @@ export default function InvoiceSection() {
         {!canSendEmail && isOrgAdmin && !isMailStatusLoading && (
           <EmailSettingHint id={orgId} />
         )}
-        <h2 className="pt-3 text-xl font-semibold">{t("newTitle")}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
+          <h2 className="text-xl font-semibold">{t("newTitle")}</h2>
+          <Link
+            href={APP_ROUTES.INVOICES}
+            className="text-sm underline hover:decoration-0"
+          >
+            {t("backToList")}
+          </Link>
+        </div>
         <InvoiceFields
           control={control}
           register={register}

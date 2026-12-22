@@ -1,6 +1,7 @@
 "use client";
 
 import { Banknote, BellRing, Square, SquareCheckBig } from "lucide-react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import {
@@ -13,6 +14,7 @@ import {
   useMailStatus,
   useToggleInvoicePaid,
 } from "@/hooks";
+import { APP_ROUTES } from "@/lib/app-routes";
 import { formatDate } from "@/lib/format-date";
 import {
   type InvoiceDispatchFilter,
@@ -225,8 +227,18 @@ export default function InvoicesListSection() {
   return (
     <>
       <div>
-        <h2 className="text-xl font-semibold my-5">{t("title")}</h2>
-        <DeleteLastInvoiceButton hasInvoices={invoices.length > 0} />
+        <div className="my-5 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-semibold">{t("title")}</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={APP_ROUTES.INVOICES_NEW}
+              className="cursor-pointer rounded bg-blue-600 px-3 py-1 text-white hover:bg-blue-700"
+            >
+              {t("newInvoice")}
+            </Link>
+            <DeleteLastInvoiceButton hasInvoices={invoices.length > 0} />
+          </div>
+        </div>
         {/* Filter */}
         <div className="my-3 space-y-3">
           <div className="flex flex-wrap items-end gap-2">

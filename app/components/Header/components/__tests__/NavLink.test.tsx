@@ -52,4 +52,33 @@ describe("NavLink", () => {
       "aria-current",
     );
   });
+
+  it("marks a parent entry active for nested routes but keeps the dashboard exact", () => {
+    pathname = "/invoices/new";
+
+    const { getByRole } = renderWithIntl(
+      <>
+        <NavLink
+          href="/invoices"
+          text="Invoices"
+          title="Invoices"
+          variant="sidebar"
+        />
+        <NavLink
+          href="/"
+          text="Dashboard"
+          title="Dashboard"
+          variant="sidebar"
+        />
+      </>,
+    );
+
+    expect(getByRole("link", { name: "Invoices" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(getByRole("link", { name: "Dashboard" })).not.toHaveAttribute(
+      "aria-current",
+    );
+  });
 });

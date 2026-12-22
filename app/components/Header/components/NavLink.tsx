@@ -29,7 +29,11 @@ const sidebarClasses = (isActive: boolean) =>
 export function NavLink({ href, icon, text, title, variant = "pill" }: Props) {
   const pathname = usePathname();
   const closeMobileMenu = useCloseMobileMenu();
-  const isActive = pathname === href;
+  // `/` stays an exact match, otherwise every page would count as the dashboard.
+  const isActive =
+    href === "/"
+      ? pathname === href
+      : pathname === href || pathname.startsWith(`${href}/`);
 
   if (variant === "sidebar") {
     return (

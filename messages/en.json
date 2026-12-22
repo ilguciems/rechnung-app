@@ -178,6 +178,7 @@
   },
   "invoice": {
     "newTitle": "New invoice",
+    "backToList": "Back to invoices",
     "customerInfo": "Customer information",
     "customerName": "Customer name / Company name",
     "street": "Street",
@@ -245,6 +246,7 @@
   },
   "invoicesList": {
     "title": "Saved invoices",
+    "newInvoice": "New invoice",
     "searchPlaceholder": "Search by customer, customer no. or invoice no...",
     "filterSearchLabel": "Search",
     "filterStatusLabel": "Status",

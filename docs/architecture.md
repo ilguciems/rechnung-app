@@ -44,12 +44,13 @@
 **Routes**
 
 - `app/(app)/layout.tsx` guards the routes that need an organization and a company:
-  `/` (dashboard), `/invoices` (new invoice form and the list) and `/company`
+  `/` (dashboard), `/invoices` (list), `/invoices/new` (new invoice form) and `/company`
   (edit or read-only member view). A logged-in account without a company is sent to
   `/onboarding`; a global admin without a company goes to `/admin`. The root page
   still redirects global admins to `/admin`.
 - `app/onboarding/page.tsx` renders the company form, the pending-invite warning and
-  the welcome box. Saving the first company redirects to `/invoices`.
+  the welcome box. Saving the first company redirects to `/invoices/new`; creating an
+  invoice redirects back to `/invoices`. The list links to the form with «Neue Rechnung».
 - A member without editor rights sees `MemberCompanyView` on `/company`; the API keeps
   enforcing the admin role. Page paths live in `lib/app-routes.ts`.
 
