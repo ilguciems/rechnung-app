@@ -50,6 +50,10 @@ function expectNoViolations(results: Awaited<ReturnType<typeof scanPage>>[]) {
 async function toggleTheme(page: Page) {
   await page.getByRole("button", { name: "Theme wechseln" }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
+  // Wait for the theme colour transition before axe reads computed colours.
+  await expect(
+    page.getByRole("button", { name: /Sprache wechseln/ }),
+  ).toHaveCSS("color", "rgb(255, 255, 255)");
 }
 
 async function expectInvalidFieldFeedback(page: Page, theme: string) {
