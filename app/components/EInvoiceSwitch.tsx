@@ -113,7 +113,7 @@ export function EInvoiceSwitch({ control, register, errors }: Props) {
                 value: "false",
               },
             ]}
-            setValueAs={(value) => value === "true"}
+            setValueAs={(value) => value === "true" || value === true}
             register={register}
             errors={errors}
           />

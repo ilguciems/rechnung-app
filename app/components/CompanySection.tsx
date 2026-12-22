@@ -106,6 +106,7 @@ export default function CompanySection({
   });
 
   const legalForm = watch("legalForm");
+  const isSubjectToVAT = watch("isSubjectToVAT");
   const isVatRequired = VAT_REQUIRED_FORMS.includes(legalForm);
   const isHandelsregisterRequired =
     HANDELSREGISTER_REQUIRED_FORMS.includes(legalForm);
@@ -132,18 +133,13 @@ export default function CompanySection({
   };
 
   useEffect(() => {
-    if (isVatRequired) {
-      setValue("isSubjectToVAT", true, {
-        shouldDirty: true,
-        shouldTouch: true,
-      });
-    } else {
-      setValue("isSubjectToVAT", false, {
-        shouldDirty: true,
-        shouldTouch: true,
-      });
-    }
-  }, [isVatRequired, setValue]);
+    if (isSubjectToVAT === isVatRequired) return;
+
+    setValue("isSubjectToVAT", isVatRequired, {
+      shouldDirty: true,
+      shouldTouch: true,
+    });
+  }, [isSubjectToVAT, isVatRequired, setValue]);
 
   useEffect(() => {
     if (!isHandelsregisterRequired) {
@@ -156,28 +152,34 @@ export default function CompanySection({
       reset({
         ...company,
         phone: formatPhone(company.phone),
-        firstTaxRate: company.firstTaxRate || 19,
-        secondTaxRate: company.secondTaxRate || 7,
+        firstTaxRate: company.isSubjectToVAT
+          ? company.firstTaxRate || 19
+          : null,
+        secondTaxRate: company.isSubjectToVAT
+          ? company.secondTaxRate || 7
+          : null,
       });
   }, [company, reset]);
 
-  const isSubjectToVAT = watch("isSubjectToVAT");
-
   useEffect(() => {
     if (!isSubjectToVAT) {
-      setValue("firstTaxRate", null, { shouldDirty: true });
-      setValue("secondTaxRate", null, { shouldDirty: true });
+      if (getValues("firstTaxRate") !== null) {
+        setValue("firstTaxRate", null);
+      }
+      if (getValues("secondTaxRate") !== null) {
+        setValue("secondTaxRate", null);
+      }
       clearErrors(["firstTaxRate", "secondTaxRate"]);
       return;
     }
     const first = company?.firstTaxRate ?? 19;
     const second = company?.secondTaxRate ?? 7;
     if (!getValues("firstTaxRate")) {
-      setValue("firstTaxRate", first, { shouldDirty: true });
+      setValue("firstTaxRate", first);
     }
 
     if (!getValues("secondTaxRate")) {
-      setValue("secondTaxRate", second, { shouldDirty: true });
+      setValue("secondTaxRate", second);
     }
     if (vatToggledByUser.current) {
       setFocus("firstTaxRate");

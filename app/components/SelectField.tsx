@@ -14,7 +14,7 @@ type SelectFieldProps<T extends FieldValues> = {
   className?: string;
   bgWhite?: boolean;
   register: UseFormRegister<T>;
-  setValueAs?: (v: string) => number | boolean | null;
+  setValueAs?: (v: string | number | boolean) => number | boolean | null;
   /**
    * Fields whose validation depends on this one. A resolver only re-checks the
    * field that changed, so without this a cross-field error would stay until

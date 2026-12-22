@@ -54,6 +54,7 @@ test("company data opens read-only and asks to confirm recorded changes", async 
   await expect(dialog.getByText("Firmenname", { exact: true })).toBeVisible();
   await expect(dialog).toContainText("Vorher: E2E Beispiel GmbH");
   await expect(dialog).toContainText("Nachher: E2E Beispiel GmbH Neu");
+  await expect(dialog).not.toContainText("Kundenkreis");
 
   const focusIsInDialog = () =>
     page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'));
