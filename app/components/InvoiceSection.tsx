@@ -56,12 +56,15 @@ const defaultInvoiceValues = (company?: Company | null): Partial<Invoice> => ({
 });
 
 export default function InvoiceSection({
+  company: companyProp,
   onCreated,
 }: {
+  company?: Company;
   onCreated?: () => void;
 } = {}) {
   const t = useTranslations("invoice");
-  const { data: company } = useCompany();
+  const { data: fetchedCompany } = useCompany();
+  const company = companyProp ?? fetchedCompany;
   const { isOrgAdmin, orgId } = useAuth();
   const { data: mailStatus, isLoading: isMailStatusLoading } = useMailStatus();
 
@@ -83,14 +86,14 @@ export default function InvoiceSection({
     watch,
   } = useForm<Invoice>({
     resolver: zodResolver(invoiceSchema),
-    defaultValues: defaultInvoiceValues(),
+    defaultValues: defaultInvoiceValues(companyProp),
   });
 
   useEffect(() => {
-    if (!company) return;
+    if (companyProp || !fetchedCompany) return;
 
-    reset(defaultInvoiceValues(company));
-  }, [company, reset]);
+    reset(defaultInvoiceValues(fetchedCompany));
+  }, [companyProp, fetchedCompany, reset]);
 
   const createInvoice = useCreateInvoice(() => {
     reset(defaultInvoiceValues(company));
@@ -148,7 +151,7 @@ export default function InvoiceSection({
             />
             <span>{t("paidAtIssue")}</span>
           </label>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
             {t("paidAtIssueHint")}
           </p>
           {paidAtIssue && (
