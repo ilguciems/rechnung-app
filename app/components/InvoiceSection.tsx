@@ -79,7 +79,7 @@ export default function InvoiceSection({
     register,
     handleSubmit,
     control,
-    formState: { errors },
+    formState: { errors, isDirty },
     reset,
     setValue,
     setFocus,
@@ -90,10 +90,10 @@ export default function InvoiceSection({
   });
 
   useEffect(() => {
-    if (companyProp || !fetchedCompany) return;
+    if (companyProp || !fetchedCompany || isDirty) return;
 
     reset(defaultInvoiceValues(fetchedCompany));
-  }, [companyProp, fetchedCompany, reset]);
+  }, [companyProp, fetchedCompany, isDirty, reset]);
 
   const createInvoice = useCreateInvoice(() => {
     reset(defaultInvoiceValues(company));
