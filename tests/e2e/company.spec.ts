@@ -55,6 +55,23 @@ test("company data opens read-only and asks to confirm recorded changes", async 
   await expect(dialog).toContainText("Vorher: E2E Beispiel GmbH");
   await expect(dialog).toContainText("Nachher: E2E Beispiel GmbH Neu");
 
+  const focusIsInDialog = () =>
+    page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'));
+  await expect.poll(focusIsInDialog).toBe(true);
+  for (let index = 0; index < 5; index++) {
+    await page.keyboard.press("Tab");
+    expect(await focusIsInDialog()).toBe(true);
+  }
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Speichern" })).toBeFocused();
+  await expect(page.getByLabel("Firmenname")).toHaveValue(
+    "E2E Beispiel GmbH Neu",
+  );
+
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Abbrechen" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByLabel("Firmenname")).toHaveValue(

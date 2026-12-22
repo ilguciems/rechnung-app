@@ -47,7 +47,7 @@ uploaded. Both are expected noise in the server output.
 | `invoice.spec.ts`      | First PDF download archives bytes (`sha256`, `DocumentArchive`), second download serves the archive; hybrid PDF + XML for a business customer; private customer gets 409                                                                                                                    |
 | `onboarding.spec.ts`   | A user without a company is kept on `/onboarding` (direct `/`, `/invoices`, `/invoices/new`, `/company` redirect there; nav hides the company links, profile links back); saving the company form opens `/invoices/new`, the list links back, then the dashboard and `/company` routes work |
 | `storno.spec.ts`       | Full storno from the list (numbering, negative lines, original untouched and cancelled, immutable afterwards); partial storno and remaining quantities; B2C storno stays PDF                                                                                                                |
-| `wcag.spec.ts`         | axe-core WCAG 2.1 A/AA scan of `/sign-in`, `/invoices`, `/invoices/new` and `/company` with zero violations                                                                                                                                                                                 |
+| `wcag.spec.ts`         | axe-core WCAG 2.1 A/AA scan of `/sign-in`, `/invoices`, `/invoices/new` and `/company` in light/dark theme, validation errors and the company change dialog; 320 px reflow; reduced motion; invalid-field border/label colours and the skip link                                            |
 
 ## Conventions
 
@@ -79,10 +79,11 @@ otherwise fail the image build with `Cannot find module`.
 
 ## Next steps
 
-1. **Manual accessibility checks** — axe-core covers contrast, labels and ARIA
-   on the main routes, but keyboard navigation, focus order and screen-reader
-   behaviour still need a manual pass; WCAG 2.1 AA is a product requirement
-   ([product.md](product.md)).
+1. **Manual accessibility checks** — axe-core, dark-theme, reflow, reduced
+   motion and keyboard dialog/autocomplete checks are covered by E2E. The
+   remaining NVDA smoke test and manual keyboard/visual pass live in
+   [a11y-manual-checklist.md](a11y-manual-checklist.md); WCAG 2.1 AA is a
+   product requirement ([product.md](product.md)).
 2. **Draft editing** — `PUT /api/invoices/[id]` and `DraftEditModal`: edit before
    the first download, 409 afterwards (the storno spec already asserts the
    rejected paths).

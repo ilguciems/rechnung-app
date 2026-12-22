@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { E2E_BASE_URL } from "./env";
 import { signIn } from "./helpers/auth";
 import { queryDb } from "./helpers/db";
+import { createInvoice } from "./helpers/invoice";
 import { createCompany } from "./helpers/org";
 import { openInvoiceAction } from "./helpers/ui";
 import { createVerifiedUser, type E2eUser } from "./helpers/users";
@@ -91,6 +92,10 @@ test("a reverse charge invoice takes the buyer's VAT ID, no tax rate and stores 
   await expect(dialog).toContainText(/300\.00\s*€/);
   await expect(dialog).toContainText("2 Std.");
   await expect(dialog).not.toContainText("Zwischensumme (Netto)");
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(page.locator(`#${invoice.id}-action-button`)).toBeFocused();
 
   const xml = await page.request.get(
     `${E2E_BASE_URL}/api/invoices/${invoice.id}/e-invoice`,
@@ -209,4 +214,40 @@ test("a private customer can be chosen in the form and stays a plain PDF", async
   expect(((await xml.json()) as { code?: string }).code).toBe(
     "privateCustomer",
   );
+});
+
+test("a customer can be selected from the autocomplete with the keyboard", async ({
+  page,
+}) => {
+  await openInvoiceForm(page, {
+    name: "E2E Autocomplete",
+    email: "invoice-autocomplete@e2e.test",
+    password: "E2e-passwort-28",
+  });
+  await createInvoice(page.request, {
+    customerName: "Tastatur Kunde GmbH",
+    customerStreet: "Tastaturweg",
+    customerHouseNumber: "7",
+    customerZipCode: "12345",
+    customerCity: "Berlin",
+  });
+
+  const input = page.getByLabel("Kundenname / Firmenname");
+  await input.fill("Tastatur");
+  await expect(
+    page.getByRole("option", { name: /Tastatur Kunde GmbH/ }),
+  ).toBeVisible();
+
+  await page.keyboard.press("ArrowDown");
+  await expect(input).toHaveAttribute(
+    "aria-activedescendant",
+    "customerName-option-0",
+  );
+  await page.keyboard.press("Enter");
+
+  await expect(input).toHaveValue("Tastatur Kunde GmbH");
+  await expect(page.getByLabel("Strasse")).toHaveValue("Tastaturweg");
+  await expect(page.getByLabel("Hausnummer")).toHaveValue("7");
+  await expect(page.getByLabel("PLZ")).toHaveValue("12345");
+  await expect(page.getByLabel("Ort")).toHaveValue("Berlin");
 });
