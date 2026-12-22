@@ -56,13 +56,15 @@ export function NavItems({
           />
         </>
       ) : (
-        <NavLink
-          href={APP_ROUTES.ONBOARDING}
-          title={t("onboarding")}
-          icon={<Building2 />}
-          text={t("onboarding")}
-          variant={variant}
-        />
+        !isGlobalAdmin && (
+          <NavLink
+            href={APP_ROUTES.ONBOARDING}
+            title={t("onboarding")}
+            icon={<Building2 />}
+            text={t("onboarding")}
+            variant={variant}
+          />
+        )
       )}
       <NavLink
         href={APP_ROUTES.PROFILE(userId)}
