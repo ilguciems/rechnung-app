@@ -101,3 +101,55 @@ test("saving the company on onboarding opens the invoice workspace and the new r
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Bearbeiten" })).toBeVisible();
 });
+
+test("a logo uploaded on onboarding stays visible on the company page", async ({
+  page,
+}) => {
+  const user: E2eUser = {
+    name: "E2E Onboarding Logo",
+    email: "onboarding-logo@e2e.test",
+    password: "E2e-passwort-32",
+  };
+
+  await createVerifiedUser(user);
+  await signIn(page, user.email, user.password);
+  await expect(page).toHaveURL(/\/onboarding$/);
+
+  await page.locator("#file").setInputFiles({
+    name: "logo.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+      "base64",
+    ),
+  });
+  await page.getByRole("button", { name: "Hochladen", exact: true }).click();
+  await expect(page.getByText("Logo hochgeladen!")).toBeVisible();
+
+  await page.getByLabel("Firmenname").fill("Logo Onboarding GmbH");
+  await page.getByLabel("Straße").fill("Musterstraße");
+  await page.getByLabel("Hausnummer").fill("7");
+  await page.getByLabel("PLZ").fill("10115");
+  await page.getByLabel("Ort").fill("Berlin");
+  await page.getByLabel("Telefon").fill("+49301234567");
+  await page.getByLabel("E-Mail", { exact: true }).fill("firma@example.com");
+  await page.getByLabel("Bank", { exact: true }).fill("Commerzbank");
+  await page.getByLabel("IBAN").fill("DE89370400440532013000");
+  await page.getByLabel("BIC").fill("COBADEFFXXX");
+  await page.getByLabel("Steuernummer").fill("12/345/67890");
+  await page.getByRole("button", { name: "Speichern" }).click();
+
+  await expect(page).toHaveURL(/\/invoices\/new$/);
+  await page.getByRole("link", { name: "Unternehmen" }).click();
+  await expect(page).toHaveURL(/\/company$/);
+
+  const logo = page.getByAltText("Firmenlogo");
+  await expect(logo).toBeVisible();
+  await expect
+    .poll(() =>
+      logo.evaluate(
+        (image: HTMLImageElement) => image.complete && image.naturalWidth > 0,
+      ),
+    )
+    .toBe(true);
+});
