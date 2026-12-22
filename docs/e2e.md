@@ -38,12 +38,13 @@ uploaded. Both are expected noise in the server output.
 
 ## Specs
 
-| Spec              | Covers                                                                                                                                                                       |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auth.spec.ts`    | First user becomes verified `superadmin`; protected account rejects update/delete by another admin; expired timer cookie redirects via `proxy.ts`; password reset via letter |
-| `invite.spec.ts`  | Admin-created admin (`welcome=true`), member sign-up with invite `token`, forgot-password carrying `inviteToken`, resend verification carrying the invite `token`            |
-| `invoice.spec.ts` | First PDF download archives bytes (`sha256`, `DocumentArchive`), second download serves the archive; hybrid PDF + XML for a business customer; private customer gets 409     |
-| `storno.spec.ts`  | Full storno from the list (numbering, negative lines, original untouched and cancelled, immutable afterwards); partial storno and remaining quantities; B2C storno stays PDF |
+| Spec                 | Covers                                                                                                                                                                                                                                            |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth.spec.ts`       | First user becomes verified `superadmin`; protected account rejects update/delete by another admin; expired timer cookie redirects via `proxy.ts`; password reset via letter                                                                      |
+| `invite.spec.ts`     | Admin-created admin (`welcome=true`), member sign-up with invite `token`, forgot-password carrying `inviteToken`, resend verification carrying the invite `token`                                                                                 |
+| `invoice.spec.ts`    | First PDF download archives bytes (`sha256`, `DocumentArchive`), second download serves the archive; hybrid PDF + XML for a business customer; private customer gets 409                                                                          |
+| `onboarding.spec.ts` | A user without a company is kept on `/onboarding` (direct `/`, `/invoices`, `/company` redirect there; nav hides the company links, profile links back); saving the company form opens `/invoices`, then the dashboard and `/company` routes work |
+| `storno.spec.ts`     | Full storno from the list (numbering, negative lines, original untouched and cancelled, immutable afterwards); partial storno and remaining quantities; B2C storno stays PDF                                                                      |
 
 ## Conventions
 
@@ -72,10 +73,10 @@ otherwise fail the image build with `Cannot find module`.
 
 ## Next steps
 
-1. **Forms through the UI** — company and invoice are currently prepared through
-   the API; add a spec that fills `CompanySection` and `InvoiceSection`
-   (reverse charge §13b, Kleinunternehmer §19 where the price is not divided,
-   unit select) and submits them.
+1. **Forms through the UI** — onboarding already fills `CompanySection` through the UI;
+   invoices are still prepared through the API. Add a spec that fills `InvoiceSection`
+   (reverse charge §13b, Kleinunternehmer §19 where the price is not divided, unit
+   select) and submits it.
 2. **Accessibility scan** — axe-core over the sign-in page, the invoice list and
    the invoice form; WCAG 2.1 AA is a product requirement
    ([product.md](product.md)). The bundled `a11y-audit` skill accepts Playwright

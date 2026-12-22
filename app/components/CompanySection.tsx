@@ -42,7 +42,12 @@ const legalFormsOptions = [
   { label: "EWIV", value: "EWIV" },
 ];
 
-export default function CompanySection() {
+export default function CompanySection({
+  onCreated,
+}: {
+  /** Called after a new company was stored; edits leave it untouched. */
+  onCreated?: () => void;
+} = {}) {
   const t = useTranslations("company");
   // Signals the focus step in the effect below without forcing a re-render.
   const vatToggledByUser = useRef(false);
@@ -198,6 +203,8 @@ export default function CompanySection() {
     payload.secondTaxRate = isSubjectToVAT ? data.secondTaxRate : null;
 
     await saveCompany.mutateAsync(payload);
+
+    if (!company) onCreated?.();
   });
 
   return (

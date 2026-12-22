@@ -1,6 +1,9 @@
 {
   "header": {
+    "dashboard": "Dashboard",
     "invoices": "Invoices",
+    "company": "Company",
+    "onboarding": "Set up company",
     "profile": "Profile",
     "adminGlobal": "Administration",
     "adminOrg": "Organization",
@@ -115,6 +118,8 @@
     "id": "ID",
     "createdAt": "Created at",
     "updatedAt": "Updated at",
+    "setupCompanyHint": "Your company is not set up yet.",
+    "setupCompany": "Set up company",
     "changePassword": {
       "title": "Change password",
       "currentPassword": "Current password",
@@ -558,6 +563,10 @@
     "description": "You can either create a new company or wait for an invitation to join an existing organization.",
     "note": "<strong>Note:</strong> If you create your own company, you will not be able to join another organization with this account later.",
     "enterCompanyData": "Please enter your company data first to proceed with creating invoices."
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "empty": "Your overview will appear here. Statistics and open invoices are coming."
   },
   "emailSetting": {
     "disabled": "Email sending is currently disabled. You can <link>enable it in the settings</link>.",

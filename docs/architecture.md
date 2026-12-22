@@ -41,10 +41,24 @@
       `Header` (brand, status and settings) and `main`
     - `SessionTimerUI`, `Toaster`
 
+**Routes**
+
+- `app/(app)/layout.tsx` guards the routes that need an organization and a company:
+  `/` (dashboard), `/invoices` (new invoice form and the list) and `/company`
+  (edit or read-only member view). A logged-in account without a company is sent to
+  `/onboarding`; a global admin without a company goes to `/admin`. The root page
+  still redirects global admins to `/admin`.
+- `app/onboarding/page.tsx` renders the company form, the pending-invite warning and
+  the welcome box. Saving the first company redirects to `/invoices`.
+- A member without editor rights sees `MemberCompanyView` on `/company`; the API keeps
+  enforcing the admin role. Page paths live in `lib/app-routes.ts`.
+
 **Navigation**
 
-- `app/components/Header/nav-props.ts` resolves the role flags once; `NavItems` renders the
-  same entries for the sidebar and the mobile menu, so a new destination is added in one place
+- `app/components/Header/nav-props.ts` resolves the role flags and company id once; `NavItems`
+  renders the same entries for the sidebar and the mobile menu, so a new destination is added
+  in one place. While no company exists, Dashboard/Rechnungen/Unternehmen are hidden and
+  "Firma einrichten" links to `/onboarding`; the profile page shows the same call to action.
 - the sidebar takes over from `lg` (1024px); below that the header keeps the brand and the
   `MobileMenu` (hamburger) — that is why the menu hides at `lg:hidden`, not `md:hidden`
 - the header is a plain `div`, not a `nav`: the single navigation landmark is the sidebar

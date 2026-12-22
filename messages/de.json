@@ -1,6 +1,9 @@
 {
   "header": {
+    "dashboard": "Dashboard",
     "invoices": "Rechnungen",
+    "company": "Unternehmen",
+    "onboarding": "Firma einrichten",
     "profile": "Profile",
     "adminGlobal": "Administration",
     "adminOrg": "Organisation",
@@ -115,6 +118,8 @@
     "id": "ID",
     "createdAt": "Erstellungsdatum",
     "updatedAt": "Aktualisierungsdatum",
+    "setupCompanyHint": "Ihr Unternehmen ist noch nicht eingerichtet.",
+    "setupCompany": "Firma einrichten",
     "changePassword": {
       "title": "Passwort ändern",
       "currentPassword": "Aktuelles Passwort",
@@ -558,6 +563,10 @@
     "description": "Sie können entweder ein neues Unternehmen erstellen oder auf eine Einladung warten, um einer bestehenden Organisation beizutreten.",
     "note": "<strong>Hinweis:</strong> Wenn Sie ein eigenes Unternehmen erstellen, können Sie mit diesem Konto später keiner anderen Organisation mehr beitreten.",
     "enterCompanyData": "Bitte geben Sie zunächst Ihre Unternehmensdaten ein, um mit der Rechnungserstellung fortzufahren."
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "empty": "Hier entsteht Ihre Übersicht. Statistiken und offene Rechnungen folgen."
   },
   "emailSetting": {
     "disabled": "Der E-Mail-Versand ist derzeit deaktiviert. Sie können ihn in den <link>Einstellungen aktivieren</link>.",
