@@ -148,18 +148,15 @@ export default function CompanySection({
   }, [clearErrors, isHandelsregisterRequired]);
 
   useEffect(() => {
-    if (company)
-      reset({
-        ...company,
-        phone: formatPhone(company.phone),
-        firstTaxRate: company.isSubjectToVAT
-          ? company.firstTaxRate || 19
-          : null,
-        secondTaxRate: company.isSubjectToVAT
-          ? company.secondTaxRate || 7
-          : null,
-      });
-  }, [company, reset]);
+    if (!company || isDirty) return;
+
+    reset({
+      ...company,
+      phone: formatPhone(company.phone),
+      firstTaxRate: company.isSubjectToVAT ? company.firstTaxRate || 19 : null,
+      secondTaxRate: company.isSubjectToVAT ? company.secondTaxRate || 7 : null,
+    });
+  }, [company, isDirty, reset]);
 
   useEffect(() => {
     if (!isSubjectToVAT) {

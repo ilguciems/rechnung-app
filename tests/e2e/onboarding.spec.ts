@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { signIn } from "./helpers/auth";
+import { uploadLogo } from "./helpers/logo";
 import { createVerifiedUser, type E2eUser } from "./helpers/users";
 
 test("a verified user without a company is kept on onboarding and can return from the profile", async ({
@@ -115,16 +116,7 @@ test("a logo uploaded on onboarding stays visible on the company page", async ({
   await signIn(page, user.email, user.password);
   await expect(page).toHaveURL(/\/onboarding$/);
 
-  await page.locator("#file").setInputFiles({
-    name: "logo.png",
-    mimeType: "image/png",
-    buffer: Buffer.from(
-      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
-      "base64",
-    ),
-  });
-  await page.getByRole("button", { name: "Hochladen", exact: true }).click();
-  await expect(page.getByText("Logo hochgeladen!")).toBeVisible();
+  await uploadLogo(page);
 
   await page.getByLabel("Firmenname").fill("Logo Onboarding GmbH");
   await page.getByLabel("Straße").fill("Musterstraße");
