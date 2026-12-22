@@ -83,7 +83,7 @@ export default function MemberCompanyView({
                   <dt className="text-xs font-medium uppercase tracking-wide text-gray-600 dark:text-gray-300">
                     {t(`view.labels.${field}`)}
                   </dt>
-                  <dd className="break-words text-sm text-gray-900 dark:text-gray-100">
+                  <dd className="wrap-break-word text-sm text-gray-900 dark:text-gray-100">
                     {formatCompanyFieldValue(field, company[field], translate, {
                       maskIban: true,
                     })}
