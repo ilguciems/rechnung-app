@@ -24,7 +24,7 @@ export function InviteWarningModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/40 dark:bg-gray-950/70"
+      className="fixed inset-0 z-300 flex items-center justify-center bg-gray-950/50 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}

@@ -115,7 +115,7 @@ export default function DeleteLastInvoiceButton({
       {/* Modal */}
       {open && (
         <div
-          className="fixed inset-0 bg-gray-950-rgba flex items-center justify-center z-50"
+          className="fixed inset-0 z-300 flex items-center justify-center bg-gray-950/50 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}

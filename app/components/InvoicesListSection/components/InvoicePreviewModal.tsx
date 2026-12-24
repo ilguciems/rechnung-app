@@ -59,7 +59,7 @@ export function InvoicePreviewModal({
       aria-modal="true"
       aria-labelledby={titleId}
       onKeyDown={handleKeyDown}
-      className="fixed inset-0 z-300 flex items-end justify-center bg-gray-950/60 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-300 flex items-end justify-center bg-gray-950/50 backdrop-blur-sm sm:items-center sm:p-4"
     >
       <div
         ref={modalRef}
