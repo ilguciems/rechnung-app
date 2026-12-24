@@ -101,4 +101,34 @@ describe("MemberCompanyView", () => {
     fireEvent.click(editButton);
     expect(onEdit).toHaveBeenCalledTimes(1);
   });
+
+  it("offers the logo action only when the caller allows it", () => {
+    const onEditLogo = vi.fn();
+
+    renderWithIntl(
+      <MemberCompanyView
+        company={company}
+        onEdit={() => {}}
+        onEditLogo={onEditLogo}
+      />,
+    );
+
+    const logoButton = screen.getByRole("button", { name: "Logo hinzufügen" });
+    fireEvent.click(logoButton);
+    expect(onEditLogo).toHaveBeenCalledTimes(1);
+  });
+
+  it("labels the logo action for an existing logo", () => {
+    renderWithIntl(
+      <MemberCompanyView
+        company={{ ...company, logoUrl: "/api/assets/logo_company-1_1.png" }}
+        onEdit={() => {}}
+        onEditLogo={() => {}}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Logo ändern" }),
+    ).toBeInTheDocument();
+  });
 });

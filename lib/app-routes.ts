@@ -5,6 +5,7 @@ export const APP_ROUTES = {
   INVOICES: "/invoices",
   INVOICES_NEW: "/invoices/new",
   COMPANY: "/company",
+  COMPANY_LOGO: "/company/logo",
   ADMIN: "/admin",
   PROFILE: (userId: string) => `/profile/${userId}`,
   ORGANIZATION_ADMIN: (orgId: string) => `/organization/${orgId}/admin`,

@@ -1,4 +1,5 @@
 import { Button, LinkButton } from "./Button";
+import CompanyLogoPage from "./CompanyLogoPage";
 import CompanyPage from "./CompanyPage";
 import CompanySection from "./CompanySection";
 import ConfirmationModal from "./ConfirmationModal";
@@ -20,6 +21,7 @@ import UploadLogoSection from "./UploadLogoSection";
 
 export {
   Button,
+  CompanyLogoPage,
   CompanyPage,
   CompanySection,
   ConfirmationModal,

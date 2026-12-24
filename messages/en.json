@@ -198,6 +198,8 @@
       "memberHint": "Only administrators can edit this information.",
       "editHint": "Changes apply only to new invoices; documents already issued stay unchanged.",
       "edit": "Edit",
+      "editLogo": "Change logo",
+      "addLogo": "Add logo",
       "logoAlt": "Company logo",
       "emptyValue": "—",
       "yes": "Yes",
@@ -235,6 +237,16 @@
         "defaultCustomerIsBusiness": "Customer base",
         "logoUrl": "Logo"
       }
+    },
+    "logoPage": {
+      "title": "Company logo",
+      "back": "Back to company"
+    },
+    "leaveConfirm": {
+      "title": "Discard changes?",
+      "description": "Unsaved company changes will be lost.",
+      "discard": "Discard",
+      "keepEditing": "Keep editing"
     },
     "changeModal": {
       "title": "Save company data?",

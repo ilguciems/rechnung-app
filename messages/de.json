@@ -198,6 +198,8 @@
       "memberHint": "Diese Informationen können nur von Administratoren bearbeitet werden.",
       "editHint": "Änderungen gelten nur für neue Rechnungen; bereits ausgestellte Dokumente bleiben unverändert.",
       "edit": "Bearbeiten",
+      "editLogo": "Logo ändern",
+      "addLogo": "Logo hinzufügen",
       "logoAlt": "Firmenlogo",
       "emptyValue": "—",
       "yes": "Ja",
@@ -235,6 +237,16 @@
         "defaultCustomerIsBusiness": "Kundenkreis",
         "logoUrl": "Logo"
       }
+    },
+    "logoPage": {
+      "title": "Unternehmenslogo",
+      "back": "Zurück zu Unternehmen"
+    },
+    "leaveConfirm": {
+      "title": "Änderungen verwerfen?",
+      "description": "Nicht gespeicherte Änderungen an den Firmendaten gehen verloren.",
+      "discard": "Verwerfen",
+      "keepEditing": "Weiter bearbeiten"
     },
     "changeModal": {
       "title": "Firmendaten speichern?",

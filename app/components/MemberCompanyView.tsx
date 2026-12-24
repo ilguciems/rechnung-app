@@ -16,12 +16,15 @@ type Props = {
   /** When set, the admin can switch the read-only view into the edit form. */
   onEdit?: () => void;
   editButtonRef?: RefObject<HTMLButtonElement | null>;
+  /** When set, the admin can open the logo upload page. */
+  onEditLogo?: () => void;
 };
 
 export default function MemberCompanyView({
   company: providedCompany,
   onEdit,
   editButtonRef,
+  onEditLogo,
 }: Props = {}) {
   const { data: loadedCompany } = useCompany();
   const company = providedCompany ?? loadedCompany;
@@ -37,17 +40,28 @@ export default function MemberCompanyView({
     >
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          {company.logoUrl && (
-            <Image
-              src={company.logoUrl}
-              width={180}
-              height={100}
-              alt={t("view.logoAlt")}
-              style={{ objectFit: "contain" }}
-              quality={80}
-              className="mb-4 h-10 p-0"
-            />
-          )}
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            {company.logoUrl && (
+              <Image
+                src={company.logoUrl}
+                width={180}
+                height={100}
+                alt={t("view.logoAlt")}
+                style={{ objectFit: "contain" }}
+                quality={80}
+                className="h-10 w-auto p-0"
+              />
+            )}
+            {onEditLogo && (
+              <button
+                type="button"
+                onClick={onEditLogo}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-800"
+              >
+                {company.logoUrl ? t("view.editLogo") : t("view.addLogo")}
+              </button>
+            )}
+          </div>
           <h2
             id="company-details-heading"
             className="text-lg font-semibold text-gray-900 dark:text-white"

@@ -180,6 +180,15 @@ test("the authenticated app pages have no WCAG 2.1 AA violations", async ({
   ).toBeVisible();
   results.push(await scanPage(page, "/company (light)"));
 
+  await page.getByRole("button", { name: "Logo hinzufügen" }).click();
+  await expect(page).toHaveURL(/\/company\/logo$/);
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Unternehmenslogo" }),
+  ).toBeVisible();
+  results.push(await scanPage(page, "/company/logo (light)"));
+  await page.getByRole("link", { name: "Zurück zu Unternehmen" }).click();
+  await expect(page).toHaveURL(/\/company$/);
+
   await page.getByRole("button", { name: "Bearbeiten" }).click();
   await page.getByLabel("Firmenname").fill("E2E Barrierefrei GmbH Neu");
   await page.getByRole("button", { name: "Speichern" }).click();
@@ -188,6 +197,16 @@ test("the authenticated app pages have no WCAG 2.1 AA violations", async ({
   ).toBeVisible();
   results.push(await scanPage(page, "company change modal (light)"));
   await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Änderungen verwerfen?" }),
+  ).toBeVisible();
+  results.push(await scanPage(page, "discard changes modal (light)"));
+  await page.getByRole("button", { name: "Verwerfen" }).click();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Unternehmensdaten" }),
+  ).toBeVisible();
 
   await toggleTheme(page);
 
@@ -214,6 +233,15 @@ test("the authenticated app pages have no WCAG 2.1 AA violations", async ({
   ).toBeVisible();
   results.push(await scanPage(page, "/company (dark)"));
 
+  await page.getByRole("button", { name: "Logo hinzufügen" }).click();
+  await expect(page).toHaveURL(/\/company\/logo$/);
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Unternehmenslogo" }),
+  ).toBeVisible();
+  results.push(await scanPage(page, "/company/logo (dark)"));
+  await page.getByRole("link", { name: "Zurück zu Unternehmen" }).click();
+  await expect(page).toHaveURL(/\/company$/);
+
   await page.getByRole("button", { name: "Bearbeiten" }).click();
   await page.getByLabel("Firmenname").fill("E2E Barrierefrei GmbH Dunkel");
   await page.getByRole("button", { name: "Speichern" }).click();
@@ -221,6 +249,14 @@ test("the authenticated app pages have no WCAG 2.1 AA violations", async ({
     page.getByRole("dialog", { name: "Firmendaten speichern?" }),
   ).toBeVisible();
   results.push(await scanPage(page, "company change modal (dark)"));
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Änderungen verwerfen?" }),
+  ).toBeVisible();
+  results.push(await scanPage(page, "discard changes modal (dark)"));
+  await page.getByRole("button", { name: "Verwerfen" }).click();
 
   expectNoViolations(results);
 });

@@ -44,10 +44,12 @@
 **Routes**
 
 - `app/(app)/layout.tsx` guards the routes that need an organization and a company:
-  `/` (dashboard), `/invoices` (list), `/invoices/new` (new invoice form) and `/company`
-  (read-only company view for every role; admins get a «Bearbeiten» button, members never
-  leave the read-only view). Saving an edit first opens a confirmation modal with the
-  changed fields (before → after) and a warning that only new invoices pick the data up.
+  `/` (dashboard), `/invoices` (list), `/invoices/new` (new invoice form), `/company`
+  and `/company/logo` (read-only company view for every role; admins get a
+  «Bearbeiten» button that opens `?edit=1` and a logo action that opens the upload page,
+  members never leave the read-only view). Leaving edit mode with unsaved changes asks
+  for confirmation; saving an edit first opens a confirmation modal with the changed
+  fields (before → after) and a warning that only new invoices pick the data up.
   A logged-in account without a company is sent to
   `/onboarding`; a global admin without a company goes to `/admin`. The root page
   still redirects global admins to `/admin`.

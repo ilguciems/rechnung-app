@@ -36,12 +36,15 @@ export default function CompanySection({
   onCreated,
   onCancel,
   onSaved,
+  onDirtyChange,
 }: {
   /** Called after a new company was stored; edits leave it untouched. */
   onCreated?: () => void;
   onCancel?: () => void;
   /** Called after the saved changes were confirmed and stored. */
   onSaved?: () => void;
+  /** Lets the page warn before leaving with unsaved edits. */
+  onDirtyChange?: (isDirty: boolean) => void;
 } = {}) {
   const t = useTranslations("company");
   const [pendingSave, setPendingSave] = useState<{
@@ -111,6 +114,10 @@ export default function CompanySection({
   const isHandelsregisterRequired =
     HANDELSREGISTER_REQUIRED_FORMS.includes(legalForm);
 
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
+
   // The schema compares the IBAN and BIC with the country, and a resolver only
   // re-checks the field that changed. The country picker sets its value
   // programmatically, so the dependent checks are re-run here — nothing to
@@ -133,13 +140,15 @@ export default function CompanySection({
   };
 
   useEffect(() => {
-    if (isSubjectToVAT === isVatRequired) return;
+    // Only a legal form that mandates VAT forces the switch on; all other
+    // forms may opt in voluntarily and keep what the user chose.
+    if (!isVatRequired || getValues("isSubjectToVAT")) return;
 
-    setValue("isSubjectToVAT", isVatRequired, {
+    setValue("isSubjectToVAT", true, {
       shouldDirty: true,
       shouldTouch: true,
     });
-  }, [isSubjectToVAT, isVatRequired, setValue]);
+  }, [isVatRequired, getValues, setValue]);
 
   useEffect(() => {
     if (!isHandelsregisterRequired) {

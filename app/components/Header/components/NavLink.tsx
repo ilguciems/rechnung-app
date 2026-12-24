@@ -41,7 +41,7 @@ export function NavLink({ href, icon, text, title, variant = "pill" }: Props) {
         title={title}
         aria-current={isActive ? "page" : undefined}
         className={sidebarClasses(isActive)}
-        href={isActive ? "#" : href}
+        href={href}
       >
         <span className="h-[18px] w-[18px] shrink-0">{icon}</span>
         <span className="min-w-0 truncate">{text}</span>
@@ -54,7 +54,7 @@ export function NavLink({ href, icon, text, title, variant = "pill" }: Props) {
       title={title}
       onClick={closeMobileMenu ?? undefined}
       className={pillClasses(isActive)}
-      href={isActive ? "#" : href}
+      href={href}
     >
       <span
         className={`pl-2 text-sm ${isActive ? "text-white dark:text-gray-900" : "text-black dark:text-white"}`}

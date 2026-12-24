@@ -9,7 +9,12 @@ import { type UploadData, uploadSchema } from "@/lib/zod-schema";
 import ImageWithFallback from "./ImageWithFallback";
 import { useUpload } from "./useUpload";
 
-export default function UploadLogoSection() {
+export default function UploadLogoSection({
+  onUploaded,
+}: {
+  /** Lets the caller leave the logo page as soon as the upload succeeded. */
+  onUploaded?: () => void;
+} = {}) {
   const t = useTranslations("uploadLogo");
   const {
     register,
@@ -28,7 +33,10 @@ export default function UploadLogoSection() {
 
   const onSubmit = (data: UploadData) => {
     upload(data.file[0], {
-      onSuccess: () => toast.success(t("uploadSuccess")),
+      onSuccess: () => {
+        toast.success(t("uploadSuccess"));
+        onUploaded?.();
+      },
       onError: () => toast.error(t("uploadError")),
     });
   };

@@ -81,4 +81,22 @@ describe("NavLink", () => {
       "aria-current",
     );
   });
+
+  it("keeps the real href on the active entry so a view can be left", () => {
+    pathname = "/company";
+
+    const { getByRole } = renderWithIntl(
+      <NavLink
+        href="/company"
+        text="Unternehmen"
+        title="Unternehmen"
+        variant="sidebar"
+      />,
+    );
+
+    expect(getByRole("link", { name: "Unternehmen" })).toHaveAttribute(
+      "href",
+      "/company",
+    );
+  });
 });

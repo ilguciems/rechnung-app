@@ -10,6 +10,7 @@ interface ConfirmationModalProps {
   title: string;
   description?: string;
   confirmText?: string;
+  cancelText?: string;
   isPending?: boolean;
   children?: React.ReactNode;
 }
@@ -21,6 +22,7 @@ export default function ConfirmationModal({
   title,
   description,
   confirmText,
+  cancelText,
   isPending,
   children,
 }: ConfirmationModalProps) {
@@ -88,7 +90,7 @@ export default function ConfirmationModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 bg-gray-950/50 flex items-center justify-center z-100 p-4"
+      className="fixed inset-0 z-300 flex items-center justify-center bg-gray-950/50 p-4 backdrop-blur-sm"
       onKeyDown={trapFocus}
     >
       <div
@@ -121,7 +123,7 @@ export default function ConfirmationModal({
             onClick={onClose}
             className="px-4 py-2 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 transition-colors"
           >
-            {t("cancel")}
+            {cancelText || t("cancel")}
           </button>
           <button
             type="button"
