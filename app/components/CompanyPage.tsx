@@ -156,6 +156,7 @@ export default function CompanyPage() {
         isOpen={!!pendingLeave}
         onClose={() => setPendingLeave(null)}
         onConfirm={confirmLeave}
+        tone="danger"
         title={t("leaveConfirm.title")}
         description={t("leaveConfirm.description")}
         confirmText={t("leaveConfirm.discard")}

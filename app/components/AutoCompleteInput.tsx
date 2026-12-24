@@ -190,7 +190,7 @@ export default function AutoCompleteInput<
           }
         }}
         onFocus={() => query && setOpen(true)}
-        className={`border p-2 rounded w-full ${
+        className={`border p-2 rounded-lg w-full ${
           errorMessage
             ? "border-red-500 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500 dark:border-red-400 dark:focus:border-red-400"
             : "border-gray-300 dark:border-gray-700"
@@ -213,7 +213,7 @@ export default function AutoCompleteInput<
           id={`${name}-listbox`}
           role="listbox"
           ref={listRef}
-          className="absolute z-20 mt-11 w-full bg-gray-100 border border-gray-300 rounded shadow-md max-h-60 overflow-auto text-black text-sm dark:bg-gray-950 dark:border-gray-700 dark:text-gray-100"
+          className="absolute z-20 mt-11 w-full bg-gray-100 border border-gray-300 rounded-lg shadow-md max-h-60 overflow-auto text-black text-sm dark:bg-gray-950 dark:border-gray-700 dark:text-gray-100"
         >
           {results.map((item, index) => {
             const { id, ...rest } = item;

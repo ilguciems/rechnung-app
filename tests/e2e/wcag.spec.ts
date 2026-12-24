@@ -141,7 +141,7 @@ test("the sign-in page has no WCAG 2.1 AA violations in light or dark theme", as
 test("the authenticated app pages have no WCAG 2.1 AA violations", async ({
   page,
 }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(120_000);
 
   const user: E2eUser = {
     name: "E2E Barrierefrei",

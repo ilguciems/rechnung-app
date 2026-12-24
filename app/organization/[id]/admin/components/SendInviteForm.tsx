@@ -57,7 +57,7 @@ export default function SendInviteForm() {
           <Button
             type="submit"
             variant="primary"
-            size="full"
+            fullWidth
             disabled={createInvoice.isPending}
           >
             {createInvoice.isPending ? t("sending") : t("send")}

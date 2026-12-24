@@ -376,6 +376,7 @@
       "modalWarning": "<strong>Wichtig:</strong> Es können nur Rechnungen gelöscht werden, die Sie selbst erstellt haben.",
       "cancel": "Abbrechen",
       "confirm": "Löschen",
+      "close": "Schließen",
       "deleting": "Lösche...",
       "success": "Rechnung gelöscht!",
       "error": "Fehler beim Löschen der Rechnung"
@@ -395,10 +396,17 @@
       "secondDunning": "2. Mahnung",
       "sendInvoice": "Rechnung senden",
       "sendDunning": "Mahnung senden",
+      "send": "Senden",
+      "attached": "PDF-Dokument angehängt",
+      "to": "Empfänger E-Mail",
+      "subject": "Betreff",
+      "message": "Nachricht",
+      "close": "Schließen",
       "cancel": "Abbrechen",
       "sent": "VERSENDET",
       "stepInvoice": "Rechnung",
       "stepReminder": "Zahlungserinnerung",
+      "stepReminderShort": "Erinnerung",
       "stepFirstDunning": "1. Mahnung",
       "stepSecondDunning": "2. Mahnung",
       "invoiceSubject": "Rechnung {number}",
@@ -658,7 +666,8 @@
   "inviteWarning": {
     "title": "Einladung vorhanden",
     "message": "Ihnen wurde bereits eine Einladung zu einer Organisation gesendet.<br/><br/>Wenn Sie jetzt eine eigene Firma erstellen, können Sie dieser Organisation später <strong>nicht mehr beitreten</strong>.",
-    "understood": "Verstanden"
+    "understood": "Verstanden",
+    "close": "Schließen"
   },
   "startLoading": {
     "title": "Lade Unternehmensdaten",

@@ -93,7 +93,7 @@ export default function ResfreshVerificationForm({
                   type="submit"
                   disabled={loading}
                   variant="primary"
-                  size="full"
+                  fullWidth
                 >
                   {t("submit")}
                 </Button>

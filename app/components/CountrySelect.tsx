@@ -196,7 +196,7 @@ export function CountrySelect<T extends FieldValues>({
             setQuery(current);
           }
         }}
-        className={`border p-2 rounded w-full ${
+        className={`border p-2 rounded-lg w-full ${
           errorMessage
             ? "border-red-500 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500 dark:border-red-400 dark:focus:border-red-400"
             : "border-gray-300 dark:border-gray-700"
@@ -209,7 +209,7 @@ export function CountrySelect<T extends FieldValues>({
           role="listbox"
           aria-label={label}
           ref={listRef}
-          className="absolute z-20 mt-11 max-h-60 w-full overflow-auto rounded border border-gray-300 bg-gray-100 text-sm text-black shadow-md dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100"
+          className="absolute z-20 mt-11 max-h-60 w-full overflow-auto rounded-lg border border-gray-300 bg-gray-100 text-sm text-black shadow-md dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100"
         >
           {options.map((country, index) => (
             <div

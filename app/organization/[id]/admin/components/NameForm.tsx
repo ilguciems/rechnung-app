@@ -51,7 +51,7 @@ export default function NameForm() {
           <Button
             type="submit"
             variant="primary"
-            size="full"
+            fullWidth
             disabled={updateName.isPending}
           >
             {updateName.isPending ? t("saving") : t("save")}

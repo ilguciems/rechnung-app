@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 import toast from "react-hot-toast";
 import { useCompanyLogo } from "@/hooks";
 import { type UploadData, uploadSchema } from "@/lib/zod-schema";
+import { Button } from "../Button";
 import ImageWithFallback from "./ImageWithFallback";
 import { useUpload } from "./useUpload";
 
@@ -84,25 +85,13 @@ export default function UploadLogoSection({
         "
           />
           {errors.file?.message && (
-            <p className="text-red-600 text-xs mt-1 font-medium">
+            <p className="mt-1 text-xs font-medium text-red-700 dark:text-red-400">
               {errors.file.message as string}
             </p>
           )}
-          <button
-            type="submit"
-            disabled={isPending}
-            className="
-          mt-3
-          bg-blue-600 hover:bg-blue-700
-          text-white
-          py-2 rounded-md
-          text-sm font-medium
-          transition
-          disabled:bg-blue-300 disabled:cursor-not-allowed
-        "
-          >
+          <Button type="submit" fullWidth loading={isPending} className="mt-3">
             {isPending ? t("uploading") : t("upload")}
-          </button>
+          </Button>
         </div>
       </div>
     </form>

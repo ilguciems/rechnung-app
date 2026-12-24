@@ -13,6 +13,7 @@ This file is the entry point. Deeper material lives in:
 | [docs/storno.md](docs/storno.md)                         | Storno documents: model, numbering, API, PDF, rollout, tests              |
 | [docs/e2e.md](docs/e2e.md)                               | Playwright E2E: running, test-only switches, specs, conventions, backlog  |
 | [docs/product.md](docs/product.md)                       | Users, brand, design principles, WCAG AA requirements                     |
+| [docs/ui.md](docs/ui.md)                                 | Buttons, modals, form controls, and shared UI conventions                 |
 | [README.md](README.md)                                   | User-facing overview, setup, deployment                                   |
 | `node_modules/next/dist/docs/`                           | Bundled Next.js 16 guides — authoritative over your training data         |
 

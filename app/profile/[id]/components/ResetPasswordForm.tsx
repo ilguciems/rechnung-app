@@ -84,7 +84,7 @@ export default function ResetPasswordForm() {
           <Button
             type="submit"
             variant="primary"
-            size="full"
+            fullWidth
             disabled={isLoading}
           >
             {t("submit")}

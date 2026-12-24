@@ -66,7 +66,7 @@ function ChartLoader({
         <p role="alert" className="text-sm text-gray-500 dark:text-gray-300">
           {t("chartLoadError")}
         </p>
-        <Button size="small" onClick={onRetry}>
+        <Button size="sm" onClick={onRetry}>
           {t("chartRetry")}
         </Button>
       </div>

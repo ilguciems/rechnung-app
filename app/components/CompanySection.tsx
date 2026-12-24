@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
 import {
   AnimatePresence,
   domAnimation,
@@ -26,6 +25,7 @@ import {
   HANDELSREGISTER_REQUIRED_FORMS,
   VAT_REQUIRED_FORMS,
 } from "@/lib/zod-schema";
+import { Button } from "./Button";
 import CompanyChangesModal from "./CompanyChangesModal";
 import { CountrySelect } from "./CountrySelect";
 import { EInvoiceSwitch } from "./EInvoiceSwitch";
@@ -253,7 +253,7 @@ export default function CompanySection({
         aria-labelledby="company-section"
         className="p-4 mb-6 rounded-xl shadow bg-gray-100 dark:bg-gray-950 dark:text-white"
       >
-        <h2 id="company-section" className="text-lg font-bold mb-4">
+        <h2 id="company-section" className="mb-4 text-lg font-semibold">
           {company ? t("editTitle") : t("newTitle")}
         </h2>
         <form onSubmit={onSubmit}>
@@ -460,26 +460,24 @@ export default function CompanySection({
             errors={errors}
           />
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <button
+            <Button
               type="submit"
-              className="px-3 py-1 bg-blue-600 text-white rounded-md flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed min-w-40 cursor-pointer hover:bg-blue-700"
+              variant="primary"
+              loading={saveCompany.isPending || isSubmitting}
               disabled={isSubmitting || saveCompany.isPending || !isDirty}
+              className="min-w-40"
             >
-              {saveCompany.isPending || isSubmitting ? (
-                <Loader2 className="h-6 w-6 animate-spin" />
-              ) : (
-                <span>{t("save")}</span>
-              )}
-            </button>
+              {t("save")}
+            </Button>
             {onCancel && (
-              <button
+              <Button
                 type="button"
+                variant="secondary"
                 onClick={onCancel}
                 disabled={isSubmitting || saveCompany.isPending}
-                className="cursor-pointer px-3 py-1 rounded-md border border-gray-300 text-gray-700 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-70 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-900"
               >
                 {t("cancel")}
-              </button>
+              </Button>
             )}
           </div>
         </form>

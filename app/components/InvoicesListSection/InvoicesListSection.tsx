@@ -1,7 +1,6 @@
 "use client";
 
 import { Banknote, BellRing, Square, SquareCheckBig } from "lucide-react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import {
@@ -23,6 +22,7 @@ import {
   STATUSES_BY_TYPE,
 } from "@/lib/invoice-filters";
 import type { InvoicePeriodFilter } from "@/lib/invoice-period";
+import { Button, LinkButton } from "../Button";
 import { Select } from "../Select";
 import { TextField } from "../TextField";
 
@@ -230,12 +230,9 @@ export default function InvoicesListSection() {
         <div className="my-5 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-semibold">{t("title")}</h2>
           <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href={APP_ROUTES.INVOICES_NEW}
-              className="cursor-pointer rounded bg-blue-600 px-3 py-1 text-white hover:bg-blue-700"
-            >
+            <LinkButton href={APP_ROUTES.INVOICES_NEW} size="sm">
               {t("newInvoice")}
-            </Link>
+            </LinkButton>
             <DeleteLastInvoiceButton hasInvoices={invoices.length > 0} />
           </div>
         </div>
@@ -252,8 +249,10 @@ export default function InvoicesListSection() {
               labelBg="bg-background"
             />
             {hasActiveFilters && (
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   resetFilters();
                   // The button disappears with the last active filter, so focus
@@ -264,10 +263,10 @@ export default function InvoicesListSection() {
                       ?.focus({ preventScroll: true });
                   });
                 }}
-                className="shrink-0 cursor-pointer rounded border border-gray-300 px-3 py-2 text-xs font-medium transition-colors hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800"
+                className="shrink-0"
               >
                 {t("filterReset")}
-              </button>
+              </Button>
             )}
           </div>
           <div className="grid grid-cols-2 items-end gap-x-2 gap-y-3 md:grid-cols-4">

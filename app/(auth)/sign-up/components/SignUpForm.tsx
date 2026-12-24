@@ -130,14 +130,14 @@ export default function SignUpForm() {
                   type="submit"
                   disabled={loading}
                   variant="primary"
-                  size="full"
+                  fullWidth
                 >
                   {t("submit")}
                 </Button>
                 {!token && (
                   <>
                     <hr className="w-full border-t-2 border-gray-200 dark:border-gray-800" />
-                    <LinkButton href="/sign-in" variant="secondary" size="full">
+                    <LinkButton href="/sign-in" variant="secondary" fullWidth>
                       {t("hasAccount")}
                     </LinkButton>
                   </>

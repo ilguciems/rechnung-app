@@ -376,6 +376,7 @@
       "modalWarning": "<strong>Important:</strong> Only invoices you created yourself can be deleted.",
       "cancel": "Cancel",
       "confirm": "Delete",
+      "close": "Close",
       "deleting": "Deleting...",
       "success": "Invoice deleted!",
       "error": "Error deleting invoice"
@@ -395,10 +396,17 @@
       "secondDunning": "2nd reminder",
       "sendInvoice": "Send invoice",
       "sendDunning": "Send reminder",
+      "send": "Send",
+      "attached": "PDF document attached",
+      "to": "Recipient email",
+      "subject": "Subject",
+      "message": "Message",
+      "close": "Close",
       "cancel": "Cancel",
       "sent": "SENT",
       "stepInvoice": "Invoice",
       "stepReminder": "Payment reminder",
+      "stepReminderShort": "Reminder",
       "stepFirstDunning": "1st reminder",
       "stepSecondDunning": "2nd reminder",
       "invoiceSubject": "Invoice {number}",
@@ -658,7 +666,8 @@
   "inviteWarning": {
     "title": "Invitation available",
     "message": "You have already been sent an invitation to an organization.<br/><br/>If you create your own company now, you will <strong>not be able to join</strong> this organization later.",
-    "understood": "Understood"
+    "understood": "Understood",
+    "close": "Close"
   },
   "startLoading": {
     "title": "Loading company data",

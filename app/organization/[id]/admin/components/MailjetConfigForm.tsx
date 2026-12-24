@@ -200,7 +200,7 @@ export default function MailJetConfigForm() {
           <Button
             type="submit"
             variant="primary"
-            size="full"
+            fullWidth
             disabled={
               updateOrCreateMailConfig.isPending || !isDirty || isSubmitting
             }
@@ -220,7 +220,7 @@ export default function MailJetConfigForm() {
             <Button
               type="button"
               variant="primary"
-              size="full"
+              fullWidth
               disabled={deleteMailConfig.isPending}
               onClick={() => setIsDeleteModalOpen(true)}
             >
@@ -233,6 +233,7 @@ export default function MailJetConfigForm() {
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
         onConfirm={onDelete}
+        tone="danger"
         title={t("deleteTitle")}
         description={t("deleteConfirm")}
         confirmText={t("delete")}

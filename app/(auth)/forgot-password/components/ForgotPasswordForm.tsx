@@ -83,7 +83,7 @@ export default function ForgotPasswordForm() {
                   type="submit"
                   disabled={loading}
                   variant="primary"
-                  size="full"
+                  fullWidth
                 >
                   {t("submit")}
                 </Button>
@@ -92,7 +92,7 @@ export default function ForgotPasswordForm() {
                   type="button"
                   onClick={() => router.back()}
                   variant="secondary"
-                  size="full"
+                  fullWidth
                 >
                   {t("cancel")}
                 </Button>

@@ -16,6 +16,7 @@ import {
 import { DEFAULT_TAX_TREATMENT } from "@/lib/tax-treatment";
 import { DEFAULT_UNIT_CODE } from "@/lib/units";
 import { type Company, type Invoice, invoiceSchemaFor } from "@/lib/zod-schema";
+import { Button } from "./Button";
 import EmailSettingHint from "./EmailSettingHint";
 import { defaultItemTaxRate, InvoiceFields } from "./InvoiceFields";
 import { SelectField } from "./SelectField";
@@ -174,13 +175,14 @@ export default function InvoiceSection({
           )}
         </div>
 
-        <button
+        <Button
           type="submit"
-          className="mt-4 block w-full cursor-pointer rounded bg-blue-600 py-2 text-white hover:bg-blue-700"
-          disabled={createInvoice.isPending}
+          fullWidth
+          loading={createInvoice.isPending}
+          className="mt-4"
         >
           {createInvoice.isPending ? t("saving") : t("save")}
-        </button>
+        </Button>
       </div>
     </form>
   );

@@ -1,11 +1,13 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 const levels = [
-  { id: 0, label: "Rechnung" },
-  { id: 1, label: "Zahlungserinnerung", shortLabel: "Erinnerung" },
-  { id: 2, label: "1. Mahnung" },
-  { id: 3, label: "2. Mahnung" },
-];
+  { id: 0, key: "stepInvoice" },
+  { id: 1, key: "stepReminder", shortKey: "stepReminderShort" },
+  { id: 2, key: "stepFirstDunning" },
+  { id: 3, key: "stepSecondDunning" },
+] as const;
 
 export function EmailStepper({
   activeStepIndex,
@@ -16,10 +18,12 @@ export function EmailStepper({
   invoiceSentAt: string | null;
   lastReminderLevel: number | null;
 }) {
+  const t = useTranslations("invoicesList.sendEmail");
+
   return (
-    <div className="px-4 pb-8 pt-2 bg-slate-50/50 dark:bg-gray-900 border-b border-slate-100 sm:px-16">
-      <div className="flex items-start justify-between relative gap-1 max-w-md mx-auto">
-        <div className="absolute top-1.5 left-0 w-full h-1px bg-slate-200 z-0" />
+    <div className="border-b border-gray-200 bg-gray-50 px-4 pb-8 pt-4 dark:border-gray-700 dark:bg-gray-900 sm:px-16">
+      <div className="relative mx-auto flex max-w-md items-start justify-between gap-1">
+        <div className="absolute top-1.5 left-0 z-0 h-px w-full bg-gray-300 dark:bg-gray-700" />
 
         {levels.map((step, index) => {
           const isCompleted =
@@ -32,35 +36,35 @@ export function EmailStepper({
               className="relative z-10 flex min-w-0 flex-1 flex-col items-center gap-2 sm:flex-none"
             >
               <div
-                className={`w-3 h-3 shrink-0 rounded-full border-2 transition-all duration-500 ${
+                className={`h-3 w-3 shrink-0 rounded-full border-2 transition-all duration-500 motion-reduce:transition-none ${
                   isCompleted
-                    ? "bg-gray-950 border-black shadow-[0_0_0_4px_rgba(0,0,0,0.05)] dark:bg-white dark:border-gray-300 dark:shadow-[0_0_0_4px_rgba(255,255,255,0.1)]"
+                    ? "border-gray-950 bg-gray-950 dark:border-gray-100 dark:bg-gray-100"
                     : isCurrentAction
-                      ? "bg-white border-black animate-pulse shadow-[0_0_0_4px_rgba(0,0,0,0.1)]"
-                      : "bg-slate-200 border-slate-200"
+                      ? "animate-pulse border-gray-950 bg-white motion-reduce:animate-none dark:border-gray-100 dark:bg-gray-800"
+                      : "border-gray-300 bg-gray-300 dark:border-gray-600 dark:bg-gray-600"
                 }`}
               />
 
               <div className="flex w-full min-w-0 flex-col items-center text-center">
                 <span
-                  className={`block w-full text-[8px] leading-tight font-black wrap-break-word uppercase tracking-tighter sm:w-auto sm:text-[9px] sm:whitespace-nowrap dark:font-medium ${
+                  className={`block w-full text-[10px] leading-tight font-semibold wrap-break-word uppercase tracking-wide sm:w-auto sm:whitespace-nowrap ${
                     isCompleted || isCurrentAction
-                      ? "text-black dark:text-gray-100"
-                      : "text-slate-400 dark:text-gray-600"
+                      ? "text-gray-900 dark:text-gray-100"
+                      : "text-gray-600 dark:text-gray-400"
                   }`}
                 >
-                  {step.shortLabel ? (
+                  {"shortKey" in step ? (
                     <>
-                      <span className="sm:hidden">{step.shortLabel}</span>
-                      <span className="hidden sm:inline">{step.label}</span>
+                      <span className="sm:hidden">{t(step.shortKey)}</span>
+                      <span className="hidden sm:inline">{t(step.key)}</span>
                     </>
                   ) : (
-                    step.label
+                    t(step.key)
                   )}
                 </span>
                 {isCompleted && (
-                  <span className="text-[8px] text-emerald-600 font-bold leading-none">
-                    VERSENDET
+                  <span className="text-[9px] font-semibold leading-none text-emerald-700 dark:text-emerald-400">
+                    {t("sent")}
                   </span>
                 )}
               </div>

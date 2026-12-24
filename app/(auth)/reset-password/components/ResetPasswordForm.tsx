@@ -97,7 +97,7 @@ export default function ResetPasswordForm() {
                   type="submit"
                   disabled={loading}
                   variant="primary"
-                  size="full"
+                  fullWidth
                 >
                   {isWelcome ? t("submitWelcome") : t("submitReset")}
                 </Button>

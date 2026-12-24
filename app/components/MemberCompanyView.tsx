@@ -10,6 +10,7 @@ import {
   formatCompanyFieldValue,
 } from "@/lib/company-display";
 import type { Company } from "@/lib/zod-schema";
+import { Button } from "./Button";
 
 type Props = {
   company?: Company;
@@ -53,13 +54,9 @@ export default function MemberCompanyView({
               />
             )}
             {onEditLogo && (
-              <button
-                type="button"
-                onClick={onEditLogo}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-800"
-              >
+              <Button type="button" variant="secondary" onClick={onEditLogo}>
                 {company.logoUrl ? t("view.editLogo") : t("view.addLogo")}
-              </button>
+              </Button>
             )}
           </div>
           <h2
@@ -73,15 +70,15 @@ export default function MemberCompanyView({
           </p>
         </div>
         {onEdit && (
-          <button
+          <Button
             ref={editButtonRef}
             type="button"
+            variant="primary"
             onClick={onEdit}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
           >
             <Pencil className="h-4 w-4" aria-hidden="true" />
             {t("view.edit")}
-          </button>
+          </Button>
         )}
       </div>
 

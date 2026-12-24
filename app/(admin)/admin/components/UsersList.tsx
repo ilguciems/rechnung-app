@@ -410,6 +410,11 @@ export default function UsersList() {
         onClose={closeAndReset}
         onConfirm={handleConfirm}
         isPending={setRole.isPending || setBan.isPending}
+        tone={
+          modalConfig?.type === "ban" && !modalConfig.currentVal
+            ? "danger"
+            : "default"
+        }
         title={
           modalConfig?.type === "role"
             ? t("changeRole")

@@ -51,7 +51,7 @@ export function Select({
         {...props}
         aria-invalid={errorMessage ? true : undefined}
         aria-describedby={errorMessage ? `${id}-error` : undefined}
-        className={`border p-2 rounded w-full ${
+        className={`border p-2 rounded-lg w-full ${
           errorMessage
             ? "border-red-500 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500 dark:border-red-400 dark:focus:border-red-400"
             : "border-gray-300 dark:border-gray-700"

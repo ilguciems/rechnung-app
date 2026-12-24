@@ -101,6 +101,7 @@ export default function PendingInvitationsList() {
               isOpen={isModalOpen}
               onClose={() => setIsModalOpen(false)}
               onConfirm={() => handleRevoke(id)}
+              tone="danger"
               title={t("revokeTitle")}
               description={t("revokeDescription")}
               confirmText={t("revokeConfirm")}

@@ -32,7 +32,7 @@ export function TextField({
       <input
         id={id}
         {...props}
-        className="w-full rounded border border-gray-300 p-2 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:placeholder:text-gray-500"
+        className="w-full rounded-lg border border-gray-300 p-2 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:placeholder:text-gray-500"
       />
     </div>
   );

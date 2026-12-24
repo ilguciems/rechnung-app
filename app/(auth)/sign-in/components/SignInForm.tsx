@@ -143,14 +143,14 @@ export default function SignInForm() {
                 </Button>
                 <hr className="w-full border-t-2 border-gray-200 dark:border-gray-800" />
                 {!token && (
-                  <LinkButton href="/sign-up" variant="secondary" size="full">
+                  <LinkButton href="/sign-up" variant="secondary" fullWidth>
                     {t("noAccount")}
                   </LinkButton>
                 )}
                 <LinkButton
                   href={`/forgot-password${token ? `?token=${token}` : ""}`}
                   variant="secondary"
-                  size="full"
+                  fullWidth
                 >
                   {t("forgotPassword")}
                 </LinkButton>

@@ -161,6 +161,7 @@ export default function MembershipList() {
             : t("endMembershipConfirm", { name: modalConfig?.userName ?? "" })
         }
         isPending={changeRole.isPending || deleteMembership.isPending}
+        tone={modalConfig?.type === "delete" ? "danger" : "default"}
         onClose={() => setModalConfig(null)}
         onConfirm={handleConfirm}
       />

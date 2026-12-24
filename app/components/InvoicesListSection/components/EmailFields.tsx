@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import type { FieldErrors, UseFormRegister } from "react-hook-form";
 import type { EmailFormValues } from "@/hooks";
 
@@ -9,26 +10,28 @@ type Props = {
 };
 
 const labelClass = (hasError: boolean) =>
-  `block text-[11px] font-bold mb-1.5 ml-1 ${
+  `block text-xs font-medium mb-1.5 ml-1 ${
     hasError
       ? "text-red-700 dark:text-red-400"
-      : "text-slate-600 dark:text-gray-300"
+      : "text-gray-700 dark:text-gray-200"
   }`;
-const errorClass = "text-[10px] text-red-700 dark:text-red-400 mt-1 -mb-4.5";
+const errorClass = "text-xs text-red-700 dark:text-red-400 mt-1";
 
 const fieldClass = (hasError: boolean) =>
-  `w-full px-4 py-2 bg-slate-50 dark:bg-gray-900 border rounded-xl text-sm outline-none transition-all ${
+  `w-full px-3.5 py-2 bg-gray-50 dark:bg-gray-900 border rounded-lg text-sm outline-none transition-all ${
     hasError
       ? "border-red-500 focus:ring-2 focus:ring-red-500 dark:border-red-400"
-      : "border-slate-200 focus:ring-black dark:border-gray-700 dark:focus:ring-white"
+      : "border-gray-300 focus:ring-2 focus:ring-blue-600 dark:border-gray-700 dark:focus:ring-blue-400"
   }`;
 
 export function EmailFields({ register, errors }: Props) {
+  const t = useTranslations("invoicesList.sendEmail");
+
   return (
     <div className="space-y-4 p-4 sm:p-6">
       <div>
         <label htmlFor="to" className={labelClass(!!errors.to)}>
-          Empfänger E-Mail
+          {t("to")}
         </label>
         <input
           id="to"
@@ -46,7 +49,7 @@ export function EmailFields({ register, errors }: Props) {
 
       <div>
         <label htmlFor="subject" className={labelClass(!!errors.subject)}>
-          Betreff
+          {t("subject")}
         </label>
         <input
           id="subject"
@@ -64,7 +67,7 @@ export function EmailFields({ register, errors }: Props) {
 
       <div>
         <label htmlFor="message" className={labelClass(!!errors.message)}>
-          Nachricht
+          {t("message")}
         </label>
         <textarea
           id="message"
