@@ -1,17 +1,18 @@
 import { Skeleton } from "@/app/components/Skeleton";
+import { insetCardClass } from "@/app/components/surface";
 
 export default function InvoicesSkeleton() {
   return (
     <li
-      className="flex items-center justify-between rounded-lg border p-3 bg-white dark:bg-gray-900"
+      className={`${insetCardClass} flex min-h-[11.875rem] items-center justify-between p-4 sm:min-h-0`}
       aria-hidden="true"
     >
-      <div className="flex-1 space-y-2">
-        <Skeleton className="h-4 w-36" />
-        <Skeleton className="h-3 w-56" />
-        <Skeleton className="h-3 w-32" />
-        <Skeleton className="h-3 w-40" />
-        <Skeleton className="h-3 w-28" />
+      <div className="min-w-0 flex-1 space-y-2">
+        <Skeleton className="h-4 w-1/2" />
+        <Skeleton className="h-3 w-3/4" />
+        <Skeleton className="h-3 w-2/3" />
+        <Skeleton className="h-3 w-4/5" />
+        <Skeleton className="h-3 w-1/2" />
       </div>
 
       <div className="flex w-20 justify-end pr-[0.688rem]">

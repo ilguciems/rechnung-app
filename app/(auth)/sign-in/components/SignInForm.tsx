@@ -91,7 +91,7 @@ export default function SignInForm() {
   return (
     <form onSubmit={handleSubmit(onSubmit)} aria-busy={loading}>
       <div className="flex flex-row flex-wrap gap-4 items-start justify-center">
-        <div className="w-[320px] bg-white dark:bg-gray-950 border border-gray-200 dark:border-gray-800 rounded-xl shadow-sm overflow-hidden">
+        <div className="w-[320px] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900">
           <div className="p-6 flex flex-col gap-4">
             <div className="mb-2">
               <h3 className="text-lg font-bold text-gray-900 dark:text-white leading-6">

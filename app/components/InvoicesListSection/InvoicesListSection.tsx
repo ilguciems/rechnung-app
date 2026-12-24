@@ -24,6 +24,7 @@ import {
 import type { InvoicePeriodFilter } from "@/lib/invoice-period";
 import { Button, LinkButton } from "../Button";
 import { Select } from "../Select";
+import { cardClass, insetCardClass } from "../surface";
 import { TextField } from "../TextField";
 
 import {
@@ -49,10 +50,11 @@ import {
 } from "./helpers";
 
 /**
- * Height of a full page of rows. Reserving it keeps the pagination in place
- * when the last page has fewer invoices than the page size.
+ * Height of a full page of rows. Mobile rows are bounded to 11.875rem
+ * (2-line number, 1-line customer and dispatch, 3-line status); desktop rows
+ * are 8.375rem. Five rows plus four 0.75rem gaps keep pagination in place.
  */
-const LIST_HEIGHT = "min-h-[42.25rem]";
+const LIST_HEIGHT = "min-h-[62.375rem] sm:min-h-[44.875rem]";
 
 const EMPTY_SLOT_KEYS = ["slot-1", "slot-2", "slot-3", "slot-4", "slot-5"];
 
@@ -318,7 +320,7 @@ export default function InvoicesListSection() {
                     type="date"
                     value={from ?? ""}
                     onChange={(e) => setRange(e.target.value, to ?? "")}
-                    className="min-w-0 rounded border p-2 text-sm dark:scheme-dark dark:border-gray-700 dark:bg-gray-950"
+                    className="min-w-0 rounded-lg border border-gray-300 bg-white p-2 text-sm dark:scheme-dark dark:border-gray-700 dark:bg-gray-950"
                   />
                 </label>
                 <label className="flex min-w-0 flex-col gap-1 text-xs text-gray-700 dark:text-gray-200">
@@ -327,7 +329,7 @@ export default function InvoicesListSection() {
                     type="date"
                     value={to ?? ""}
                     onChange={(e) => setRange(from ?? "", e.target.value)}
-                    className="min-w-0 rounded border p-2 text-sm dark:scheme-dark dark:border-gray-700 dark:bg-gray-950"
+                    className="min-w-0 rounded-lg border border-gray-300 bg-white p-2 text-sm dark:scheme-dark dark:border-gray-700 dark:bg-gray-950"
                   />
                 </label>
               </>
@@ -336,7 +338,7 @@ export default function InvoicesListSection() {
         </div>
         {query.isLoading ? (
           <ul
-            className={`space-y-3 bg-gray-100 dark:bg-gray-800 rounded ${LIST_HEIGHT}`}
+            className={`${cardClass} box-content space-y-3 ${LIST_HEIGHT}`}
             aria-busy="true"
             aria-label={t("loading")}
           >
@@ -351,7 +353,7 @@ export default function InvoicesListSection() {
           // placeholders the list uses for unfilled slots, with the message in
           // the middle one, so the view does not collapse and jump.
           <ul
-            className={`flex flex-col space-y-3 bg-gray-100 dark:bg-gray-950 rounded ${LIST_HEIGHT}`}
+            className={`${cardClass} box-content flex flex-col space-y-3 ${LIST_HEIGHT}`}
           >
             {EMPTY_SLOT_KEYS.map((key, index) => {
               const isMessage = index === EMPTY_MESSAGE_SLOT;
@@ -360,7 +362,7 @@ export default function InvoicesListSection() {
                 <li
                   key={key}
                   aria-hidden={isMessage ? undefined : true}
-                  className="relative flex-1 rounded border border-dashed border-gray-200 dark:border-gray-800"
+                  className="relative flex-1 rounded-lg border border-dashed border-gray-300 dark:border-gray-700"
                 >
                   {isMessage && (
                     <p
@@ -377,7 +379,7 @@ export default function InvoicesListSection() {
         ) : (
           <ul
             aria-busy={query.isFetching}
-            className={`flex flex-col space-y-3 bg-gray-100 dark:bg-gray-950 rounded ${LIST_HEIGHT} transition-opacity ${
+            className={`${cardClass} box-content flex flex-col space-y-3 ${LIST_HEIGHT} transition-opacity ${
               query.isPlaceholderData ? "opacity-60" : ""
             }`}
           >
@@ -385,18 +387,24 @@ export default function InvoicesListSection() {
               return (
                 <li
                   key={inv.id}
-                  className="flex items-center justify-between gap-2 border p-3 rounded bg-white dark:bg-gray-900"
+                  className={`${insetCardClass} flex min-h-[11.875rem] items-center justify-between gap-2 p-4 sm:min-h-0`}
                 >
-                  {/* min-w-0 lets the text wrap on a phone instead of pushing
-                      the menu button out of the card. */}
-                  <div className="min-w-0">
-                    <p className="font-medium">
+                  {/* min-w-0 lets the text truncate on a phone instead of
+                      pushing the menu button out of the card. */}
+                  <div className="min-w-0 flex-1">
+                    <p className="line-clamp-2 text-sm font-medium wrap-break-word sm:line-clamp-none sm:text-base">
                       <span>{inv.invoiceNumber}</span>
                       <span> / </span>
                       <span>{inv.customerNumber}</span>
                     </p>
-                    <p className="text-sm text-gray-600 dark:text-gray-300 wrap-break-word">
-                      {inv.customerName} – {formatDate(inv.createdAt)}
+                    <p className="flex min-w-0 items-baseline text-sm text-gray-600 dark:text-gray-300 sm:block sm:wrap-break-word">
+                      <span className="min-w-0 truncate sm:overflow-visible sm:whitespace-normal">
+                        {inv.customerName}
+                      </span>
+                      <span className="shrink-0 whitespace-nowrap">
+                        {" – "}
+                        {formatDate(inv.createdAt)}
+                      </span>
                     </p>
                     <p className="text-sm font-semibold">
                       {t("total")}:{" "}
@@ -407,17 +415,18 @@ export default function InvoicesListSection() {
                       €
                     </p>
                     {inv.documentType === "STORNO" && (
-                      // One wrapping meta line: on a desktop the badge, the
-                      // reference and the refund state sit on one row (like the
-                      // other cards), on a phone they wrap between the tokens
-                      // instead of splitting the invoice number.
-                      <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold">
+                      // Three lines max on a phone; the shorter labels keep
+                      // the badge, reference and refund state visible there.
+                      <p className="line-clamp-3 text-sm font-semibold sm:line-clamp-none">
                         <span className="whitespace-nowrap text-red-600 dark:text-red-400">
                           {t("stornoBadge")}
                         </span>
                         {inv.stornoOf && (
                           <>
-                            <span aria-hidden="true" className="text-gray-400">
+                            <span
+                              aria-hidden="true"
+                              className="mx-2 text-gray-400"
+                            >
                               ·
                             </span>
                             <span className="whitespace-nowrap font-normal text-gray-600 dark:text-gray-300">
@@ -429,12 +438,12 @@ export default function InvoicesListSection() {
                               <>
                                 <span
                                   aria-hidden="true"
-                                  className="text-gray-400"
+                                  className="mx-2 text-gray-400"
                                 >
                                   ·
                                 </span>
                                 {inv.refundedAt ? (
-                                  <span className="flex items-center gap-1 whitespace-nowrap text-green-600">
+                                  <span className="inline-flex items-center gap-1 whitespace-nowrap align-bottom text-green-600">
                                     <Banknote
                                       className="w-4 h-4 shrink-0"
                                       aria-hidden="true"
@@ -444,7 +453,7 @@ export default function InvoicesListSection() {
                                     })}
                                   </span>
                                 ) : (
-                                  <span className="flex items-center gap-1 whitespace-nowrap text-amber-600 dark:text-amber-400">
+                                  <span className="inline-flex items-center gap-1 whitespace-nowrap align-bottom text-amber-600 dark:text-amber-400">
                                     <Banknote
                                       className="w-4 h-4 shrink-0"
                                       aria-hidden="true"
@@ -460,7 +469,7 @@ export default function InvoicesListSection() {
                     )}
                     {inv.documentType === "INVOICE" &&
                       (inv.status === "CANCELLED" ? (
-                        <p className="text-sm font-semibold text-red-600 dark:text-red-400">
+                        <p className="line-clamp-3 text-sm font-semibold text-red-600 dark:text-red-400 sm:line-clamp-none">
                           {inv.stornos.length > 0 ? (
                             <>
                               {t("invoiceLabel")}
@@ -536,7 +545,7 @@ export default function InvoicesListSection() {
               <li
                 key={key}
                 aria-hidden="true"
-                className="flex-1 rounded border border-dashed border-gray-200 dark:border-gray-800"
+                className="flex-1 rounded-lg border border-dashed border-gray-300 dark:border-gray-700"
               />
             ))}
           </ul>

@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { useAuth } from "@/hooks";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { PageLoader, UploadLogoSection } from "./";
+import { cardClass } from "./surface";
 
 export default function CompanyLogoPage() {
   const t = useTranslations("company");
@@ -39,7 +40,7 @@ export default function CompanyLogoPage() {
           {t("logoPage.back")}
         </Link>
       </div>
-      <section className="rounded-xl bg-gray-100 p-4 shadow dark:bg-gray-950 dark:text-white">
+      <section className={cardClass}>
         <UploadLogoSection onUploaded={() => router.push(APP_ROUTES.COMPANY)} />
       </section>
     </div>

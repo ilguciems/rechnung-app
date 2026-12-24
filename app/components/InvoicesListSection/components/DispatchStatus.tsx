@@ -20,7 +20,7 @@ export function DispatchStatus({
 
   if (!dispatchedAt) {
     return (
-      <p className="text-xs text-gray-600 dark:text-gray-300">
+      <p className="truncate text-xs text-gray-600 dark:text-gray-300 sm:overflow-visible sm:whitespace-normal">
         {t("notDispatched")}
       </p>
     );
@@ -29,7 +29,7 @@ export function DispatchStatus({
   const date = formatDate(dispatchedAt);
 
   return (
-    <p className="text-xs text-gray-600 dark:text-gray-300">
+    <p className="truncate text-xs text-gray-600 dark:text-gray-300 sm:overflow-visible sm:whitespace-normal">
       {dispatchChannel === "EMAIL"
         ? t("dispatchedByEmail", { date })
         : dispatchChannel === "POST"

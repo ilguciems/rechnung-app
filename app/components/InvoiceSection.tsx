@@ -20,6 +20,7 @@ import { Button } from "./Button";
 import EmailSettingHint from "./EmailSettingHint";
 import { defaultItemTaxRate, InvoiceFields } from "./InvoiceFields";
 import { SelectField } from "./SelectField";
+import { cardClass } from "./surface";
 
 /**
  * A blank invoice form. The customer checkbox starts from the company's
@@ -120,7 +121,7 @@ export default function InvoiceSection({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <div className="space-y-4 rounded-xl bg-gray-100 p-4 shadow dark:bg-gray-950 dark:text-white">
+      <div className={`${cardClass} space-y-4`}>
         {!canSendEmail && isOrgAdmin && !isMailStatusLoading && (
           <EmailSettingHint id={orgId} />
         )}

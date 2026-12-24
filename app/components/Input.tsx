@@ -13,12 +13,15 @@ import {
 } from "react-hook-form";
 import { formatIbanInput } from "@/lib/iban-utils";
 import { formatPhone } from "@/lib/phone-utils";
+import { fieldLabelClass, insetFieldLabelClass } from "./surface";
 
 type InputProps<T extends FieldValues> = {
   name: Path<T>;
   label: string;
   className?: string;
   bgWhite?: boolean;
+  /** Places the floating label on an inset card (dark:bg-gray-950). */
+  bgInset?: boolean;
   register: UseFormRegister<T>;
   setValue?: UseFormSetValue<T>;
   errors: FieldErrors<T>;
@@ -66,7 +69,8 @@ export default function Input<T extends FieldValues>({
   inputMode = "text",
   step = undefined,
   disabled = false,
-  bgWhite = false,
+  bgWhite: _bgWhite = false,
+  bgInset = false,
   ...props
 }: InputProps<T>) {
   const [showPassword, setShowPassword] = useState(false);
@@ -121,9 +125,9 @@ export default function Input<T extends FieldValues>({
     <div className={`grid content-start relative ${className ?? ""}`}>
       <label
         htmlFor={name}
-        className={`text-xs px-2 absolute -top-2 left-2 z-10 ${
-          bgWhite ? "bg-white" : "bg-gray-100"
-        } dark:bg-gray-950 ${
+        className={`absolute -top-2 left-2 z-10 px-2 text-xs ${
+          bgInset ? insetFieldLabelClass : fieldLabelClass
+        } ${
           errorMessage
             ? "text-red-700 dark:text-red-400"
             : "text-gray-700 dark:text-white"

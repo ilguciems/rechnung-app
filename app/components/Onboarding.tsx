@@ -11,6 +11,7 @@ import {
   PageLoader,
   UploadLogoSection,
 } from "./";
+import { cardClass } from "./surface";
 
 type OnboardingProps = {
   hasPendingInvite: boolean;
@@ -41,7 +42,7 @@ export default function Onboarding({
     <div className="mx-auto max-w-3xl space-y-8 p-6">
       {hasPendingInvite && <InviteWarningModal />}
       {!company && (
-        <div className="space-y-2 rounded-lg border border-red-200 bg-red-50 p-5 text-gray-700 dark:border-red-900/60 dark:bg-red-950/30 dark:text-gray-300">
+        <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-gray-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-gray-200">
           <p className="font-medium text-gray-900 dark:text-gray-100">
             {t("welcome", { userName })}
           </p>
@@ -56,7 +57,9 @@ export default function Onboarding({
 
       {canCreateOrEditCompany ? (
         <>
-          <UploadLogoSection />
+          <section className={cardClass}>
+            <UploadLogoSection />
+          </section>
           <CompanySection
             onCreated={() => {
               router.push(APP_ROUTES.INVOICES_NEW);
@@ -72,7 +75,7 @@ export default function Onboarding({
         <section
           role="alert"
           aria-live="polite"
-          className="rounded border border-gray-200 bg-gray-50 p-4 text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+          className="rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
         >
           {t("enterCompanyData")}
         </section>

@@ -7,12 +7,14 @@ import {
   type UseFormRegister,
 } from "react-hook-form";
 import { Select, type SelectOption } from "./Select";
+import { fieldLabelClass, insetFieldLabelClass } from "./surface";
 
 type SelectFieldProps<T extends FieldValues> = {
   name: Path<T>;
   label: string;
   className?: string;
   bgWhite?: boolean;
+  bgInset?: boolean;
   register: UseFormRegister<T>;
   setValueAs?: (v: string | number | boolean) => number | boolean | null;
   /**
@@ -33,7 +35,8 @@ export function SelectField<T extends FieldValues>({
   errors,
   setValueAs,
   deps,
-  bgWhite = false,
+  bgWhite: _bgWhite = false,
+  bgInset = false,
   className = "",
 }: SelectFieldProps<T>) {
   const errorMessage = (get(errors, name) as FieldError | undefined)?.message;
@@ -44,7 +47,7 @@ export function SelectField<T extends FieldValues>({
       label={label}
       options={options}
       className={className}
-      labelBg={bgWhite ? "bg-white dark:bg-gray-950" : undefined}
+      labelBg={bgInset ? insetFieldLabelClass : fieldLabelClass}
       errorMessage={errorMessage ?? ""}
       {...register(name, { setValueAs, deps })}
     />

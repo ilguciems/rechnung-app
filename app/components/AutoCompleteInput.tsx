@@ -14,6 +14,7 @@ import {
   type UseFormSetValue,
   useWatch,
 } from "react-hook-form";
+import { fieldLabelClass, insetFieldLabelClass } from "./surface";
 
 type AutoCompleteInputProps<T extends FieldValues, K> = {
   name: Path<T>;
@@ -26,6 +27,7 @@ type AutoCompleteInputProps<T extends FieldValues, K> = {
   onSelect: (item: K) => void;
   displayKey?: keyof K;
   bgWhite?: boolean;
+  bgInset?: boolean;
   control: Control<T>;
   className?: string;
 };
@@ -44,7 +46,8 @@ export default function AutoCompleteInput<
   onSelect,
   displayKey,
   control,
-  bgWhite = false,
+  bgWhite: _bgWhite = false,
+  bgInset = false,
   className = "",
 }: AutoCompleteInputProps<T, K>) {
   const watchedValue = useWatch({ control, name });
@@ -133,9 +136,9 @@ export default function AutoCompleteInput<
     <div ref={containerRef} className={`grid relative ${className ?? ""}`}>
       <label
         htmlFor={name}
-        className={`text-xs px-2 absolute -top-2 left-2 z-10 ${
-          bgWhite ? "bg-white" : "bg-gray-100"
-        } dark:bg-gray-950 ${
+        className={`absolute -top-2 left-2 z-10 px-2 text-xs ${
+          bgInset ? insetFieldLabelClass : fieldLabelClass
+        } ${
           errorMessage
             ? "text-red-700 dark:text-red-400"
             : "text-gray-700 dark:text-white"
@@ -213,7 +216,7 @@ export default function AutoCompleteInput<
           id={`${name}-listbox`}
           role="listbox"
           ref={listRef}
-          className="absolute z-20 mt-11 w-full bg-gray-100 border border-gray-300 rounded-lg shadow-md max-h-60 overflow-auto text-black text-sm dark:bg-gray-950 dark:border-gray-700 dark:text-gray-100"
+          className="absolute z-20 mt-11 w-full overflow-auto rounded-lg border border-gray-300 bg-white text-sm text-black shadow-md max-h-60 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
         >
           {results.map((item, index) => {
             const { id, ...rest } = item;

@@ -1,6 +1,7 @@
 "use client";
 
 import type { SelectHTMLAttributes } from "react";
+import { fieldLabelClass } from "./surface";
 
 export type SelectOption = {
   label: string;
@@ -25,7 +26,7 @@ export function Select({
   label,
   options,
   className = "",
-  labelBg = "bg-gray-100 dark:bg-gray-950",
+  labelBg = fieldLabelClass,
   errorMessage,
   ...props
 }: SelectProps) {
@@ -59,7 +60,7 @@ export function Select({
       >
         {options.map((opt) => (
           <option
-            className="bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200"
+            className="bg-white text-gray-800 dark:bg-gray-900 dark:text-gray-200"
             key={opt.value}
             value={opt.value}
           >

@@ -35,6 +35,7 @@ import AutoCompleteInput from "./AutoCompleteInput";
 import { CountrySelect } from "./CountrySelect";
 import Input from "./Input";
 import { SelectField } from "./SelectField";
+import { insetCardClass } from "./surface";
 
 type Product = {
   description: string;
@@ -410,10 +411,7 @@ export function InvoiceFields({
       {/* Items */}
       <h3 className="text-lg font-semibold">{t("items")}</h3>
       {fields.map((field, idx) => (
-        <div
-          key={field.id}
-          className="rounded-lg border border-gray-300 bg-white p-3 dark:border-gray-700 dark:bg-gray-950"
-        >
+        <div key={field.id} className={`${insetCardClass} p-4`}>
           <div className="mb-3 flex items-center justify-between gap-2">
             <span className="text-sm font-medium text-gray-600 dark:text-gray-400">
               {t("position", { number: idx + 1 })}
@@ -445,7 +443,7 @@ export function InvoiceFields({
             </button>
           </div>
           <AutoCompleteInput
-            bgWhite
+            bgInset
             name={`items.${idx}.description`}
             label={t("description")}
             register={register}
@@ -473,7 +471,7 @@ export function InvoiceFields({
             }`}
           >
             <Input
-              bgWhite
+              bgInset
               name={`items.${idx}.quantity`}
               type="number"
               label={t("quantity")}
@@ -481,6 +479,7 @@ export function InvoiceFields({
               errors={errors}
             />
             <SelectField
+              bgInset
               name={`items.${idx}.unitCode`}
               label={t("unit")}
               options={UNIT_CODES.map((code) => ({
@@ -493,6 +492,7 @@ export function InvoiceFields({
             />
             {chargesVat && (
               <SelectField
+                bgInset
                 name={`items.${idx}.taxRate`}
                 label={t("taxRate")}
                 options={[
@@ -507,7 +507,7 @@ export function InvoiceFields({
               />
             )}
             <Input
-              bgWhite
+              bgInset
               className={chargesVat ? undefined : "col-span-2 sm:col-span-1"}
               name={`items.${idx}.unitPrice`}
               inputMode="decimal"

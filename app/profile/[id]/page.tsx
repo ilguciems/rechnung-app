@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { cardClass } from "@/app/components/surface";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { formatDateTime } from "@/lib/format-date";
 import { getAuthData } from "@/lib/get-auth-data";
@@ -58,7 +59,7 @@ export default async function Profile({ params }: { params: { id: string } }) {
           </Link>
         </section>
       )}
-      <section className="border border-gray-100 p-4 rounded-xl dark:bg-gray-950">
+      <section className={cardClass}>
         <div className="grid grid-cols-1 gap-3 max-w-md mx-auto">
           <h1 className="text-2xl mb-6">{t("title")}</h1>
           <ItemWrapper item={t("name")}>{userName}</ItemWrapper>

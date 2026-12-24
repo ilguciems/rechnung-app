@@ -11,6 +11,7 @@ import {
 } from "@/lib/company-display";
 import type { Company } from "@/lib/zod-schema";
 import { Button } from "./Button";
+import { cardClass } from "./surface";
 
 type Props = {
   company?: Company;
@@ -35,10 +36,7 @@ export default function MemberCompanyView({
   if (!company) return null;
 
   return (
-    <section
-      aria-labelledby="company-details-heading"
-      className="rounded-lg border border-gray-200 p-6 dark:border-gray-700"
-    >
+    <section aria-labelledby="company-details-heading" className={cardClass}>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="mb-4 flex flex-wrap items-center gap-3">

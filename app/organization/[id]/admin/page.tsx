@@ -54,10 +54,10 @@ export default async function Admin() {
       label: t("invitations"),
       icon: <Handshake />,
       content: (
-        <>
+        <div className="space-y-4">
           <SendInviteForm />
           <PendingInvitationsList />
-        </>
+        </div>
       ),
     },
     {
@@ -65,10 +65,10 @@ export default async function Admin() {
       label: t("settings"),
       icon: <Settings />,
       content: (
-        <>
+        <div className="space-y-4">
           <NameForm />
           <MailJetConfigForm />
-        </>
+        </div>
       ),
     },
     {

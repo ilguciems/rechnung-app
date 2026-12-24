@@ -4,6 +4,45 @@ The app has one set of primitives for actions and dialogs. New UI should reuse
 them instead of restyling raw elements, so the same action does not look or
 behave differently from screen to screen.
 
+## Surfaces and cards
+
+Page canvas is `bg-background` (white / `#0a0a0a`); the shell keeps its own
+layers: header `gray-100` / `gray-800`, sidebar `gray-50` / `gray-900`.
+Content cards reuse the constants in
+[`app/components/surface.ts`](../app/components/surface.ts):
+
+| Constant           | Surface                                                                                 | Use                                                  |
+| ------------------ | --------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `cardClass`        | `rounded-xl border bg-white p-4 shadow-sm sm:p-6 dark:border-gray-700 dark:bg-gray-900` | Page panels, forms, stat cards, empty-state wrappers |
+| `listCardClass`    | Same surface without padding, `overflow-hidden`                                         | Lists whose rows are separated with `divide-y`       |
+| `insetCardClass`   | `rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-950`      | Rows or positions nested inside a card               |
+| `outlineCardClass` | Dashed `rounded-xl` border, transparent background                                      | Empty or placeholder states                          |
+
+- Never use `dark:bg-gray-950` for a top-level card: it matches the dark page
+  canvas and the card disappears. Use the `dark:bg-gray-900` card surface.
+- Always pair light borders with a dark variant (`border-gray-200` +
+  `dark:border-gray-700`); never leave `border-gray-100` or `border` without
+  an explicit colour.
+- Prefer `gray-*` tokens in new UI; `slate-*` belongs to legacy admin styling.
+- Keep the radius/padding scale: primary card `rounded-xl p-4 sm:p-6`, nested
+  row `rounded-lg p-4`, one `shadow-sm` on primary cards (no custom shadows).
+- Alerts and callouts use `rounded-lg border p-4 text-sm` (amber for warnings,
+  blue for information, red for errors), never a full-bleed color block.
+- Floating labels must match the surface behind them. On a primary card the
+  field is `gray-950` in dark mode while the card is `gray-900`, so
+  `fieldLabelClass` splits the label background at the border with a hard
+  50/50 gradient (`gray-900` above, `gray-950` below). This relies on the
+  label being `-top-2` with a `1rem` line height; do not add vertical padding
+  to a floating label. Inside an inset card use `bgInset` with
+  `insetFieldLabelClass` (`dark:bg-gray-950`).
+- Modals and menus are an overlay layer and keep their own `dark:bg-gray-800`
+  surface.
+- The invoice list reserves a full page in `LIST_HEIGHT`: mobile rows are
+  bounded to 2 lines for the number, 1 line for the customer name and dispatch,
+  and 3 lines for the status; desktop rows stay at one-line height. When
+  changing row padding or line clamps, update `InvoicesSkeleton` and
+  `LIST_HEIGHT` together so short pages keep the same height.
+
 ## Buttons
 
 `Button` and `LinkButton` in

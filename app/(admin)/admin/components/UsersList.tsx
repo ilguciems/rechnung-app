@@ -13,6 +13,11 @@ import {
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { ConfirmationModal } from "@/app/components";
+import {
+  cardBaseClass,
+  cardClass,
+  fieldLabelClass,
+} from "@/app/components/surface";
 import { useGlobalUsersList } from "@/hooks";
 import { useUrlState } from "@/hooks/useUrlState";
 import { useSession } from "@/lib/auth-client";
@@ -146,22 +151,22 @@ export default function UsersList() {
 
   return (
     <>
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.07)] mb-6 dark:bg-gray-950 dark:border-gray-800">
+      <div className={`${cardClass} mb-6`}>
         <div className="flex flex-col lg:flex-row lg:items-center gap-4">
           <div className="flex-1 flex flex-col sm:flex-row items-stretch gap-4">
             <div className="relative min-w-22">
               <label
                 htmlFor="page-size"
-                className="text-[10px] uppercase tracking-wider font-bold text-slate-500 px-1.5 absolute -top-2 left-2 bg-white z-10 dark:bg-gray-950 dark:text-slate-400"
+                className={`absolute -top-2 left-2 z-10 px-1.5 text-[10px] font-bold uppercase leading-4 tracking-wider text-gray-500 dark:text-gray-400 ${fieldLabelClass}`}
               >
                 {t("perPage")}
               </label>
-              <div className="relative h-11">
+              <div className="relative h-10">
                 <select
                   id="page-size"
                   value={pageSize}
                   onChange={(e) => handlePageSize(parseInt(e.target.value, 10))}
-                  className="w-full h-full pl-3 pr-8 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 outline-none hover:border-slate-400 focus:ring-2 focus:ring-black appearance-none transition-[color,background-color,border-color,box-shadow] cursor-pointer dark:bg-gray-950 dark:border-gray-700 dark:text-gray-200 dark:hover:border-gray-500 dark:focus:ring-white"
+                  className="w-full h-full pl-3 pr-8 bg-white border border-gray-300 rounded-lg text-sm font-semibold text-gray-700 outline-none hover:border-gray-400 focus:ring-2 focus:ring-black appearance-none transition-[color,background-color,border-color,box-shadow] cursor-pointer dark:bg-gray-950 dark:border-gray-700 dark:text-gray-200 dark:hover:border-gray-500 dark:focus:ring-white"
                 >
                   {[5, 10, 15, 20, 50].map((size) => (
                     <option key={size} value={size}>
@@ -169,10 +174,10 @@ export default function UsersList() {
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
               </div>
             </div>
-            <div className="flex-1 flex items-stretch h-11">
+            <div className="flex-1 flex items-stretch h-10">
               <div className="relative shrink-0 group">
                 <select
                   aria-label={t("searchFieldLabel")}
@@ -180,20 +185,20 @@ export default function UsersList() {
                   onChange={(e) =>
                     setSearchField(e.target.value as "name" | "email")
                   }
-                  className="h-full pl-4 pr-9 py-2 bg-slate-50 border border-slate-200 rounded-l-xl text-sm font-medium text-slate-600 outline-none hover:bg-slate-100 cursor-pointer appearance-none transition-[color,background-color,border-color,box-shadow] border-r-0
+                  className="h-full pl-4 pr-9 py-2 bg-white border border-gray-300 rounded-l-lg text-sm font-medium text-gray-600 outline-none hover:bg-gray-100 cursor-pointer appearance-none transition-[color,background-color,border-color,box-shadow] border-r-0
                focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-black focus-visible:bg-white z-20 relative dark:bg-gray-950 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-900 dark:focus-visible:bg-gray-950 dark:focus-visible:ring-white"
                 >
                   <option value="name">{t("name")}</option>
                   <option value="email">{t("email")}</option>
                 </select>
                 <ChevronDown
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none transition-colors
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none transition-colors
                group-focus-within:text-black z-30 dark:text-gray-500 dark:group-focus-within:text-white"
                 />
               </div>
-              <div className="w-px bg-slate-200 my-2 z-10 dark:bg-gray-700" />
+              <div className="w-px bg-gray-300 my-2 z-10 dark:bg-gray-700" />
               <div className="relative flex-1 group">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-black transition-colors dark:text-gray-500 dark:group-focus-within:text-white" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 group-focus-within:text-black transition-colors dark:text-gray-500 dark:group-focus-within:text-white" />
                 <input
                   type="text"
                   placeholder={t("searchPlaceholder", {
@@ -202,14 +207,14 @@ export default function UsersList() {
                   value={tempSearchValue}
                   onChange={(e) => setTempSearchValue(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && executeSearch()}
-                  className="w-full h-full pl-10 pr-4 py-2 bg-slate-50 border-y border-slate-200 outline-none text-sm text-slate-700 transition-[color,background-color,border-color,box-shadow] focus:bg-white placeholder:text-slate-400 dark:bg-gray-950 dark:border-gray-700 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:bg-gray-950"
+                  className="w-full h-full pl-10 pr-4 py-2 bg-white border-y border-gray-300 outline-none text-sm text-gray-700 transition-[color,background-color,border-color,box-shadow] focus:bg-white placeholder:text-gray-500 dark:bg-gray-950 dark:border-gray-700 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:bg-gray-950"
                 />
               </div>
               <button
                 type="button"
                 aria-label={t("searchButton")}
                 onClick={executeSearch}
-                className="px-3 bg-gray-950 hover:bg-gray-800 active:bg-gray-900 text-white font-semibold text-sm rounded-r-xl transition-[color,background-color,border-color,box-shadow] flex items-center shadow-[inset_-1px_0_0_rgba(0,0,0,0.1)] dark:bg-white dark:text-black dark:hover:bg-gray-200 dark:active:bg-gray-300"
+                className="px-3 bg-gray-950 hover:bg-gray-800 active:bg-gray-900 text-white font-semibold text-sm rounded-r-lg transition-[color,background-color,border-color,box-shadow] flex items-center shadow-[inset_-1px_0_0_rgba(0,0,0,0.1)] dark:bg-white dark:text-black dark:hover:bg-gray-200 dark:active:bg-gray-300"
               >
                 <Search className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -217,30 +222,30 @@ export default function UsersList() {
           </div>
           <div className="flex items-center gap-2">
             <div className="relative min-w-32.5">
-              <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+              <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
               <select
                 aria-label={t("filterByRole")}
                 onChange={(e) => handleFilterValue(e.target.value)}
                 value={filterValue}
-                className="h-11 w-full pl-10 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl appearance-none focus:ring-2 focus:ring-black outline-none cursor-pointer text-sm font-medium text-slate-700 dark:bg-gray-950 dark:border-gray-700 dark:text-gray-200 dark:focus:ring-white"
+                className="h-10 w-full pl-10 pr-8 py-2 bg-white border border-gray-300 rounded-lg appearance-none focus:ring-2 focus:ring-black outline-none cursor-pointer text-sm font-medium text-gray-700 dark:bg-gray-950 dark:border-gray-700 dark:text-gray-200 dark:focus:ring-white"
               >
                 <option value="">{t("allRoles")}</option>
                 <option value="admin">{t("adminRole")}</option>
                 <option value="user">{t("userRole")}</option>
               </select>
-              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
             </div>
             <button
               type="button"
               aria-label={t("sortDirection")}
               onClick={handleSortDirection}
-              className="h-11 flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 active:bg-slate-100 transition-colors shadow-sm group text-sm font-medium text-slate-600 dark:bg-gray-950 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-900 dark:active:bg-gray-800"
+              className="h-10 flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-white active:bg-gray-100 transition-colors shadow-sm group text-sm font-medium text-gray-600 dark:bg-gray-950 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-900 dark:active:bg-gray-800"
             >
-              <ArrowUpDown className="w-4 h-4 text-slate-400 group-hover:text-black transition-colors dark:text-gray-500 dark:group-hover:text-white" />
+              <ArrowUpDown className="w-4 h-4 text-gray-500 group-hover:text-black transition-colors dark:text-gray-500 dark:group-hover:text-white" />
               {sortDirection === "asc" ? (
-                <ChevronDown className="w-4 h-4 text-slate-500 hover:text-black dark:text-gray-400 dark:hover:text-white" />
+                <ChevronDown className="w-4 h-4 text-gray-500 hover:text-black dark:text-gray-400 dark:hover:text-white" />
               ) : (
-                <ChevronUp className="w-4 h-4 text-slate-500 hover:text-black dark:text-gray-400 dark:hover:text-white" />
+                <ChevronUp className="w-4 h-4 text-gray-500 hover:text-black dark:text-gray-400 dark:hover:text-white" />
               )}
             </button>
           </div>
@@ -259,7 +264,7 @@ export default function UsersList() {
           <ul
             aria-busy="true"
             aria-label={t("loading")}
-            className="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm dark:bg-gray-950"
+            className={`${cardBaseClass} overflow-x-auto divide-y divide-gray-200 dark:divide-gray-700`}
           >
             {skeletonSlots.map((slot) => (
               <SkeletonLoader key={slot} />
@@ -281,14 +286,16 @@ export default function UsersList() {
                 <span className="text-gray-500 text-sm">{t("noUsers")}</span>
               </div>
             ) : (
-              <ul className="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm dark:bg-gray-950">
+              <ul
+                className={`${cardBaseClass} overflow-x-auto divide-y divide-gray-200 dark:divide-gray-700`}
+              >
                 {users?.map((user) => {
                   const isActionsAllowed =
                     user.role !== "superadmin" && user.id !== session?.user?.id;
                   return (
                     <li
                       key={user.id}
-                      className="grid grid-cols-6 gap-4 p-4 items-center hover:bg-gray-50/50 transition-colors dark:hover:bg-gray-900"
+                      className="grid grid-cols-6 gap-4 p-4 items-center hover:bg-gray-50/50 transition-colors dark:hover:bg-gray-800"
                     >
                       <div className="col-span-4 sm:col-span-2">
                         <div className="font-medium text-gray-900 dark:text-white">
@@ -304,8 +311,8 @@ export default function UsersList() {
                             className={`w-fit px-2 py-0.5 rounded text-[12px] font-bold uppercase ${
                               user.role === "admin" ||
                               user.role === "superadmin"
-                                ? "bg-amber-100 text-amber-700"
-                                : "bg-slate-100 text-slate-700"
+                                ? "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
+                                : "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200"
                             }`}
                           >
                             {user.id === session?.user?.id
@@ -365,7 +372,7 @@ export default function UsersList() {
                               {user.role === "admin" ? (
                                 <ShieldAlert className="w-6 h-6 text-amber-600 dark:text-amber-400" />
                               ) : (
-                                <ShieldCheck className="w-6 h-6 text-slate-700 dark:text-slate-400" />
+                                <ShieldCheck className="w-6 h-6 text-gray-700 dark:text-gray-500" />
                               )}
                             </button>
                             <button

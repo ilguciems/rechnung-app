@@ -1,6 +1,7 @@
 "use client";
 
 import type { InputHTMLAttributes } from "react";
+import { fieldLabelClass } from "./surface";
 
 type TextFieldProps = {
   id: string;
@@ -18,7 +19,7 @@ export function TextField({
   id,
   label,
   className = "",
-  labelBg = "bg-gray-100 dark:bg-gray-950",
+  labelBg = fieldLabelClass,
   ...props
 }: TextFieldProps) {
   return (

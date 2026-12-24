@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import toast from "react-hot-toast";
 import * as z from "zod";
 import { Button, Input } from "@/app/components";
+import { cardClass } from "@/app/components/surface";
 import { createAdminAction } from "../actions/createAdminAction";
 
 const createAdminSchema = z.object({
@@ -48,7 +49,7 @@ export default function CreateAdminForm() {
   };
 
   return (
-    <section className="border border-gray-100 p-4 rounded-xl dark:bg-gray-950">
+    <section className={cardClass}>
       <div className="grid grid-cols-1 gap-6 max-w-md mx-auto">
         <div className="mb-6">
           <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">

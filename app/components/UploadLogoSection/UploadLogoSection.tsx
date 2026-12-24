@@ -8,6 +8,7 @@ import { useCompanyLogo } from "@/hooks";
 import { type UploadData, uploadSchema } from "@/lib/zod-schema";
 import { Button } from "../Button";
 import { Skeleton } from "../Skeleton";
+import { insetCardClass } from "../surface";
 import ImageWithFallback from "./ImageWithFallback";
 import { useUpload } from "./useUpload";
 
@@ -46,7 +47,9 @@ export default function UploadLogoSection({
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <div className="flex flex-col sm:flex-row items-start gap-6">
         <div className="flex flex-col items-center sm:w-60 w-full">
-          <div className="sm:w-60 w-full h-28 rounded border border-gray-300 bg-white dark:bg-gray-800 flex items-center justify-center overflow-hidden shadow-sm">
+          <div
+            className={`${insetCardClass} flex h-28 w-full items-center justify-center overflow-hidden p-3 sm:w-60`}
+          >
             {isLoading ? (
               <Skeleton className="h-16 w-32" />
             ) : (
@@ -77,15 +80,7 @@ export default function UploadLogoSection({
             id="file"
             type="file"
             accept="image/png"
-            className="
-          border border-gray-300 
-          p-2 rounded-md bg-white dark:bg-gray-800
-          text-sm
-          file:mr-3 file:py-1 file:px-3
-          file:border file:border-gray-300
-          file:bg-gray-100 dark:file:bg-gray-700 file:text-gray-700 dark:file:text-gray-100
-          cursor-pointer 
-        "
+            className="w-full cursor-pointer rounded-lg border border-gray-300 bg-white p-2 text-sm file:mr-3 file:rounded-lg file:border file:border-gray-300 file:bg-gray-100 file:px-3 file:py-1 file:text-gray-700 dark:border-gray-700 dark:bg-gray-950 dark:file:border-gray-600 dark:file:bg-gray-800 dark:file:text-gray-100"
           />
           {errors.file?.message && (
             <p className="mt-1 text-xs font-medium text-red-700 dark:text-red-400">

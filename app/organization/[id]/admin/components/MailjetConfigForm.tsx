@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button, ConfirmationModal, Input } from "@/app/components";
+import { cardClass } from "@/app/components/surface";
 import { useMailConfig, useMailConfigData, useMailStatus } from "@/hooks";
 import {
   type OrganizationConfigMailType,
@@ -119,13 +120,10 @@ export default function MailJetConfigForm() {
   };
 
   return (
-    <section
-      id="mail-config"
-      className="border border-gray-100 p-4 rounded-xl mt-2 dark:bg-gray-950 dark:border-gray-700"
-    >
+    <section id="mail-config" className={cardClass}>
       <div className="grid grid-cols-1 gap-6 max-w-md mx-auto">
         <h2 className="text-2xl mb-6">{t("title")}</h2>
-        <div className="mb-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+        <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-900/20">
           <p className="text-sm text-gray-700 dark:text-gray-300">
             {t.rich("description", {
               link: (chunks) => (

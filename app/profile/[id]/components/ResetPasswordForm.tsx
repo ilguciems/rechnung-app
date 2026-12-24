@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "react-hot-toast";
 import { Button, Input } from "@/app/components";
+import { cardClass } from "@/app/components/surface";
 import { changePassword } from "@/lib/auth-client";
 import {
   type ChangePasswordType,
@@ -50,7 +51,7 @@ export default function ResetPasswordForm() {
   }
 
   return (
-    <section className="border border-gray-100 p-4 rounded-xl dark:bg-gray-950">
+    <section className={cardClass}>
       <div className="grid grid-cols-1 gap-6 max-w-md mx-auto">
         <h2 className="text-2xl mb-6">{t("title")}</h2>
         <form onSubmit={handleSubmit(handleChangePassword)}>

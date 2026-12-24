@@ -31,6 +31,7 @@ import { CountrySelect } from "./CountrySelect";
 import { EInvoiceSwitch } from "./EInvoiceSwitch";
 import Input from "./Input";
 import { SelectField } from "./SelectField";
+import { cardClass } from "./surface";
 
 export default function CompanySection({
   onCreated,
@@ -249,10 +250,7 @@ export default function CompanySection({
 
   return (
     <>
-      <section
-        aria-labelledby="company-section"
-        className="p-4 mb-6 rounded-xl shadow bg-gray-100 dark:bg-gray-950 dark:text-white"
-      >
+      <section aria-labelledby="company-section" className={cardClass}>
         <h2 id="company-section" className="mb-4 text-lg font-semibold">
           {company ? t("editTitle") : t("newTitle")}
         </h2>

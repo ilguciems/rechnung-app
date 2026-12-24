@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { ConfirmationModal } from "@/app/components";
 import { Skeleton } from "@/app/components/Skeleton";
+import { listCardClass, outlineCardClass } from "@/app/components/surface";
 import { useAuth, useMembership } from "@/hooks";
 
 const MEMBER_SKELETON_KEYS = ["member-1", "member-2", "member-3"];
@@ -63,13 +64,10 @@ export default function MembershipList() {
       <ul
         aria-busy="true"
         aria-label={t("loading")}
-        className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800"
+        className={`${listCardClass} divide-y divide-gray-200 dark:divide-gray-700`}
       >
         {MEMBER_SKELETON_KEYS.map((key) => (
-          <li
-            key={key}
-            className="grid grid-cols-4 items-center gap-4 border-b border-gray-200 p-4 last:border-b-0 dark:border-gray-700"
-          >
+          <li key={key} className="grid grid-cols-4 items-center gap-4 p-4">
             <div className="col-span-4 flex flex-col gap-2 sm:col-span-2">
               <Skeleton className="h-4 w-32" />
               <Skeleton className="h-3 w-40" />
@@ -89,12 +87,12 @@ export default function MembershipList() {
 
   if (memberships?.length === 1) {
     return (
-      <div className="p-4 text-sm text-slate-500 dark:text-slate-200 bg-slate-50/50 dark:bg-slate-800 rounded-lg border border-dashed border-slate-200">
+      <div className={outlineCardClass}>
         {t.rich("empty", {
           link: (chunks) => (
             <Link
               href={`/organization/${orgId}/admin?tab=invitations`}
-              className="font-medium underline underline-offset-4 hover:text-slate-700 dark:hover:text-slate-300 transition-colors"
+              className="font-medium underline underline-offset-4 transition-colors hover:text-gray-900 dark:hover:text-gray-100"
             >
               {chunks}
             </Link>
@@ -106,18 +104,22 @@ export default function MembershipList() {
 
   return (
     <>
-      <ul className="rounded-xl border border-gray-200 bg-white shadow-sm dark:bg-gray-800 dark:border-gray-700 divide-y divide-gray-200 dark:divide-gray-700 relative">
+      <ul
+        className={`${listCardClass} relative divide-y divide-gray-200 dark:divide-gray-700`}
+      >
         {memberships?.map(({ role, user }) => {
           const isAdmin = role === "admin";
           if (user.id === session?.user.id) return null;
           return (
             <li
               key={user.id}
-              className="grid grid-cols-4 gap-4 p-4 items-center hover:bg-gray-50 dark:hover:bg-gray-700"
+              className="grid grid-cols-4 gap-4 p-4 items-center hover:bg-gray-50 dark:hover:bg-gray-800"
             >
               <div className="col-span-4 sm:col-span-2">
                 <div className="text-sm font-medium">{user.name}</div>
-                <div className="text-xs text-gray-500">{user.email}</div>
+                <div className="text-xs text-gray-500 dark:text-gray-400">
+                  {user.email}
+                </div>
               </div>
 
               <div className={`text-sm font-medium col-span-2 sm:col-span-1 `}>
@@ -125,8 +127,8 @@ export default function MembershipList() {
                   title={roleLabels[role as keyof typeof roleLabels] ?? role}
                   className={`w-fit px-2 py-0.5 rounded text-[12px] font-bold uppercase ${
                     isAdmin
-                      ? "bg-amber-100 text-amber-700"
-                      : "bg-slate-100 text-slate-700"
+                      ? "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
+                      : "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200"
                   }`}
                 >
                   {roleLabels[role as keyof typeof roleLabels] ?? role}
@@ -152,7 +154,7 @@ export default function MembershipList() {
                   {role === "admin" ? (
                     <ShieldAlert className="w-6 h-6 text-amber-600" />
                   ) : (
-                    <ShieldCheck className="w-6 h-6 text-slate-700 dark:text-slate-400" />
+                    <ShieldCheck className="w-6 h-6 text-gray-700 dark:text-gray-300" />
                   )}
                 </button>
                 <button

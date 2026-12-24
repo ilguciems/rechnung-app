@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { Button, Input, SelectField } from "@/app/components";
+import { cardClass } from "@/app/components/surface";
 import { useSendInvite } from "@/hooks";
 import { type SendInviteType, sendInviteSchema } from "@/lib/zod-schema";
 
@@ -32,7 +33,7 @@ export default function SendInviteForm() {
   };
 
   return (
-    <section className="border border-gray-100 p-4 rounded-xl dark:bg-gray-950 dark:border-gray-700">
+    <section className={cardClass}>
       <div className="grid grid-cols-1 gap-6 max-w-md mx-auto">
         <h2 className="text-2xl mb-6">{t("send")}</h2>
         <form onSubmit={handleSubmit(onSubmit)}>
