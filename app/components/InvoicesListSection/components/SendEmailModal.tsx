@@ -122,7 +122,7 @@ export function SendEmailModal({
             {t("cancel")}
           </Button>
           <Button type="submit" form="send-email-form" loading={isPending}>
-            {!isPending && <Send className="h-4 w-4" aria-hidden="true" />}
+            <Send className="h-4 w-4" aria-hidden="true" />
             {t("send")}
           </Button>
         </>

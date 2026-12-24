@@ -3,7 +3,10 @@ import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Fragment, useState } from "react";
 import { ConfirmationModal } from "@/app/components";
+import { Skeleton } from "@/app/components/Skeleton";
 import { usePendingInvitations } from "@/hooks";
+
+const INVITATION_SKELETON_KEYS = ["invite-1", "invite-2", "invite-3"];
 
 function isExpired(expiresAt: string) {
   return new Date(expiresAt).getTime() < Date.now();
@@ -35,7 +38,35 @@ export default function PendingInvitationsList() {
     revokeInvitation,
   } = usePendingInvitations();
 
-  if (isLoading) return <div>{t("loading")}</div>;
+  if (isLoading) {
+    return (
+      <div
+        aria-busy="true"
+        className="mt-2 rounded-xl border border-gray-100 p-4 dark:border-gray-700 dark:bg-gray-950"
+      >
+        <span role="status" className="sr-only">
+          {t("loading")}
+        </span>
+        <Skeleton className="mb-6 h-8 w-56" />
+        <div className="space-y-3">
+          {INVITATION_SKELETON_KEYS.map((key) => (
+            <div
+              key={key}
+              className="flex items-center justify-between gap-4 border-b border-gray-200 pb-3 last:border-b-0 dark:border-gray-700"
+            >
+              <div className="flex flex-col gap-2">
+                <Skeleton className="h-4 w-44" />
+                <Skeleton className="h-3 w-20" />
+              </div>
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-4 w-20" />
+              <Skeleton className="h-8 w-8" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   if (!invitations) return <div>{t("empty")}</div>;
 

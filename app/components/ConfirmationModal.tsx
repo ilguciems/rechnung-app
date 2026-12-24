@@ -56,7 +56,7 @@ export default function ConfirmationModal({
             onClick={onConfirm}
             loading={isPending}
           >
-            {isPending ? t("loading") : confirmText || t("confirm")}
+            {confirmText || t("confirm")}
           </Button>
         </>
       }

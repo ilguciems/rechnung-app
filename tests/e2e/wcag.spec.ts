@@ -314,10 +314,12 @@ test("reduced motion turns off the loading animations", async ({ page }) => {
   });
 
   await page.goto("/company", { waitUntil: "domcontentloaded" });
-  await expect(page.getByText("Lade Unternehmensdaten")).toBeVisible();
+  await expect(
+    page.getByText("Unternehmensdaten werden geladen..."),
+  ).toBeVisible();
 
   const animations = await page
-    .locator(".animate-bounce")
+    .locator(".animate-spin")
     .evaluateAll((elements) =>
       elements.map((element) => getComputedStyle(element).animationName),
     );

@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import { useCompanyLogo } from "@/hooks";
 import { type UploadData, uploadSchema } from "@/lib/zod-schema";
 import { Button } from "../Button";
+import { Skeleton } from "../Skeleton";
 import ImageWithFallback from "./ImageWithFallback";
 import { useUpload } from "./useUpload";
 
@@ -46,7 +47,9 @@ export default function UploadLogoSection({
       <div className="flex flex-col sm:flex-row items-start gap-6">
         <div className="flex flex-col items-center sm:w-60 w-full">
           <div className="sm:w-60 w-full h-28 rounded border border-gray-300 bg-white dark:bg-gray-800 flex items-center justify-center overflow-hidden shadow-sm">
-            {!isLoading && (
+            {isLoading ? (
+              <Skeleton className="h-16 w-32" />
+            ) : (
               <ImageWithFallback
                 key={logoUrl}
                 src={logoUrl}
@@ -90,7 +93,7 @@ export default function UploadLogoSection({
             </p>
           )}
           <Button type="submit" fullWidth loading={isPending} className="mt-3">
-            {isPending ? t("uploading") : t("upload")}
+            {t("upload")}
           </Button>
         </div>
       </div>

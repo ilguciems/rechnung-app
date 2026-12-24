@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { useAuth } from "@/hooks";
 import { APP_ROUTES } from "@/lib/app-routes";
-import { StartLoadingScreen, UploadLogoSection } from "./";
+import { PageLoader, UploadLogoSection } from "./";
 
 export default function CompanyLogoPage() {
   const t = useTranslations("company");
@@ -21,7 +21,11 @@ export default function CompanyLogoPage() {
   }, [hasAdminAccess, isAuthLoading, router]);
 
   if (isAuthLoading || !hasAdminAccess) {
-    return <StartLoadingScreen />;
+    return (
+      <div className="mx-auto max-w-3xl p-6">
+        <PageLoader label={t("logoPage.loading")} />
+      </div>
+    );
   }
 
   return (

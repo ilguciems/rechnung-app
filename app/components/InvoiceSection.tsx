@@ -181,7 +181,7 @@ export default function InvoiceSection({
           loading={createInvoice.isPending}
           className="mt-4"
         >
-          {createInvoice.isPending ? t("saving") : t("save")}
+          {t("save")}
         </Button>
       </div>
     </form>

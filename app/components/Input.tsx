@@ -38,6 +38,7 @@ type InputProps<T extends FieldValues> = {
   type?: "text" | "email" | "iban" | "number" | "password" | "phone" | "date";
   placeholder?: string;
   step?: string;
+  disabled?: boolean;
   inputMode?:
     | "text"
     | "email"
@@ -64,6 +65,7 @@ export default function Input<T extends FieldValues>({
   placeholder,
   inputMode = "text",
   step = undefined,
+  disabled = false,
   bgWhite = false,
   ...props
 }: InputProps<T>) {
@@ -138,11 +140,12 @@ export default function Input<T extends FieldValues>({
           {...props}
           inputMode={inputMode}
           step={step}
+          disabled={disabled}
           onChange={handleChange}
           onBlur={handleBlur}
           aria-invalid={errorMessage ? true : undefined}
           aria-describedby={errorMessage || hint ? messageId : undefined}
-          className={`border p-2 rounded-lg w-full 
+          className={`border p-2 rounded-lg w-full disabled:cursor-not-allowed disabled:opacity-60 
           ${
             errorMessage
               ? "border-red-500 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500 dark:border-red-400 dark:focus:border-red-400"
@@ -158,7 +161,8 @@ export default function Input<T extends FieldValues>({
           <button
             type="button"
             onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none dark:text-gray-400 dark:hover:text-gray-200"
+            disabled={disabled}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:text-gray-400 dark:hover:text-gray-200"
             aria-label={
               showPassword ? "Passwort verbergen" : "Passwort anzeigen"
             }

@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import Modal from "@/app/components/Modal";
+import { Skeleton } from "@/app/components/Skeleton";
 import { useInvoicePreview } from "@/hooks";
 import { InvoicePreviewSheet } from "./InvoicePreviewSheet";
 
@@ -42,14 +43,14 @@ function PreviewSkeleton({ label }: { label: string }) {
     <div
       role="status"
       aria-live="polite"
-      className="mx-auto w-full max-w-2xl rounded-lg bg-white p-4 shadow-sm sm:p-8"
+      className="mx-auto w-full max-w-2xl rounded-lg bg-white p-4 shadow-sm sm:p-8 dark:bg-gray-800"
     >
       <span className="sr-only">{label}</span>
       <div className="space-y-3" aria-hidden="true">
-        <div className="h-4 w-1/3 rounded bg-gray-200" />
-        <div className="h-3 w-2/3 rounded bg-gray-200" />
-        <div className="h-3 w-1/2 rounded bg-gray-200" />
-        <div className="h-24 rounded bg-gray-100" />
+        <Skeleton className="h-4 w-1/3" />
+        <Skeleton className="h-3 w-2/3" />
+        <Skeleton className="h-3 w-1/2" />
+        <Skeleton className="h-24 w-full" />
       </div>
     </div>
   );

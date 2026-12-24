@@ -84,7 +84,7 @@ export default function DeleteLastInvoiceButton({
                 onClick={() => deleteLastInvoice.mutate()}
                 loading={deleteLastInvoice.isPending}
               >
-                {deleteLastInvoice.isPending ? t("deleting") : t("confirm")}
+                {t("confirm")}
               </Button>
             </>
           }

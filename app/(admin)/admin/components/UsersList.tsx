@@ -256,7 +256,11 @@ export default function UsersList() {
       )}
       <div className="min-h-[40.1rem] sm:min-h-[22.6rem]">
         {isLoading ? (
-          <ul className="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm dark:bg-gray-950">
+          <ul
+            aria-busy="true"
+            aria-label={t("loading")}
+            className="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm dark:bg-gray-950"
+          >
             {skeletonSlots.map((slot) => (
               <SkeletonLoader key={slot} />
             ))}

@@ -110,7 +110,10 @@ export default function Statistics() {
 
   if (isLoading) {
     return (
-      <div className="p-6 space-y-8">
+      <div aria-busy="true" className="p-6 space-y-8">
+        <span role="status" className="sr-only">
+          {t("loading")}
+        </span>
         {filters}
         <DashboardSkeleton />
       </div>

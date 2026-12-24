@@ -134,6 +134,7 @@
   "company": {
     "editTitle": "Edit company data",
     "newTitle": "Enter company data",
+    "loading": "Loading company data...",
     "name": "Company name",
     "legalForm": "Legal form",
     "street": "Street",
@@ -240,7 +241,8 @@
     },
     "logoPage": {
       "title": "Company logo",
-      "back": "Back to company"
+      "back": "Back to company",
+      "loading": "Loading company logo..."
     },
     "leaveConfirm": {
       "title": "Discard changes?",
@@ -260,6 +262,7 @@
   },
   "invoice": {
     "newTitle": "New invoice",
+    "loading": "Loading invoice form...",
     "backToList": "Back to invoices",
     "customerInfo": "Customer information",
     "customerName": "Customer name / Company name",
@@ -419,7 +422,6 @@
       "secondDunningMessage": "Dear Sir or Madam,\n\nwe have still not received payment for invoice {number}. Please settle the outstanding amount immediately to avoid further action.\n\nBest regards"
     },
     "pdfLoading": {
-      "label": "Creating PDF",
       "text": "Creating PDF...",
       "helper": "Please wait, this may take a few seconds."
     },
@@ -529,6 +531,7 @@
     },
     "statistics": {
       "title": "Revenue overview",
+      "loading": "Loading statistics...",
       "totalRevenue": "Total revenue",
       "pendingAmount": "Pending amounts",
       "overdueAmount": "Overdue",
@@ -538,6 +541,7 @@
       "additionalInfo": "Additional information about {label}",
       "paid": "Paid",
       "open": "Open",
+      "chartLoading": "Loading chart...",
       "chartLoadError": "The chart could not be loaded.",
       "chartRetry": "Try again",
       "rangeLabel": "Period",
@@ -550,6 +554,7 @@
       "nextMonths": "Next months"
     },
     "members": {
+      "loading": "Loading members...",
       "empty": "There are currently no other members in your organization. You can <link>invite them here</link>.",
       "admin": "Administrator",
       "member": "Member",
@@ -581,7 +586,7 @@
       "revokeTitle": "Revoke invitation",
       "revokeDescription": "Do you really want to revoke this invitation?",
       "revokeConfirm": "Revoke",
-      "loading": "Loading...",
+      "loading": "Loading invitations...",
       "empty": "No invitations found"
     },
     "nameForm": {
@@ -649,6 +654,7 @@
     }
   },
   "mainPage": {
+    "loading": "Loading company data...",
     "welcome": "Welcome, {userName}!",
     "description": "You can either create a new company or wait for an invitation to join an existing organization.",
     "note": "<strong>Note:</strong> If you create your own company, you will not be able to join another organization with this account later.",
@@ -668,10 +674,6 @@
     "message": "You have already been sent an invitation to an organization.<br/><br/>If you create your own company now, you will <strong>not be able to join</strong> this organization later.",
     "understood": "Understood",
     "close": "Close"
-  },
-  "startLoading": {
-    "title": "Loading company data",
-    "helper": "Please wait, this may take a few seconds."
   },
   "confirmationModal": {
     "confirm": "Confirm",
@@ -698,6 +700,7 @@
       "adminRole": "Admin",
       "userRole": "User",
       "noUsers": "No users found",
+      "loading": "Loading users...",
       "loadError": "Users could not be loaded",
       "myAccount": "My account",
       "bannedUntil": "Banned until {date}",
@@ -748,6 +751,7 @@
   },
   "logs": {
     "loading": "Loading...",
+    "loadingList": "Loading activity...",
     "empty": "No activity available",
     "loadMore": "Load more",
     "unknownAction": "Unknown action",

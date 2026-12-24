@@ -45,7 +45,7 @@ export default function CompanyChangesModal({
             {t("changeModal.cancel")}
           </Button>
           <Button type="button" onClick={onConfirm} loading={isPending}>
-            {isPending ? t("saving") : t("changeModal.confirm")}
+            {t("changeModal.confirm")}
           </Button>
         </>
       }

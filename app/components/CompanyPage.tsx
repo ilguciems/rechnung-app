@@ -10,7 +10,7 @@ import {
   CompanySection,
   ConfirmationModal,
   MemberCompanyView,
-  StartLoadingScreen,
+  PageLoader,
 } from "./";
 
 type PendingLeave = { type: "cancel" } | { type: "navigate"; href: string };
@@ -102,7 +102,11 @@ export default function CompanyPage() {
   }, [isEditing, isDirty]);
 
   if (isAuthLoading || isCompanyLoading || !company) {
-    return <StartLoadingScreen />;
+    return (
+      <div className="mx-auto max-w-3xl p-6">
+        <PageLoader label={t("loading")} />
+      </div>
+    );
   }
 
   const stopEditing = () => {

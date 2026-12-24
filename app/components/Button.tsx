@@ -79,13 +79,21 @@ export function Button({
       aria-busy={loading || undefined}
       {...rest}
     >
-      {loading && (
-        <Loader2
-          className="h-4 w-4 animate-spin motion-reduce:animate-none"
-          aria-hidden="true"
-        />
-      )}
-      {children}
+      <span className="relative inline-flex items-center justify-center">
+        <span
+          className={`inline-flex items-center justify-center gap-2 ${
+            loading ? "opacity-0" : ""
+          }`}
+        >
+          {children}
+        </span>
+        {loading && (
+          <Loader2
+            className="absolute inset-0 m-auto h-4 w-4 animate-spin motion-reduce:animate-none"
+            aria-hidden="true"
+          />
+        )}
+      </span>
     </button>
   );
 }
@@ -95,6 +103,7 @@ type LinkButtonProps = Omit<ComponentProps<typeof Link>, "className"> & {
   size?: ButtonSize;
   fullWidth?: boolean;
   className?: string;
+  disabled?: boolean;
 };
 
 export function LinkButton({
@@ -103,13 +112,31 @@ export function LinkButton({
   variant = "primary",
   size = "md",
   fullWidth = false,
-  className,
+  disabled = false,
+  className = "",
+  onClick,
+  tabIndex,
   ...rest
 }: LinkButtonProps) {
   return (
     <Link
       href={href}
-      className={buttonClasses({ variant, size, fullWidth, className })}
+      aria-disabled={disabled || undefined}
+      tabIndex={disabled ? -1 : tabIndex}
+      className={buttonClasses({
+        variant,
+        size,
+        fullWidth,
+        className: `${disabled ? "pointer-events-none opacity-50" : ""} ${className}`,
+      })}
+      onClick={(event) => {
+        if (disabled) {
+          event.preventDefault();
+          return;
+        }
+
+        onClick?.(event);
+      }}
       {...rest}
     >
       {children}

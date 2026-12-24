@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Button } from "@/app/components/Button";
+import { LoadingState } from "@/app/components/LoadingState";
 import Modal from "@/app/components/Modal";
 import { useCreateStorno, useStornoPreview } from "@/hooks";
 
@@ -75,7 +76,7 @@ export function StornoModal({
             loading={createStorno.isPending}
             disabled={!data || selected.length === 0}
           >
-            {createStorno.isPending ? t("submitting") : t("confirm")}
+            {t("confirm")}
           </Button>
         </>
       }
@@ -84,7 +85,9 @@ export function StornoModal({
         {t("warning")}
       </p>
 
-      {isLoading && <p className="text-sm">{t("loading")}</p>}
+      {isLoading && (
+        <LoadingState label={t("loading")} size="sm" className="py-8" />
+      )}
       {error && (
         <p className="text-sm text-red-700 dark:text-red-400">
           {error.message}

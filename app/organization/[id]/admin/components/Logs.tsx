@@ -1,8 +1,11 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
+import { Skeleton } from "@/app/components/Skeleton";
 import { type ActivityLogType, useLogs } from "@/hooks";
 import { formatDateTime } from "@/lib/format-date";
+
+const LOG_SKELETON_KEYS = ["log-1", "log-2", "log-3", "log-4"];
 
 function getUserLabel(log: ActivityLogType) {
   return log.user.name ?? log.user.email;
@@ -105,7 +108,24 @@ export default function Logs() {
     [t],
   );
 
-  if (isLoading) return <div>{t("loading")}</div>;
+  if (isLoading) {
+    return (
+      <ul aria-busy="true" aria-label={t("loadingList")} className="space-y-2">
+        {LOG_SKELETON_KEYS.map((key) => (
+          <li
+            key={key}
+            className="flex flex-col gap-2 rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800"
+          >
+            <div className="flex items-center justify-between gap-4">
+              <Skeleton className="h-4 w-2/3" />
+              <Skeleton className="h-3 w-24" />
+            </div>
+            <Skeleton className="h-3 w-1/3" />
+          </li>
+        ))}
+      </ul>
+    );
+  }
 
   if (!logs.length) {
     return <div className="text-gray-500">{t("empty")}</div>;

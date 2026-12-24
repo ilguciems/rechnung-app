@@ -8,7 +8,7 @@ import {
   CompanySection,
   InviteWarningModal,
   MemberCompanyView,
-  StartLoadingScreen,
+  PageLoader,
   UploadLogoSection,
 } from "./";
 
@@ -29,7 +29,13 @@ export default function Onboarding({
   const isLoading = isCompanyLoading || isAuthLoading;
   const canCreateOrEditCompany = !orgId || isOrgAdmin;
 
-  if (isLoading) return <StartLoadingScreen />;
+  if (isLoading) {
+    return (
+      <div className="mx-auto max-w-3xl p-6">
+        <PageLoader label={t("loading")} />
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-3xl space-y-8 p-6">

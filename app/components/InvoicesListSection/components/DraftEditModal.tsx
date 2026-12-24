@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/app/components/Button";
+import { LoadingState } from "@/app/components/LoadingState";
 import Modal from "@/app/components/Modal";
 import {
   type InvoicePreviewData,
@@ -172,7 +173,7 @@ export function DraftEditModal({
               form="draft-edit-form"
               loading={updateInvoice.isPending}
             >
-              {updateInvoice.isPending ? t("submitting") : t("confirm")}
+              {t("confirm")}
             </Button>
           </>
         ) : undefined
@@ -182,7 +183,9 @@ export function DraftEditModal({
         {t("hint")}
       </p>
 
-      {isLoading && <p className="text-sm">{t("loading")}</p>}
+      {isLoading && (
+        <LoadingState label={t("loading")} size="sm" className="py-8" />
+      )}
       {error && (
         <p className="text-sm text-red-700 dark:text-red-400">
           {error.message}

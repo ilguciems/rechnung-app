@@ -1,11 +1,14 @@
 "use client";
 
-import { Ban, LoaderCircle, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Ban, ShieldAlert, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { ConfirmationModal } from "@/app/components";
+import { Skeleton } from "@/app/components/Skeleton";
 import { useAuth, useMembership } from "@/hooks";
+
+const MEMBER_SKELETON_KEYS = ["member-1", "member-2", "member-3"];
 
 export default function MembershipList() {
   const t = useTranslations("organization.members");
@@ -54,6 +57,35 @@ export default function MembershipList() {
       );
     }
   };
+
+  if (isLoading) {
+    return (
+      <ul
+        aria-busy="true"
+        aria-label={t("loading")}
+        className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800"
+      >
+        {MEMBER_SKELETON_KEYS.map((key) => (
+          <li
+            key={key}
+            className="grid grid-cols-4 items-center gap-4 border-b border-gray-200 p-4 last:border-b-0 dark:border-gray-700"
+          >
+            <div className="col-span-4 flex flex-col gap-2 sm:col-span-2">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-3 w-40" />
+            </div>
+            <div className="col-span-2 sm:col-span-1">
+              <Skeleton className="h-5 w-16" />
+            </div>
+            <div className="col-span-2 flex justify-end gap-2 sm:col-span-1">
+              <Skeleton className="h-8 w-8" />
+              <Skeleton className="h-8 w-8" />
+            </div>
+          </li>
+        ))}
+      </ul>
+    );
+  }
 
   if (memberships?.length === 1) {
     return (
@@ -145,11 +177,6 @@ export default function MembershipList() {
           );
         })}
       </ul>
-      {isLoading && (
-        <div className="absolute inset-0 bg-white/80 z-50 flex items-center justify-center rounded-xl dark:bg-gray-900/80">
-          <LoaderCircle className="animate-spin w-12 h-12 text-blue-500" />
-        </div>
-      )}
       <ConfirmationModal
         isOpen={!!modalConfig}
         title={

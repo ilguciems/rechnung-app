@@ -19,9 +19,12 @@ builder. Pick the variant by meaning, not by page:
 | `danger-ghost` | Destructive inline actions, such as "remove"         |
 
 Sizes are `sm`, `md` (default), `lg`, and `icon`; use `fullWidth` for a button
-that spans its form column. Pass `loading` to show the spinner, set
-`aria-busy`, and disable the button in one step. Navigation that looks like a
-button uses `LinkButton` with the same props.
+that spans its form column. Pass `loading` to overlay the spinner on the
+existing label, set `aria-busy`, and disable the button in one step; keep the
+label static instead of swapping it for "saving…" so the button does not
+change width. Navigation that looks like a button uses `LinkButton` with the
+same props; a disabled `LinkButton` is removed from the tab order and ignores
+clicks.
 
 Blue is an accent for links and focus rings, not the primary action colour.
 
@@ -46,6 +49,27 @@ button while a mutation is pending.
 Small icon-only controls use
 [`app/components/IconButton.tsx`](../app/components/IconButton.tsx) and must
 have a `label`.
+
+## Loading states
+
+Pick the loading UI by scope, never by which component happened to be nearby:
+
+| Situation                        | Primitive                                                                                              |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Initial page load                | `PageLoader` inside the content column; the header and sidebar stay visible                            |
+| Lists, tables, dashboards        | `Skeleton` blocks that mirror the final layout; container has `aria-busy` and an accessible label      |
+| Pagination or filter refetch     | keep the old data, mark the region `aria-busy`, optionally lower opacity — no overlay                  |
+| Button submit or mutation        | `Button loading`; form controls and secondary links are disabled, the form mirrors it with `aria-busy` |
+| Blocking export (PDF/XML)        | `LoadingDialog` with the shared blurred backdrop and neutral spinner                                   |
+| Modal body fetch                 | compact `LoadingState` or a skeleton; header and footer remain visible                                 |
+| Lazy chart library or logo image | a `Skeleton` in the reserved frame, never an empty hole                                                |
+
+All loading colours are neutral (`gray-200`/`gray-700` skeletons, gray spinner
+and text); blue is not a loading accent. Use `motion-reduce:animate-none` on
+every spinner and pulse. `PageLoader` and `LoadingState` announce their label
+with `role="status"`; decorative skeletons carry `aria-hidden`. Labels belong
+to the page (`company.loading`, `invoice.loading`, …) — do not reuse a
+company-specific text for another route.
 
 ## Forms and typography
 

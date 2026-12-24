@@ -88,7 +88,7 @@ export function RefundModal({
               form="refund-form"
               loading={setRefunded.isPending}
             >
-              {setRefunded.isPending ? t("submitting") : t("confirm")}
+              {t("confirm")}
             </Button>
           </div>
         </div>

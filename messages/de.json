@@ -134,6 +134,7 @@
   "company": {
     "editTitle": "Firmendaten bearbeiten",
     "newTitle": "Firmendaten eingeben",
+    "loading": "Unternehmensdaten werden geladen...",
     "name": "Firmenname",
     "legalForm": "Rechtsform",
     "street": "Straße",
@@ -240,7 +241,8 @@
     },
     "logoPage": {
       "title": "Unternehmenslogo",
-      "back": "Zurück zu Unternehmen"
+      "back": "Zurück zu Unternehmen",
+      "loading": "Unternehmenslogo wird geladen..."
     },
     "leaveConfirm": {
       "title": "Änderungen verwerfen?",
@@ -260,6 +262,7 @@
   },
   "invoice": {
     "newTitle": "Neue Rechnung",
+    "loading": "Rechnungsformular wird geladen...",
     "backToList": "Zurück zu Rechnungen",
     "customerInfo": "Kundeninformationen",
     "customerName": "Kundenname / Firmenname",
@@ -419,7 +422,6 @@
       "secondDunningMessage": "Sehr geehrte Damen und Herren,\n\nwir haben bisher leider noch keinen Zahlungseingang für die Rechnung {number} festgestellt. Bitte begleichen Sie die offene Forderung umgehend, um weitere Maßnahmen zu vermeiden.\n\nMit freundlichen Grüßen"
     },
     "pdfLoading": {
-      "label": "PDF wird erstellt",
       "text": "PDF wird erstellt...",
       "helper": "Bitte warten, dies kann einige Sekunden dauern."
     },
@@ -529,6 +531,7 @@
     },
     "statistics": {
       "title": "Umsatzübersicht",
+      "loading": "Statistik wird geladen...",
       "totalRevenue": "Gesamtumsatz",
       "pendingAmount": "Offene Beträge",
       "overdueAmount": "Überfällig",
@@ -538,6 +541,7 @@
       "additionalInfo": "Zusätzliche Informationen zu {label}",
       "paid": "Bezahlt",
       "open": "Offen",
+      "chartLoading": "Diagramm wird geladen...",
       "chartLoadError": "Das Diagramm konnte nicht geladen werden.",
       "chartRetry": "Erneut versuchen",
       "rangeLabel": "Zeitraum",
@@ -550,6 +554,7 @@
       "nextMonths": "Nächste Monate"
     },
     "members": {
+      "loading": "Mitglieder werden geladen...",
       "empty": "Bisher gibt es keine weiteren Mitglieder in Ihrer Organisation. Sie können neue Mitglieder <link>hier einladen</link>.",
       "admin": "Administrator",
       "member": "Mitglied",
@@ -581,7 +586,7 @@
       "revokeTitle": "Einladung widerrufen",
       "revokeDescription": "Soll die Einladung wirklich widerrufen werden?",
       "revokeConfirm": "Widerrufen",
-      "loading": "Lade...",
+      "loading": "Einladungen werden geladen...",
       "empty": "Keine Einladungen gefunden"
     },
     "nameForm": {
@@ -649,6 +654,7 @@
     }
   },
   "mainPage": {
+    "loading": "Firmendaten werden geladen...",
     "welcome": "Willkommen, {userName}!",
     "description": "Sie können entweder ein neues Unternehmen erstellen oder auf eine Einladung warten, um einer bestehenden Organisation beizutreten.",
     "note": "<strong>Hinweis:</strong> Wenn Sie ein eigenes Unternehmen erstellen, können Sie mit diesem Konto später keiner anderen Organisation mehr beitreten.",
@@ -668,10 +674,6 @@
     "message": "Ihnen wurde bereits eine Einladung zu einer Organisation gesendet.<br/><br/>Wenn Sie jetzt eine eigene Firma erstellen, können Sie dieser Organisation später <strong>nicht mehr beitreten</strong>.",
     "understood": "Verstanden",
     "close": "Schließen"
-  },
-  "startLoading": {
-    "title": "Lade Unternehmensdaten",
-    "helper": "Bitte warten, dies kann einige Sekunden dauern."
   },
   "confirmationModal": {
     "confirm": "Bestätigen",
@@ -698,6 +700,7 @@
       "adminRole": "Admin",
       "userRole": "User",
       "noUsers": "Keine Benutzer gefunden",
+      "loading": "Benutzer werden geladen...",
       "loadError": "Benutzer konnten nicht geladen werden",
       "myAccount": "Mein Konto",
       "bannedUntil": "Gesperrt bis {date}",
@@ -748,6 +751,7 @@
   },
   "logs": {
     "loading": "Lade...",
+    "loadingList": "Aktivitäten werden geladen...",
     "empty": "Keine Aktivitäten vorhanden",
     "loadMore": "Mehr laden",
     "unknownAction": "Unbekannte Aktion",
