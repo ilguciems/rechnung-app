@@ -288,11 +288,17 @@ describe("InvoicesListSection filters", () => {
       within(status).getByRole("option", { name: "Bezahlt" }),
     ).toBeInTheDocument();
     expect(
+      within(status).getByRole("option", { name: "Überfällig" }),
+    ).toBeInTheDocument();
+    expect(
       within(status).queryByRole("option", { name: "Rückzahlung offen" }),
     ).not.toBeInTheDocument();
 
     await user.selectOptions(type, "storno");
 
+    expect(
+      within(status).queryByRole("option", { name: "Überfällig" }),
+    ).not.toBeInTheDocument();
     expect(
       within(status).getByRole("option", { name: "Rückzahlung offen" }),
     ).toBeInTheDocument();
@@ -391,6 +397,16 @@ describe("InvoicesListSection filters", () => {
     ) as HTMLElement;
     expect(placeholder).toHaveAttribute("aria-hidden", "true");
     expect(placeholder.className).toContain("border-dashed");
+  });
+
+  it("sends the overdue status filter picked from the dashboard", async () => {
+    const requests = captureRequests();
+
+    renderList({ searchParams: "?status=overdue" });
+    await screen.findByText("STO-2026-0001");
+
+    expect(screen.getByLabelText("Status")).toHaveValue("overdue");
+    expect(requests[0]).toContain("status=overdue");
   });
 
   it("opens custom date inputs on the current month and sends the picked day", async () => {

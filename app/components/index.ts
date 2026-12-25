@@ -3,6 +3,7 @@ import CompanyLogoPage from "./CompanyLogoPage";
 import CompanyPage from "./CompanyPage";
 import CompanySection from "./CompanySection";
 import ConfirmationModal from "./ConfirmationModal";
+import DashboardSection from "./DashboardSection/DashboardSection";
 import Header, { SideNav } from "./Header";
 import { IconButton } from "./IconButton";
 import Input from "./Input";
@@ -30,6 +31,7 @@ export {
   CompanyPage,
   CompanySection,
   ConfirmationModal,
+  DashboardSection,
   Header,
   IconButton,
   Input,

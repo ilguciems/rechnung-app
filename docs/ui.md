@@ -89,6 +89,23 @@ Small icon-only controls use
 [`app/components/IconButton.tsx`](../app/components/IconButton.tsx) and must
 have a `label`.
 
+## Dashboard
+
+`DashboardSection` on `/` is the operational start of the day, not a second
+statistics screen. The summary cards (`Offene Forderungen`, `Überfällig`,
+`Entwürfe`, `Rückzahlung offen`) are links to the invoice list with the matching
+URL filters; `Überfällige Rechnungen` lists the five oldest overdue invoices and
+`Letzte Rechnungen` the five newest documents, each row linking to
+`/invoices?q=<number>` (a storno row also passes `type=all`, because the list
+filters by invoices by default). Only dispatched open invoices (plus partial stornos)
+count as receivables; unsent drafts are counted on their own. With no invoices
+at all, the page shows a welcome card instead of four zero cards.
+
+The Mahnwesen rule is shared: `lib/invoice-overdue.ts` feeds the list's
+`overduePaymentLevel`, the `status=overdue` list filter (`overdueInvoiceWhere`),
+the statistics endpoint and the dashboard, so overdue means the same everywhere.
+The list's `Überfällig` status exists only for invoices (`STATUSES_BY_TYPE`).
+
 ## Loading states
 
 Pick the loading UI by scope, never by which component happened to be nearby:

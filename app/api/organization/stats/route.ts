@@ -1,14 +1,12 @@
-import {
-  addMonths,
-  differenceInDays,
-  format,
-  isBefore,
-  subDays,
-} from "date-fns";
+import { addMonths, format } from "date-fns";
 import { de } from "date-fns/locale";
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { getAuthData } from "@/lib/get-auth-data";
+import {
+  getOverduePaymentLevel,
+  getReminderState,
+} from "@/lib/invoice-overdue";
 import { roundAmount, toAmount } from "@/lib/money";
 import { prisma } from "@/lib/prisma-client";
 import {
@@ -89,35 +87,19 @@ export async function GET(request: Request) {
           acc.pendingAmount += total;
           if (bucket) bucket.pending += total;
 
-          if (inv.invoiceSentAt) {
-            const dueDate = subDays(now, 30);
-            const isInitialOverdue = isBefore(inv.invoiceSentAt, dueDate);
-            const daysSinceSent = differenceInDays(now, inv.invoiceSentAt);
-            const isDueSoon = daysSinceSent >= 16 && daysSinceSent <= 30;
+          const reminderState = getReminderState(inv, now);
 
-            const lastReminder =
-              inv.thirdReminderSentAt ||
-              inv.secondReminderSentAt ||
-              inv.firstReminderSentAt;
-
-            const isReminderOverdue =
-              lastReminder && isBefore(lastReminder, subDays(now, 14));
-
-            const daysSinceReminder = lastReminder
-              ? differenceInDays(now, lastReminder)
-              : null;
-
-            const isReminderDueSoon =
-              daysSinceReminder !== null &&
-              daysSinceReminder >= 7 &&
-              daysSinceReminder <= 14;
-
-            if (isInitialOverdue || isReminderOverdue) {
+          if (reminderState) {
+            // Same Mahnwesen rule as the list, so both screens agree.
+            if (getOverduePaymentLevel(inv, now)) {
               acc.overdueAmount += total;
-            }
+            } else {
+              const daysUntilNextLevel =
+                reminderState.daysToWait - reminderState.daysSinceLastAction;
 
-            if (isDueSoon || isReminderDueSoon) {
-              acc.expectedNext14Days += total;
+              if (daysUntilNextLevel >= 1 && daysUntilNextLevel <= 14) {
+                acc.expectedNext14Days += total;
+              }
             }
           }
         }

@@ -155,12 +155,16 @@ test("the authenticated app pages have no WCAG 2.1 AA violations", async ({
   await createCompany(page.request);
   const invoice = await createInvoice(page.request);
 
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  const results = [await scanPage(page, "/ (light)")];
+
   await page.goto("/invoices");
   await expect(
     page.getByRole("heading", { name: "Gespeicherte Rechnungen" }),
   ).toBeVisible();
   await expect(page.getByText(invoice.invoiceNumber)).toBeVisible();
-  const results = [await scanPage(page, "/invoices (light)")];
+  results.push(await scanPage(page, "/invoices (light)"));
 
   await page.goto("/invoices/new");
   await expect(
@@ -209,6 +213,10 @@ test("the authenticated app pages have no WCAG 2.1 AA violations", async ({
   ).toBeVisible();
 
   await toggleTheme(page);
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  results.push(await scanPage(page, "/ (dark)"));
 
   await page.goto("/invoices");
   await expect(
@@ -285,6 +293,7 @@ test("the key pages reflow at 320 px without horizontal scrolling", async ({
   await createInvoice(page.request);
 
   for (const [path, heading] of [
+    ["/", "Dashboard"],
     ["/invoices", "Gespeicherte Rechnungen"],
     ["/invoices/new", "Neue Rechnung"],
     ["/company", "Unternehmensdaten"],

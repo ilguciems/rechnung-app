@@ -53,6 +53,13 @@
   A logged-in account without a company is sent to
   `/onboarding`; a global admin without a company goes to `/admin`. The root page
   still redirects global admins to `/admin`.
+- `app/(app)/page.tsx` — the dashboard: `DashboardSection` renders the summary
+  cards, the overdue list and the recent documents from `GET /api/dashboard`
+  (`app/api/dashboard/route.ts`). Receivables are dispatched open invoices plus
+  any partial storno; unsent drafts are counted separately. The Mahnwesen rule
+  lives in `lib/invoice-overdue.ts` and is shared by the list, the statistics
+  endpoint and the dashboard; `overdueInvoiceWhere` expresses the same rule as a
+  Prisma filter for paging.
 - `app/onboarding/page.tsx` renders the company form, the pending-invite warning and
   the welcome box. Saving the first company redirects to `/invoices/new`; creating an
   invoice redirects back to `/invoices`. The list links to the form with «Neue Rechnung».

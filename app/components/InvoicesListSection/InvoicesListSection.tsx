@@ -71,12 +71,14 @@ const FILTER_SELECT_CLASS = "min-w-0 text-sm";
 const STATUS_LABEL_KEYS: Record<
   InvoiceStatusFilter,
   | "statusOpen"
+  | "statusOverdue"
   | "statusPaid"
   | "statusCancelled"
   | "statusRefundPending"
   | "statusRefundedShort"
 > = {
   open: "statusOpen",
+  overdue: "statusOverdue",
   paid: "statusPaid",
   cancelled: "statusCancelled",
   "refund-pending": "statusRefundPending",

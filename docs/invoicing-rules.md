@@ -85,8 +85,9 @@ payment — the bank statement remains the `Buchungsbeleg` (§147 AO).
   file over in the same request — the dispatch record and the document cannot come apart.
 - Rows sent before archiving existed have `dispatchedAt` backfilled from `invoiceSentAt`, but no archive:
   they still render live and are not retroactively frozen.
-- `invoiceSentAt` is still written for the existing readers (`calculateOverduePaymentLevel`, the "sent"
-  badge, `DELETE /api/invoices/last`) and can be dropped once they read `dispatchedAt`.
+- `invoiceSentAt` is still written for the existing readers (`getOverduePaymentLevel` in
+  `lib/invoice-overdue.ts`, the "sent" badge, `DELETE /api/invoices/last`) and can be dropped once they
+  read `dispatchedAt`.
 
 ### Cancelling an invoice (`Storno`)
 
