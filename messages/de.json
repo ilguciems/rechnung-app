@@ -1,11 +1,15 @@
 {
   "header": {
+    "dashboard": "Dashboard",
     "invoices": "Rechnungen",
+    "company": "Unternehmen",
+    "onboarding": "Firma einrichten",
     "profile": "Profile",
     "adminGlobal": "Administration",
     "adminOrg": "Organisation",
     "logout": "Abmelden",
     "navigation": "Hauptnavigation",
+    "skipToContent": "Zum Inhalt springen",
     "switchLanguage": "Sprache wechseln",
     "notificationsBell": {
       "label": "Mitteilungs-Liste",
@@ -115,6 +119,8 @@
     "id": "ID",
     "createdAt": "Erstellungsdatum",
     "updatedAt": "Aktualisierungsdatum",
+    "setupCompanyHint": "Ihr Unternehmen ist noch nicht eingerichtet.",
+    "setupCompany": "Firma einrichten",
     "changePassword": {
       "title": "Passwort ändern",
       "currentPassword": "Aktuelles Passwort",
@@ -128,6 +134,7 @@
   "company": {
     "editTitle": "Firmendaten bearbeiten",
     "newTitle": "Firmendaten eingeben",
+    "loading": "Unternehmensdaten werden geladen...",
     "name": "Firmenname",
     "legalForm": "Rechtsform",
     "street": "Straße",
@@ -169,12 +176,94 @@
       "phone": "Telefon",
       "email": "E-Mail"
     },
-    "save": "Speichern"
+    "save": "Speichern",
+    "saving": "Speichern...",
+    "cancel": "Abbrechen",
+    "legalForms": {
+      "KLEINGEWERBE": "Kleingewerbe",
+      "FREIBERUFLER": "Freiberufler",
+      "GBR": "GbR",
+      "EINZELKAUFMANN": "Einzelkaufmann",
+      "OHG": "OhG",
+      "KG": "KG",
+      "GMBH_CO_KG": "Gmbh & Co. KG",
+      "GMBH": "GmbH",
+      "UG": "UG",
+      "AG": "AG",
+      "KGaA": "KGaA",
+      "SE": "SE",
+      "EWIV": "EWIV"
+    },
+    "view": {
+      "title": "Unternehmensdaten",
+      "memberHint": "Diese Informationen können nur von Administratoren bearbeitet werden.",
+      "editHint": "Änderungen gelten nur für neue Rechnungen; bereits ausgestellte Dokumente bleiben unverändert.",
+      "edit": "Bearbeiten",
+      "editLogo": "Logo ändern",
+      "addLogo": "Logo hinzufügen",
+      "logoAlt": "Firmenlogo",
+      "emptyValue": "—",
+      "yes": "Ja",
+      "no": "Nein",
+      "sections": {
+        "address": "Adresse",
+        "contact": "Kontakt",
+        "bank": "Bankverbindung",
+        "tax": "Steuern",
+        "eInvoice": "E-Rechnung"
+      },
+      "labels": {
+        "name": "Firmenname",
+        "legalForm": "Rechtsform",
+        "street": "Straße",
+        "houseNumber": "Hausnummer",
+        "addressSupplement": "Adresszusatz",
+        "zipCode": "PLZ",
+        "city": "Ort",
+        "country": "Land",
+        "phone": "Telefon",
+        "email": "E-Mail",
+        "contactPoint": "Ansprechpartner",
+        "bank": "Bank",
+        "iban": "IBAN",
+        "bic": "BIC",
+        "steuernummer": "Steuernummer",
+        "ustId": "USt-IdNr.",
+        "handelsregisternummer": "Handelsregisternummer",
+        "isSubjectToVAT": "Umsatzsteuerpflichtig",
+        "firstTaxRate": "Erster Steuersatz",
+        "secondTaxRate": "Zweiter Steuersatz",
+        "eInvoiceEnabled": "E-Rechnungen ausstellen",
+        "eInvoiceFormat": "Versandformat",
+        "defaultCustomerIsBusiness": "Kundenkreis",
+        "logoUrl": "Logo"
+      }
+    },
+    "logoPage": {
+      "title": "Unternehmenslogo",
+      "back": "Zurück zu Unternehmen",
+      "loading": "Unternehmenslogo wird geladen..."
+    },
+    "leaveConfirm": {
+      "title": "Änderungen verwerfen?",
+      "description": "Nicht gespeicherte Änderungen an den Firmendaten gehen verloren.",
+      "discard": "Verwerfen",
+      "keepEditing": "Weiter bearbeiten"
+    },
+    "changeModal": {
+      "title": "Firmendaten speichern?",
+      "warning": "Änderungen gelten nur für neue Rechnungen. Bereits ausgestellte und archivierte Dokumente behalten die Firmendaten vom Zeitpunkt ihrer Ausstellung.",
+      "from": "Vorher",
+      "to": "Nachher",
+      "close": "Schließen",
+      "cancel": "Abbrechen",
+      "confirm": "Speichern"
+    }
   },
   "invoice": {
     "newTitle": "Neue Rechnung",
-    "editCompany": "Firmendaten bearbeiten",
-    "viewCompany": "Firmendaten ansehen",
+    "loading": "Rechnungsformular wird geladen...",
+    "backToList": "Zurück zu Rechnungen",
     "customerInfo": "Kundeninformationen",
     "customerName": "Kundenname / Firmenname",
     "street": "Strasse",
@@ -242,6 +331,7 @@
   },
   "invoicesList": {
     "title": "Gespeicherte Rechnungen",
+    "newInvoice": "Neue Rechnung",
     "searchPlaceholder": "Suche nach Kunde, Kunden-Nr. oder Rechnungs-Nr...",
     "filterSearchLabel": "Suche",
     "filterStatusLabel": "Status",
@@ -262,8 +352,8 @@
     "filterDispatched": "Versendet",
     "filterNotDispatched": "Nicht versendet",
     "filterReset": "Filter zurücksetzen",
-    "stornoBadge": "Stornorechnung",
-    "stornoReference": "zur Rechnung {number}",
+    "stornoBadge": "Storno",
+    "stornoReference": "zu {number}",
     "invoiceLabel": "Rechnung",
     "statusCancelledBy": "storniert durch {numbers}",
     "loading": "Rechnungen werden geladen",
@@ -273,9 +363,10 @@
     "overdue": "Zahlung überfällig",
     "statusPaid": "Bezahlt",
     "statusOpen": "Offen",
+    "statusOverdue": "Überfällig",
     "statusCancelled": "Storniert",
     "statusRefundPending": "Rückzahlung offen",
-    "statusRefunded": "Erstattet am {date}",
+    "statusRefunded": "Erstattet {date}",
     "statusRefundedShort": "Erstattet",
     "dispatchedByPost": "Per Post versendet am {date}",
     "dispatchedByEmail": "Per E-Mail versendet am {date}",
@@ -289,6 +380,7 @@
       "modalWarning": "<strong>Wichtig:</strong> Es können nur Rechnungen gelöscht werden, die Sie selbst erstellt haben.",
       "cancel": "Abbrechen",
       "confirm": "Löschen",
+      "close": "Schließen",
       "deleting": "Lösche...",
       "success": "Rechnung gelöscht!",
       "error": "Fehler beim Löschen der Rechnung"
@@ -308,10 +400,17 @@
       "secondDunning": "2. Mahnung",
       "sendInvoice": "Rechnung senden",
       "sendDunning": "Mahnung senden",
+      "send": "Senden",
+      "attached": "PDF-Dokument angehängt",
+      "to": "Empfänger E-Mail",
+      "subject": "Betreff",
+      "message": "Nachricht",
+      "close": "Schließen",
       "cancel": "Abbrechen",
       "sent": "VERSENDET",
       "stepInvoice": "Rechnung",
       "stepReminder": "Zahlungserinnerung",
+      "stepReminderShort": "Erinnerung",
       "stepFirstDunning": "1. Mahnung",
       "stepSecondDunning": "2. Mahnung",
       "invoiceSubject": "Rechnung {number}",
@@ -324,7 +423,6 @@
       "secondDunningMessage": "Sehr geehrte Damen und Herren,\n\nwir haben bisher leider noch keinen Zahlungseingang für die Rechnung {number} festgestellt. Bitte begleichen Sie die offene Forderung umgehend, um weitere Maßnahmen zu vermeiden.\n\nMit freundlichen Grüßen"
     },
     "pdfLoading": {
-      "label": "PDF wird erstellt",
       "text": "PDF wird erstellt...",
       "helper": "Bitte warten, dies kann einige Sekunden dauern."
     },
@@ -434,6 +532,7 @@
     },
     "statistics": {
       "title": "Umsatzübersicht",
+      "loading": "Statistik wird geladen...",
       "totalRevenue": "Gesamtumsatz",
       "pendingAmount": "Offene Beträge",
       "overdueAmount": "Überfällig",
@@ -443,6 +542,7 @@
       "additionalInfo": "Zusätzliche Informationen zu {label}",
       "paid": "Bezahlt",
       "open": "Offen",
+      "chartLoading": "Diagramm wird geladen...",
       "chartLoadError": "Das Diagramm konnte nicht geladen werden.",
       "chartRetry": "Erneut versuchen",
       "rangeLabel": "Zeitraum",
@@ -455,6 +555,7 @@
       "nextMonths": "Nächste Monate"
     },
     "members": {
+      "loading": "Mitglieder werden geladen...",
       "empty": "Bisher gibt es keine weiteren Mitglieder in Ihrer Organisation. Sie können neue Mitglieder <link>hier einladen</link>.",
       "admin": "Administrator",
       "member": "Mitglied",
@@ -486,7 +587,7 @@
       "revokeTitle": "Einladung widerrufen",
       "revokeDescription": "Soll die Einladung wirklich widerrufen werden?",
       "revokeConfirm": "Widerrufen",
-      "loading": "Lade...",
+      "loading": "Einladungen werden geladen...",
       "empty": "Keine Einladungen gefunden"
     },
     "nameForm": {
@@ -554,10 +655,40 @@
     }
   },
   "mainPage": {
+    "loading": "Firmendaten werden geladen...",
     "welcome": "Willkommen, {userName}!",
     "description": "Sie können entweder ein neues Unternehmen erstellen oder auf eine Einladung warten, um einer bestehenden Organisation beizutreten.",
     "note": "<strong>Hinweis:</strong> Wenn Sie ein eigenes Unternehmen erstellen, können Sie mit diesem Konto später keiner anderen Organisation mehr beitreten.",
     "enterCompanyData": "Bitte geben Sie zunächst Ihre Unternehmensdaten ein, um mit der Rechnungserstellung fortzufahren."
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "loading": "Dashboard wird geladen...",
+    "error": "Dashboard konnte nicht geladen werden.",
+    "newInvoice": "Neue Rechnung",
+    "open": "Offene Forderungen",
+    "overdue": "Überfällig",
+    "drafts": "Entwürfe",
+    "refundPending": "Rückzahlung offen",
+    "invoiceCount": "{count, plural, one {# Rechnung} other {# Rechnungen}}",
+    "stornoCount": "{count, plural, one {# Storno} other {# Stornos}}",
+    "draftHint": "Noch nicht versendet",
+    "nothingToSend": "Alles versendet",
+    "nothingToRefund": "Nichts offen",
+    "overdueTitle": "Überfällige Rechnungen",
+    "showAllOverdue": "Alle anzeigen",
+    "recentTitle": "Letzte Rechnungen",
+    "showAllInvoices": "Alle Rechnungen",
+    "statusOverdue": "Überfällig",
+    "statusOpen": "Offen",
+    "statusPaid": "Bezahlt",
+    "statusCancelled": "Storniert",
+    "statusStorno": "Storno",
+    "statusRefunded": "Erstattet",
+    "statusRefundPending": "Rückzahlung offen",
+    "welcomeTitle": "Noch keine Rechnungen",
+    "welcomeText": "Erstellen Sie Ihre erste Rechnung, dann sehen Sie hier offene Beträge und überfällige Zahlungen.",
+    "firstInvoice": "Erste Rechnung erstellen"
   },
   "emailSetting": {
     "disabled": "Der E-Mail-Versand ist derzeit deaktiviert. Sie können ihn in den <link>Einstellungen aktivieren</link>.",
@@ -567,11 +698,8 @@
   "inviteWarning": {
     "title": "Einladung vorhanden",
     "message": "Ihnen wurde bereits eine Einladung zu einer Organisation gesendet.<br/><br/>Wenn Sie jetzt eine eigene Firma erstellen, können Sie dieser Organisation später <strong>nicht mehr beitreten</strong>.",
-    "understood": "Verstanden"
-  },
-  "startLoading": {
-    "title": "Lade Unternehmensdaten",
-    "helper": "Bitte warten, dies kann einige Sekunden dauern."
+    "understood": "Verstanden",
+    "close": "Schließen"
   },
   "confirmationModal": {
     "confirm": "Bestätigen",
@@ -598,6 +726,7 @@
       "adminRole": "Admin",
       "userRole": "User",
       "noUsers": "Keine Benutzer gefunden",
+      "loading": "Benutzer werden geladen...",
       "loadError": "Benutzer konnten nicht geladen werden",
       "myAccount": "Mein Konto",
       "bannedUntil": "Gesperrt bis {date}",
@@ -648,6 +777,7 @@
   },
   "logs": {
     "loading": "Lade...",
+    "loadingList": "Aktivitäten werden geladen...",
     "empty": "Keine Aktivitäten vorhanden",
     "loadMore": "Mehr laden",
     "unknownAction": "Unbekannte Aktion",

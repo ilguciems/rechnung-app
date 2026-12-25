@@ -2,7 +2,7 @@
 import { useAtom } from "jotai";
 import { Bell, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useOnClickOutside } from "@/hooks";
 import { notificationsAtom, unreadCountAtom } from "@/store/notifications";
 
@@ -34,6 +34,20 @@ export function NotificationBell() {
     buttonRef.current?.focus({ preventScroll: true });
   };
 
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+
+      setIsOpen(false);
+      buttonRef.current?.focus({ preventScroll: true });
+    };
+
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, [isOpen]);
+
   return (
     <div className="relative" ref={containerRef}>
       <button
@@ -54,7 +68,7 @@ export function NotificationBell() {
         {unreadCount > 0 && (
           <span
             aria-live="polite"
-            className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-medium text-white ring-2 ring-white dark:ring-gray-800"
+            className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-600 text-[10px] font-medium text-white ring-2 ring-white dark:ring-gray-800"
           >
             {unreadCount}
           </span>
@@ -77,7 +91,7 @@ export function NotificationBell() {
                 type="button"
                 aria-label={t("clearAll")}
                 onClick={handleClear}
-                className="cursor-pointer text-xs text-gray-400 transition-colors hover:text-black dark:text-gray-500 dark:hover:text-gray-200"
+                className="cursor-pointer text-xs text-gray-600 transition-colors hover:text-black dark:text-gray-300 dark:hover:text-gray-100"
               >
                 <span className="flex gap-0.5">
                   {t("clearAllButton")}
@@ -89,7 +103,7 @@ export function NotificationBell() {
 
           <ul className="max-h-96 overflow-y-auto">
             {notifications.length === 0 ? (
-              <li className="p-8 text-center text-sm text-gray-400 dark:text-gray-500">
+              <li className="p-8 text-center text-sm text-gray-600 dark:text-gray-300">
                 {t("empty")}
               </li>
             ) : (
@@ -102,14 +116,14 @@ export function NotificationBell() {
                     <p className="text-sm font-medium leading-tight text-gray-800 dark:text-gray-100">
                       {n.title}
                     </p>
-                    <span className="ml-2 whitespace-nowrap text-[10px] text-gray-400 dark:text-gray-500">
+                    <span className="ml-2 whitespace-nowrap text-[10px] text-gray-600 dark:text-gray-300">
                       {new Date(n.time).toLocaleTimeString([], {
                         hour: "2-digit",
                         minute: "2-digit",
                       })}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  <p className="mt-1 text-xs text-gray-600 dark:text-gray-300">
                     {n.description}
                   </p>
                 </li>

@@ -32,6 +32,7 @@ export function useSetInvoiceRefunded() {
       await queryClient.invalidateQueries({
         predicate: (query) =>
           query.queryKey[0] === "invoices" ||
+          query.queryKey[0] === "dashboard" ||
           query.queryKey[0] === "organization-logs",
       });
       toast.success("Rückzahlung gespeichert!");

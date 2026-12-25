@@ -1,13 +1,56 @@
 import { createHash } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { E2E_BASE_URL } from "./env";
+import { signIn } from "./helpers/auth";
 import { queryDb } from "./helpers/db";
+import { createCompany } from "./helpers/org";
 import { prepareInvoice } from "./helpers/setup";
 import { downloadInvoiceFile } from "./helpers/ui";
+import { createVerifiedUser, type E2eUser } from "./helpers/users";
 
 function sha256(bytes: Buffer) {
   return createHash("sha256").update(bytes).digest("hex");
 }
+
+test("a new invoice can be created from its own route and returns to the list", async ({
+  page,
+}) => {
+  const user: E2eUser = {
+    name: "E2E Formular",
+    email: "invoice-form@e2e.test",
+    password: "E2e-passwort-21",
+  };
+
+  await createVerifiedUser(user);
+  await signIn(page, user.email, user.password);
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await createCompany(page.request, { eInvoiceEnabled: false });
+
+  await page.goto("/invoices");
+  await expect(
+    page.getByRole("heading", { name: "Gespeicherte Rechnungen" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Neue Rechnung" }).click();
+  await expect(page).toHaveURL(/\/invoices\/new$/);
+
+  await page.getByLabel("Kundenname / Firmenname").fill("Formular Kunde GmbH");
+  await page.getByLabel("Strasse").fill("Kundenstraße");
+  await page.getByLabel("Hausnummer").fill("9");
+  await page.getByLabel("PLZ").fill("20095");
+  await page.getByLabel("Ort").fill("Hamburg");
+  await page.getByLabel("Warenbeschreibung").fill("Formular Beratung");
+  await page.getByLabel("Preis").fill("100");
+  await page.getByRole("button", { name: "Speichern" }).click();
+
+  await expect(page).toHaveURL(/\/invoices$/);
+  await expect(page.getByText(/Formular Kunde GmbH/)).toBeVisible();
+
+  const [created] = await queryDb<{ invoiceNumber: string }>(
+    'SELECT "invoiceNumber" FROM invoice WHERE "customerName" = $1',
+    ["Formular Kunde GmbH"],
+  );
+  await expect(page.getByText(created.invoiceNumber)).toBeVisible();
+});
 
 test("the first PDF download archives the document and later downloads serve the same bytes", async ({
   page,

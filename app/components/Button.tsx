@@ -1,84 +1,144 @@
+import { Loader2 } from "lucide-react";
 import Link from "next/link";
+import type { ComponentProps } from "react";
 
-type ButtonVariant = "primary" | "secondary" | "danger" | "info";
+export type ButtonVariant =
+  "primary" | "secondary" | "ghost" | "danger" | "danger-ghost";
+export type ButtonSize = "sm" | "md" | "lg" | "icon";
 
-type ButtonSize = "small" | "medium" | "full" | "large";
+const baseClasses =
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50";
 
-type ButtonType = "submit" | "button";
+const variantClasses: Record<ButtonVariant, string> = {
+  primary:
+    "bg-gray-950 text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200",
+  secondary:
+    "border border-gray-300 bg-white text-gray-900 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700",
+  ghost:
+    "text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800",
+  danger: "bg-red-600 text-white hover:bg-red-700",
+  "danger-ghost":
+    "text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/40",
+};
 
-type ButtonProps = {
-  children: React.ReactNode;
+const sizeClasses: Record<ButtonSize, string> = {
+  sm: "h-8 px-3 text-xs",
+  md: "h-10 px-4 text-sm",
+  lg: "h-12 px-6 text-base",
+  icon: "h-10 w-10",
+};
+
+type ButtonStyleOptions = {
   variant?: ButtonVariant;
   size?: ButtonSize;
-  type?: ButtonType;
-  disabled?: boolean;
-  onClick?: () => void;
+  fullWidth?: boolean;
+  className?: string;
+};
+
+export function buttonClasses({
+  variant = "primary",
+  size = "md",
+  fullWidth = false,
+  className = "",
+}: ButtonStyleOptions = {}) {
+  return [
+    baseClasses,
+    variantClasses[variant],
+    sizeClasses[size],
+    fullWidth ? "w-full" : "",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+type ButtonProps = Omit<ComponentProps<"button">, "type"> & {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  type?: "submit" | "button";
+  fullWidth?: boolean;
+  loading?: boolean;
 };
 
 export function Button({
   children,
   variant = "primary",
-  size = "medium",
+  size = "md",
   type = "button",
+  fullWidth = false,
+  loading = false,
   disabled = false,
-  onClick,
+  className,
+  ...rest
 }: ButtonProps) {
-  const variantClasses = {
-    primary: `bg-gray-950 dark:bg-white text-white dark:text-black hover:bg-gray-800 dark:hover:bg-gray-200`,
-    secondary: `bg-gray-600 text-white hover:bg-gray-700`,
-    danger: `bg-red-600 text-white hover:bg-red-700`,
-    info: `bg-blue-500 text-white hover:bg-blue-600`,
-  };
-
-  const sizeClasses = {
-    small: "text-sm py-1 px-2",
-    medium: "text-base py-2 px-4",
-    full: "w-full",
-    large: "text-lg py-3 px-6",
-  };
-
-  const baseClasses = `rounded-md font-medium transition-colors duration-300 py-2 px-4 rounded-md font-medium text-sm transition-colors duration-200 cursor-pointer 
-  ${disabled ? "opacity-50 cursor-not-allowed!" : ""}`;
-
-  const classes = `${baseClasses} ${variantClasses[variant]} ${sizeClasses[size]}`;
   return (
     <button
       type={type}
-      className={classes}
-      disabled={disabled}
-      onClick={onClick}
+      className={buttonClasses({ variant, size, fullWidth, className })}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      {...rest}
     >
-      {children}
+      <span className="relative inline-flex items-center justify-center">
+        <span
+          className={`inline-flex items-center justify-center gap-2 ${
+            loading ? "opacity-0" : ""
+          }`}
+        >
+          {children}
+        </span>
+        {loading && (
+          <Loader2
+            className="absolute inset-0 m-auto h-4 w-4 animate-spin motion-reduce:animate-none"
+            aria-hidden="true"
+          />
+        )}
+      </span>
     </button>
   );
 }
+
+type LinkButtonProps = Omit<ComponentProps<typeof Link>, "className"> & {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  fullWidth?: boolean;
+  className?: string;
+  disabled?: boolean;
+};
 
 export function LinkButton({
   children,
   href,
   variant = "primary",
-  size = "medium",
-}: ButtonProps & { href: string }) {
-  const variantClasses = {
-    primary: `py-2 px-4 rounded-md font-medium text-sm transition-colors duration-200 cursor-pointer bg-gray-950 dark:bg-white text-white dark:text-black hover:bg-gray-800 dark:hover:bg-gray-200`,
-    secondary: `py-2 px-4 rounded-md font-medium text-sm transition-colors text-center duration-200
-                               bg-gray-100 text-gray-900 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700`,
-    danger: `py-2 px-4 rounded-md font-medium text-sm transition-colors duration-200 cursor-pointer bg-red-600 text-white hover:bg-red-700`,
-    info: `py-2 px-4 rounded-md font-medium text-sm transition-colors duration-200 cursor-pointer bg-blue-500 text-white hover:bg-blue-600`,
-  };
-
-  const sizeClasses = {
-    small: "text-sm py-1 px-2",
-    medium: "text-base py-2 px-4",
-    full: "w-full",
-    large: "text-lg py-3 px-6",
-  };
-
-  const baseClasses = "rounded-md font-medium transition-colors duration-300";
-
-  const classes = `${baseClasses} ${variantClasses[variant]} ${sizeClasses[size]}`;
+  size = "md",
+  fullWidth = false,
+  disabled = false,
+  className = "",
+  onClick,
+  tabIndex,
+  ...rest
+}: LinkButtonProps) {
   return (
-    <Link href={href} className={classes}>
+    <Link
+      href={href}
+      aria-disabled={disabled || undefined}
+      tabIndex={disabled ? -1 : tabIndex}
+      className={buttonClasses({
+        variant,
+        size,
+        fullWidth,
+        className: `${disabled ? "pointer-events-none opacity-50" : ""} ${className}`,
+      })}
+      onClick={(event) => {
+        if (disabled) {
+          event.preventDefault();
+          return;
+        }
+
+        onClick?.(event);
+      }}
+      {...rest}
+    >
       {children}
     </Link>
   );

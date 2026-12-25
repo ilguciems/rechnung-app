@@ -1,6 +1,7 @@
 export const ROUTES = {
   COMPANY: "/api/company",
   COMPANY_LOGO: "/api/company/logo",
+  DASHBOARD: "/api/dashboard",
 
   INVOICES: "/api/invoices",
   INVOICES_LAST: "/api/invoices/last",

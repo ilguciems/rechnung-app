@@ -20,6 +20,12 @@ import { useCompany } from "./useCompany";
 import { useCompanyLogo } from "./useCompanyLogo";
 import { useCreateInvoice } from "./useCreateInvoice";
 import { useCreateStorno } from "./useCreateStorno";
+import {
+  type DashboardData,
+  type DashboardOverdueInvoice,
+  type DashboardRecentInvoice,
+  useDashboard,
+} from "./useDashboard";
 import { useDispatchInvoice } from "./useDispatchInvoice";
 import { useDownloadInvoicePdf } from "./useDownloadInvoicePdf";
 import { useDownloadInvoiceXml } from "./useDownloadInvoiceXml";
@@ -47,6 +53,9 @@ import { useUpdateInvoice } from "./useUpdateInvoice";
 
 export type {
   ChartDataType,
+  DashboardData,
+  DashboardOverdueInvoice,
+  DashboardRecentInvoice,
   EmailFormValues,
   InvoicePreviewData,
   StatsType,
@@ -62,6 +71,7 @@ export {
   useCompanyLogo,
   useCreateInvoice,
   useCreateStorno,
+  useDashboard,
   useDispatchInvoice,
   useDownloadInvoicePdf,
   useDownloadInvoiceXml,

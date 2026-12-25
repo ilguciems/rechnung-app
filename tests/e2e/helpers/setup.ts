@@ -20,12 +20,12 @@ export async function prepareInvoice(
 ): Promise<E2eInvoice> {
   await createVerifiedUser(user);
   await signIn(page, user.email, user.password);
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/onboarding$/);
 
   await createCompany(page.request, companyOverrides);
   const invoice = await createInvoice(page.request, invoiceOverrides);
 
-  await page.goto("/");
+  await page.goto("/invoices");
   await expect(
     page.getByRole("heading", { name: "Gespeicherte Rechnungen" }),
   ).toBeVisible();

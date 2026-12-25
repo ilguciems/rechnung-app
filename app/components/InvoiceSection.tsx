@@ -1,11 +1,12 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowUp } from "lucide-react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { useAuth, useCompany, useCreateInvoice, useMailStatus } from "@/hooks";
+import { APP_ROUTES } from "@/lib/app-routes";
 import { DEFAULT_COUNTRY } from "@/lib/countries";
 import { DEFAULT_ELECTRONIC_ADDRESS_SCHEME } from "@/lib/einvoice/electronic-address";
 import {
@@ -15,9 +16,11 @@ import {
 import { DEFAULT_TAX_TREATMENT } from "@/lib/tax-treatment";
 import { DEFAULT_UNIT_CODE } from "@/lib/units";
 import { type Company, type Invoice, invoiceSchemaFor } from "@/lib/zod-schema";
+import { Button } from "./Button";
 import EmailSettingHint from "./EmailSettingHint";
 import { defaultItemTaxRate, InvoiceFields } from "./InvoiceFields";
 import { SelectField } from "./SelectField";
+import { cardClass } from "./surface";
 
 /**
  * A blank invoice form. The customer checkbox starts from the company's
@@ -54,13 +57,19 @@ const defaultInvoiceValues = (company?: Company | null): Partial<Invoice> => ({
   ],
 });
 
-export default function InvoiceSection() {
+export default function InvoiceSection({
+  company: companyProp,
+  onCreated,
+}: {
+  company?: Company;
+  onCreated?: () => void;
+} = {}) {
   const t = useTranslations("invoice");
-  const { data: company } = useCompany();
-  const { isOrgAdmin, orgRole, orgId } = useAuth();
+  const { data: fetchedCompany } = useCompany();
+  const company = companyProp ?? fetchedCompany;
+  const { isOrgAdmin, orgId } = useAuth();
   const { data: mailStatus, isLoading: isMailStatusLoading } = useMailStatus();
 
-  const invoiceFormRef = useRef<HTMLDivElement | null>(null);
   const canSendEmail = mailStatus?.canSendEmail ?? false;
 
   const invoiceSchema = useMemo(
@@ -68,41 +77,30 @@ export default function InvoiceSection() {
     [canSendEmail, t],
   );
 
-  useEffect(() => {
-    if (company) {
-      const timer = setTimeout(() => {
-        invoiceFormRef.current?.scrollIntoView({
-          behavior: "smooth",
-          block: "start",
-        });
-      }, 100);
-      return () => clearTimeout(timer);
-    }
-  }, [company]);
-
   const {
     register,
     handleSubmit,
     control,
-    formState: { errors },
+    formState: { errors, isDirty },
     reset,
     setValue,
     setFocus,
     watch,
   } = useForm<Invoice>({
     resolver: zodResolver(invoiceSchema),
-    defaultValues: defaultInvoiceValues(),
+    defaultValues: defaultInvoiceValues(companyProp),
   });
 
   useEffect(() => {
-    if (!company) return;
+    if (companyProp || !fetchedCompany || isDirty) return;
 
+    reset(defaultInvoiceValues(fetchedCompany));
+  }, [companyProp, fetchedCompany, isDirty, reset]);
+
+  const createInvoice = useCreateInvoice(() => {
     reset(defaultInvoiceValues(company));
-  }, [company, reset]);
-
-  const createInvoice = useCreateInvoice(() =>
-    reset(defaultInvoiceValues(company)),
-  );
+    onCreated?.();
+  });
 
   const paidAtIssue = watch("paidAtIssue");
 
@@ -121,35 +119,20 @@ export default function InvoiceSection() {
     createInvoice.mutate(payload);
   };
 
-  /* 
-  When creating a new company, the user automatically becomes the organization admin, 
-  but orgRole is not yet set by the hook during the first rendering,
-  so orgRole is set to null and isOrgAdmin is set to false.
-  In all other cases, the role is always present at the time of rendering.
-  */
-  const canEdit = !orgRole || isOrgAdmin; //TODO: probably a better way to do this
-
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <div className="py-6" ref={invoiceFormRef} />
-      <div className="space-y-4 rounded-xl bg-gray-100 p-4 shadow dark:bg-gray-950 dark:text-white">
+      <div className={`${cardClass} space-y-4`}>
         {!canSendEmail && isOrgAdmin && !isMailStatusLoading && (
           <EmailSettingHint id={orgId} />
         )}
-        <div className="flex flex-col justify-between gap-3 pt-3 sm:flex-row">
-          <h2 className="order-last text-xl font-semibold sm:order-first">
-            {t("newTitle")}
-          </h2>
-          <button
-            type="button"
-            className="underline hover:cursor-pointer hover:decoration-0"
-            onClick={() => scrollTo({ top: 0, behavior: "smooth" })}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
+          <h2 className="text-xl font-semibold">{t("newTitle")}</h2>
+          <Link
+            href={APP_ROUTES.INVOICES}
+            className="text-sm underline hover:decoration-0"
           >
-            <span className="flex">
-              {canEdit ? t("editCompany") : t("viewCompany")}
-              <ArrowUp className="ml-1" />
-            </span>
-          </button>
+            {t("backToList")}
+          </Link>
         </div>
         <InvoiceFields
           control={control}
@@ -170,7 +153,7 @@ export default function InvoiceSection() {
             />
             <span>{t("paidAtIssue")}</span>
           </label>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
             {t("paidAtIssueHint")}
           </p>
           {paidAtIssue && (
@@ -193,13 +176,14 @@ export default function InvoiceSection() {
           )}
         </div>
 
-        <button
+        <Button
           type="submit"
-          className="mt-4 block w-full cursor-pointer rounded bg-blue-600 py-2 text-white hover:bg-blue-700"
-          disabled={createInvoice.isPending}
+          fullWidth
+          loading={createInvoice.isPending}
+          className="mt-4"
         >
-          {createInvoice.isPending ? t("saving") : t("save")}
-        </button>
+          {t("save")}
+        </Button>
       </div>
     </form>
   );

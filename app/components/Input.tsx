@@ -13,12 +13,15 @@ import {
 } from "react-hook-form";
 import { formatIbanInput } from "@/lib/iban-utils";
 import { formatPhone } from "@/lib/phone-utils";
+import { fieldLabelClass, insetFieldLabelClass } from "./surface";
 
 type InputProps<T extends FieldValues> = {
   name: Path<T>;
   label: string;
   className?: string;
   bgWhite?: boolean;
+  /** Places the floating label on an inset card (dark:bg-gray-950). */
+  bgInset?: boolean;
   register: UseFormRegister<T>;
   setValue?: UseFormSetValue<T>;
   errors: FieldErrors<T>;
@@ -38,6 +41,7 @@ type InputProps<T extends FieldValues> = {
   type?: "text" | "email" | "iban" | "number" | "password" | "phone" | "date";
   placeholder?: string;
   step?: string;
+  disabled?: boolean;
   inputMode?:
     | "text"
     | "email"
@@ -64,12 +68,15 @@ export default function Input<T extends FieldValues>({
   placeholder,
   inputMode = "text",
   step = undefined,
-  bgWhite = false,
+  disabled = false,
+  bgWhite: _bgWhite = false,
+  bgInset = false,
   ...props
 }: InputProps<T>) {
   const [showPassword, setShowPassword] = useState(false);
   const errorMessage =
     errorOverride ?? (get(errors, name) as FieldError | undefined)?.message;
+  const messageId = `${name}-message`;
 
   const { onChange, onBlur, ...rest } = register(name, {
     valueAsNumber: type === "number" || inputMode === "decimal",
@@ -118,9 +125,13 @@ export default function Input<T extends FieldValues>({
     <div className={`grid content-start relative ${className ?? ""}`}>
       <label
         htmlFor={name}
-        className={`text-xs text-gray-700 px-2 absolute -top-2 left-2 z-10 ${
-          bgWhite ? "bg-white" : "bg-gray-100"
-        } dark:bg-gray-950 dark:text-white`}
+        className={`absolute -top-2 left-2 z-10 px-2 text-xs ${
+          bgInset ? insetFieldLabelClass : fieldLabelClass
+        } ${
+          errorMessage
+            ? "text-red-700 dark:text-red-400"
+            : "text-gray-700 dark:text-white"
+        }`}
       >
         {label}
       </label>
@@ -133,13 +144,20 @@ export default function Input<T extends FieldValues>({
           {...props}
           inputMode={inputMode}
           step={step}
+          disabled={disabled}
           onChange={handleChange}
           onBlur={handleBlur}
-          className={`border p-2 rounded w-full 
-          ${errorMessage ? "border-red-500" : "border-gray-300"}
+          aria-invalid={errorMessage ? true : undefined}
+          aria-describedby={errorMessage || hint ? messageId : undefined}
+          className={`border p-2 rounded-lg w-full disabled:cursor-not-allowed disabled:opacity-60 
+          ${
+            errorMessage
+              ? "border-red-500 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500 dark:border-red-400 dark:focus:border-red-400"
+              : "border-gray-300 dark:border-gray-700"
+          }
           ${isPassword ? "pr-10" : ""}
           ${type === "date" ? "dark:scheme-dark" : ""}
-          dark:bg-gray-950 dark:text-white dark:border-gray-700 dark:placeholder:text-gray-500
+          dark:bg-gray-950 dark:text-white dark:placeholder:text-gray-500
           `}
         />
 
@@ -147,7 +165,8 @@ export default function Input<T extends FieldValues>({
           <button
             type="button"
             onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none dark:text-gray-400 dark:hover:text-gray-200"
+            disabled={disabled}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:text-gray-400 dark:hover:text-gray-200"
             aria-label={
               showPassword ? "Passwort verbergen" : "Passwort anzeigen"
             }
@@ -161,9 +180,11 @@ export default function Input<T extends FieldValues>({
         )}
       </div>
       <p
-        id={hint ? `${name}-hint` : undefined}
+        id={messageId}
         className={`min-h-4 text-xs mt-1 ${
-          errorMessage ? "text-red-500" : "text-gray-600 dark:text-gray-400"
+          errorMessage
+            ? "text-red-700 dark:text-red-400"
+            : "text-gray-600 dark:text-gray-400"
         }`}
       >
         {errorMessage || hint || ""}

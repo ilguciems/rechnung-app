@@ -7,6 +7,7 @@ import { logActivity } from "@/lib/activity-log";
 import { auth } from "@/lib/auth";
 import diffObjects from "@/lib/diff-objects";
 import { eInvoiceReadiness } from "@/lib/einvoice/readiness";
+import { getUserLogoUrl } from "@/lib/logo-url";
 import { toCompanyAmounts } from "@/lib/money";
 import { prisma } from "@/lib/prisma-client";
 import { companyCreateSchema, companyPayloadSchema } from "@/lib/zod-schema";
@@ -71,6 +72,11 @@ export async function POST(req: Request) {
       );
     }
 
+    // A logo uploaded on onboarding already lives under a timestamped
+    // /api/assets URL; keep pointing at it instead of inventing a legacy path
+    // that was never written.
+    const logoUrl = await getUserLogoUrl(userId);
+
     // Transaction
     const result = await prisma.$transaction(async (tx) => {
       // Organization
@@ -95,7 +101,7 @@ export async function POST(req: Request) {
       const company = await tx.company.create({
         data: {
           ...data,
-          logoUrl: `/assets/logo_${userId}.png`,
+          logoUrl,
         },
       });
 

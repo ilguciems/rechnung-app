@@ -35,6 +35,7 @@ export function useCreateStorno(invoiceId: string, onSuccess?: () => void) {
       void queryClient.invalidateQueries({
         predicate: (query) =>
           query.queryKey[0] === "invoices" ||
+          query.queryKey[0] === "dashboard" ||
           query.queryKey[0] === "organization-logs" ||
           query.queryKey[0] === "organization-stats" ||
           query.queryKey[0] === "storno-preview",

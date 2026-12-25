@@ -41,10 +41,37 @@
       `Header` (brand, status and settings) and `main`
     - `SessionTimerUI`, `Toaster`
 
+**Routes**
+
+- `app/(app)/layout.tsx` guards the routes that need an organization and a company:
+  `/` (dashboard), `/invoices` (list), `/invoices/new` (new invoice form), `/company`
+  and `/company/logo` (read-only company view for every role; admins get a
+  «Bearbeiten» button that opens `?edit=1` and a logo action that opens the upload page,
+  members never leave the read-only view). Leaving edit mode with unsaved changes asks
+  for confirmation; saving an edit first opens a confirmation modal with the changed
+  fields (before → after) and a warning that only new invoices pick the data up.
+  A logged-in account without a company is sent to
+  `/onboarding`; a global admin without a company goes to `/admin`. The root page
+  still redirects global admins to `/admin`.
+- `app/(app)/page.tsx` — the dashboard: `DashboardSection` renders the summary
+  cards, the overdue list and the recent documents from `GET /api/dashboard`
+  (`app/api/dashboard/route.ts`). Receivables are dispatched open invoices plus
+  any partial storno; unsent drafts are counted separately. The Mahnwesen rule
+  lives in `lib/invoice-overdue.ts` and is shared by the list, the statistics
+  endpoint and the dashboard; `overdueInvoiceWhere` expresses the same rule as a
+  Prisma filter for paging.
+- `app/onboarding/page.tsx` renders the company form, the pending-invite warning and
+  the welcome box. Saving the first company redirects to `/invoices/new`; creating an
+  invoice redirects back to `/invoices`. The list links to the form with «Neue Rechnung».
+- A member without editor rights sees `MemberCompanyView` on `/company`; the API keeps
+  enforcing the admin role. Page paths live in `lib/app-routes.ts`.
+
 **Navigation**
 
-- `app/components/Header/nav-props.ts` resolves the role flags once; `NavItems` renders the
-  same entries for the sidebar and the mobile menu, so a new destination is added in one place
+- `app/components/Header/nav-props.ts` resolves the role flags and company id once; `NavItems`
+  renders the same entries for the sidebar and the mobile menu, so a new destination is added
+  in one place. While no company exists, Dashboard/Rechnungen/Unternehmen are hidden and
+  "Firma einrichten" links to `/onboarding`; the profile page shows the same call to action.
 - the sidebar takes over from `lg` (1024px); below that the header keeps the brand and the
   `MobileMenu` (hamburger) — that is why the menu hides at `lg:hidden`, not `md:hidden`
 - the header is a plain `div`, not a `nav`: the single navigation landmark is the sidebar

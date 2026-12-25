@@ -3,7 +3,11 @@ import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Fragment, useState } from "react";
 import { ConfirmationModal } from "@/app/components";
+import { Skeleton } from "@/app/components/Skeleton";
+import { cardClass } from "@/app/components/surface";
 import { usePendingInvitations } from "@/hooks";
+
+const INVITATION_SKELETON_KEYS = ["invite-1", "invite-2", "invite-3"];
 
 function isExpired(expiresAt: string) {
   return new Date(expiresAt).getTime() < Date.now();
@@ -35,7 +39,32 @@ export default function PendingInvitationsList() {
     revokeInvitation,
   } = usePendingInvitations();
 
-  if (isLoading) return <div>{t("loading")}</div>;
+  if (isLoading) {
+    return (
+      <div aria-busy="true" className={cardClass}>
+        <span role="status" className="sr-only">
+          {t("loading")}
+        </span>
+        <Skeleton className="mb-6 h-8 w-56" />
+        <div className="space-y-3">
+          {INVITATION_SKELETON_KEYS.map((key) => (
+            <div
+              key={key}
+              className="flex items-center justify-between gap-4 border-b border-gray-200 pb-3 last:border-b-0 dark:border-gray-700"
+            >
+              <div className="flex flex-col gap-2">
+                <Skeleton className="h-4 w-44" />
+                <Skeleton className="h-3 w-20" />
+              </div>
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-4 w-20" />
+              <Skeleton className="h-8 w-8" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   if (!invitations) return <div>{t("empty")}</div>;
 
@@ -45,9 +74,9 @@ export default function PendingInvitationsList() {
   };
 
   return (
-    <div className="border border-gray-100 p-4 rounded-xl mt-2 dark:bg-gray-950 dark:border-gray-700">
+    <div className={cardClass}>
       <h2 className="text-2xl mb-6">{t("pending")}</h2>
-      <div className="grid grid-cols-5 px-4 py-2 text-xs text-gray-500 dark:text-gray-400 border-b">
+      <div className="grid grid-cols-5 border-b border-gray-200 py-2 text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
         <span className="col-span-3 sm:col-span-2">{t("email")}</span>
         <span className="col-span-2 sm:col-span-1 text-right sm:text-left">
           {t("status")}
@@ -63,7 +92,7 @@ export default function PendingInvitationsList() {
 
         return (
           <Fragment key={id}>
-            <div className="grid grid-cols-5 px-4 py-3 items-center border-b border-gray-300 last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-900">
+            <div className="grid grid-cols-5 items-center border-b border-gray-200 py-3 last:border-b-0 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800">
               <div className="col-span-3 sm:col-span-2 gap-1">
                 <div className="text-sm font-medium">{email}</div>
                 <div className="text-xs text-gray-400">
@@ -101,6 +130,7 @@ export default function PendingInvitationsList() {
               isOpen={isModalOpen}
               onClose={() => setIsModalOpen(false)}
               onConfirm={() => handleRevoke(id)}
+              tone="danger"
               title={t("revokeTitle")}
               description={t("revokeDescription")}
               confirmText={t("revokeConfirm")}

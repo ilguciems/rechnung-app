@@ -18,6 +18,7 @@ import {
   getCountryName,
   matchesCountry,
 } from "@/lib/countries";
+import { fieldLabelClass, insetFieldLabelClass } from "./surface";
 
 type CountrySelectProps<T extends FieldValues> = {
   name: Path<T>;
@@ -26,6 +27,7 @@ type CountrySelectProps<T extends FieldValues> = {
   setValue: UseFormSetValue<T>;
   errors: FieldErrors<T>;
   bgWhite?: boolean;
+  bgInset?: boolean;
   className?: string;
 };
 
@@ -43,7 +45,8 @@ export function CountrySelect<T extends FieldValues>({
   control,
   setValue,
   errors,
-  bgWhite = false,
+  bgWhite: _bgWhite = false,
+  bgInset = false,
   className = "",
 }: CountrySelectProps<T>) {
   const value = useWatch({ control, name }) as string | undefined;
@@ -128,9 +131,13 @@ export function CountrySelect<T extends FieldValues>({
     <div ref={containerRef} className={`grid relative ${className}`}>
       <label
         htmlFor={name}
-        className={`text-xs text-gray-700 px-2 absolute -top-2 left-2 ${
-          bgWhite ? "bg-white" : "bg-gray-100"
-        } dark:bg-gray-950 dark:text-white z-10`}
+        className={`absolute -top-2 left-2 z-10 px-2 text-xs ${
+          bgInset ? insetFieldLabelClass : fieldLabelClass
+        } ${
+          errorMessage
+            ? "text-red-700 dark:text-red-400"
+            : "text-gray-700 dark:text-white"
+        }`}
       >
         {label}
       </label>
@@ -192,9 +199,11 @@ export function CountrySelect<T extends FieldValues>({
             setQuery(current);
           }
         }}
-        className={`border p-2 rounded w-full ${
-          errorMessage ? "border-red-500" : "border-gray-300"
-        } dark:bg-gray-950 dark:text-white dark:border-gray-700`}
+        className={`border p-2 rounded-lg w-full ${
+          errorMessage
+            ? "border-red-500 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500 dark:border-red-400 dark:focus:border-red-400"
+            : "border-gray-300 dark:border-gray-700"
+        } dark:bg-gray-950 dark:text-white`}
       />
 
       {open && options.length > 0 && (
@@ -203,7 +212,7 @@ export function CountrySelect<T extends FieldValues>({
           role="listbox"
           aria-label={label}
           ref={listRef}
-          className="absolute z-20 mt-11 max-h-60 w-full overflow-auto rounded border border-gray-300 bg-gray-100 text-sm text-black shadow-md dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100"
+          className="absolute z-20 mt-11 max-h-60 w-full overflow-auto rounded-lg border border-gray-300 bg-white text-sm text-black shadow-md dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
         >
           {options.map((country, index) => (
             <div
@@ -230,7 +239,10 @@ export function CountrySelect<T extends FieldValues>({
         </div>
       )}
 
-      <p id={`${name}-error`} className="h-4 text-xs text-red-500 mt-1">
+      <p
+        id={`${name}-error`}
+        className="h-4 text-xs text-red-700 dark:text-red-400 mt-1"
+      >
         {errorMessage ?? ""}
       </p>
     </div>

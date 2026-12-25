@@ -210,9 +210,10 @@ describe("InvoicesListSection refund date", () => {
     renderList();
 
     const row = await openRefundAction();
-    expect(
-      within(row).getByText("Erstattet am 21.12.2026"),
-    ).toBeInTheDocument();
+    const refund = within(row).getByText("Erstattet 21.12.2026");
+    expect(row).toHaveClass("min-h-[11.875rem]");
+    expect(refund.closest("p")).toHaveClass("line-clamp-3");
+    expect(refund).toBeInTheDocument();
     expect(
       within(row).queryByText("Rückzahlung offen"),
     ).not.toBeInTheDocument();
@@ -254,7 +255,7 @@ describe("InvoicesListSection refund date", () => {
     expect(
       screen.queryByRole("menuitem", { name: "Rückzahlung erfasst" }),
     ).not.toBeInTheDocument();
-    expect(within(row).getByText("zur Rechnung INV-123")).toBeInTheDocument();
+    expect(within(row).getByText("zu INV-123")).toBeInTheDocument();
   });
 });
 
@@ -287,11 +288,17 @@ describe("InvoicesListSection filters", () => {
       within(status).getByRole("option", { name: "Bezahlt" }),
     ).toBeInTheDocument();
     expect(
+      within(status).getByRole("option", { name: "Überfällig" }),
+    ).toBeInTheDocument();
+    expect(
       within(status).queryByRole("option", { name: "Rückzahlung offen" }),
     ).not.toBeInTheDocument();
 
     await user.selectOptions(type, "storno");
 
+    expect(
+      within(status).queryByRole("option", { name: "Überfällig" }),
+    ).not.toBeInTheDocument();
     expect(
       within(status).getByRole("option", { name: "Rückzahlung offen" }),
     ).toBeInTheDocument();
@@ -379,7 +386,8 @@ describe("InvoicesListSection filters", () => {
 
     expect(list.tagName).toBe("UL");
     expect(list.children).toHaveLength(5);
-    expect(list.className).toContain("min-h-[42.25rem]");
+    expect(list.className).toContain("min-h-[62.375rem]");
+    expect(list.className).toContain("sm:min-h-[44.875rem]");
     expect(message).toHaveAttribute("role", "status");
     expect([...list.children].indexOf(card)).toBe(2);
 
@@ -389,6 +397,16 @@ describe("InvoicesListSection filters", () => {
     ) as HTMLElement;
     expect(placeholder).toHaveAttribute("aria-hidden", "true");
     expect(placeholder.className).toContain("border-dashed");
+  });
+
+  it("sends the overdue status filter picked from the dashboard", async () => {
+    const requests = captureRequests();
+
+    renderList({ searchParams: "?status=overdue" });
+    await screen.findByText("STO-2026-0001");
+
+    expect(screen.getByLabelText("Status")).toHaveValue("overdue");
+    expect(requests[0]).toContain("status=overdue");
   });
 
   it("opens custom date inputs on the current month and sends the picked day", async () => {

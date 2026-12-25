@@ -1,7 +1,14 @@
 "use client";
 
-import { BookText, ShieldUser, UserRoundCog } from "lucide-react";
+import {
+  BookText,
+  Building2,
+  LayoutDashboard,
+  ShieldUser,
+  UserRoundCog,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
+import { APP_ROUTES } from "@/lib/app-routes";
 import type { NavProps } from "../nav-props";
 import { NavLink } from "./NavLink";
 import { NavLinkGuard } from "./NavLinkGuard";
@@ -15,26 +22,52 @@ export function NavItems({
   variant,
   userId,
   orgId,
+  companyId,
   isGlobalAdmin,
   isOrgAdmin,
 }: Props) {
   const t = useTranslations("header");
+  const hasCompany = Boolean(orgId && companyId);
 
   return (
-    <>
-      <NavLinkGuard serverOrgId={orgId}>
-        {orgId && (
+    <NavLinkGuard serverOrgId={orgId} serverCompanyId={companyId}>
+      {hasCompany ? (
+        <>
           <NavLink
-            href="/"
+            href={APP_ROUTES.DASHBOARD}
+            title={t("dashboard")}
+            icon={<LayoutDashboard />}
+            text={t("dashboard")}
+            variant={variant}
+          />
+          <NavLink
+            href={APP_ROUTES.INVOICES}
             title={t("invoices")}
             icon={<BookText />}
             text={t("invoices")}
             variant={variant}
           />
-        )}
-      </NavLinkGuard>
+          <NavLink
+            href={APP_ROUTES.COMPANY}
+            title={t("company")}
+            icon={<Building2 />}
+            text={t("company")}
+            variant={variant}
+          />
+        </>
+      ) : (
+        !isGlobalAdmin && (
+          <NavLink
+            href={APP_ROUTES.ONBOARDING}
+            title={t("onboarding")}
+            icon={<Building2 />}
+            text={t("onboarding")}
+            variant={variant}
+          />
+        )
+      )}
       <NavLink
-        href={`/profile/${userId}`}
+        href={APP_ROUTES.PROFILE(userId)}
         title={t("profile")}
         icon={<UserRoundCog />}
         text={t("profile")}
@@ -42,22 +75,22 @@ export function NavItems({
       />
       {isGlobalAdmin && (
         <NavLink
-          href="/admin"
+          href={APP_ROUTES.ADMIN}
           title={t("adminGlobal")}
           icon={<ShieldUser />}
           text={t("adminGlobal")}
           variant={variant}
         />
       )}
-      {isOrgAdmin && (
+      {isOrgAdmin && orgId && (
         <NavLink
-          href={`/organization/${orgId}/admin`}
+          href={APP_ROUTES.ORGANIZATION_ADMIN(orgId)}
           title={t("adminOrg")}
           icon={<ShieldUser />}
           text={t("adminOrg")}
           variant={variant}
         />
       )}
-    </>
+    </NavLinkGuard>
   );
 }

@@ -59,6 +59,12 @@ test("the first registered user is verified and becomes the superadmin", async (
 
   await expect(page).toHaveURL(/\/admin$/);
   await expect(page.getByRole("tab", { name: "Benutzer" })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Administration" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Firma einrichten" }),
+  ).toHaveCount(0);
 });
 
 test("an expired timer cookie redirects to sign-in and clears the cookie", async ({

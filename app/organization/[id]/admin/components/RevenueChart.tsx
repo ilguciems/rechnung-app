@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/app/components/Button";
+import { Skeleton } from "@/app/components/Skeleton";
 import type { ChartDataType } from "@/hooks";
 import { describeChartWindow, getChartWindow } from "@/lib/chart-window";
 
@@ -15,6 +16,8 @@ type ChartLibrary =
   | { status: "loading" }
   | { status: "ready"; recharts: Recharts }
   | { status: "failed" };
+
+const CHART_BAR_HEIGHTS = ["40%", "70%", "45%", "80%", "30%", "60%"];
 
 const currencyFormatter = new Intl.NumberFormat(undefined, {
   style: "currency",
@@ -58,7 +61,26 @@ function ChartLoader({
     };
   }, []);
 
-  if (library.status === "loading") return null;
+  if (library.status === "loading") {
+    return (
+      <div role="status" aria-live="polite" className="h-full w-full">
+        <span className="sr-only">{t("chartLoading")}</span>
+        <div
+          aria-hidden="true"
+          className="flex h-full w-full items-end justify-between gap-4 px-6 pt-6"
+        >
+          {CHART_BAR_HEIGHTS.map((height, index) => (
+            <Skeleton
+              key={CHART_BAR_HEIGHTS[index]}
+              rounded="none"
+              className="w-full rounded-t-lg"
+              style={{ height }}
+            />
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   if (library.status === "failed") {
     return (
@@ -66,7 +88,7 @@ function ChartLoader({
         <p role="alert" className="text-sm text-gray-500 dark:text-gray-300">
           {t("chartLoadError")}
         </p>
-        <Button size="small" onClick={onRetry}>
+        <Button size="sm" onClick={onRetry}>
           {t("chartRetry")}
         </Button>
       </div>

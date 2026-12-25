@@ -6,10 +6,18 @@ import { useForm } from "react-hook-form";
 import toast from "react-hot-toast";
 import { useCompanyLogo } from "@/hooks";
 import { type UploadData, uploadSchema } from "@/lib/zod-schema";
+import { Button } from "../Button";
+import { Skeleton } from "../Skeleton";
+import { insetCardClass } from "../surface";
 import ImageWithFallback from "./ImageWithFallback";
 import { useUpload } from "./useUpload";
 
-export default function UploadLogoSection() {
+export default function UploadLogoSection({
+  onUploaded,
+}: {
+  /** Lets the caller leave the logo page as soon as the upload succeeded. */
+  onUploaded?: () => void;
+} = {}) {
   const t = useTranslations("uploadLogo");
   const {
     register,
@@ -28,7 +36,10 @@ export default function UploadLogoSection() {
 
   const onSubmit = (data: UploadData) => {
     upload(data.file[0], {
-      onSuccess: () => toast.success(t("uploadSuccess")),
+      onSuccess: () => {
+        toast.success(t("uploadSuccess"));
+        onUploaded?.();
+      },
       onError: () => toast.error(t("uploadError")),
     });
   };
@@ -36,8 +47,12 @@ export default function UploadLogoSection() {
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <div className="flex flex-col sm:flex-row items-start gap-6">
         <div className="flex flex-col items-center sm:w-60 w-full">
-          <div className="sm:w-60 w-full h-28 rounded border border-gray-300 bg-white dark:bg-gray-800 flex items-center justify-center overflow-hidden shadow-sm">
-            {!isLoading && (
+          <div
+            className={`${insetCardClass} flex h-28 w-full items-center justify-center overflow-hidden p-3 sm:w-60`}
+          >
+            {isLoading ? (
+              <Skeleton className="h-16 w-32" />
+            ) : (
               <ImageWithFallback
                 key={logoUrl}
                 src={logoUrl}
@@ -65,36 +80,16 @@ export default function UploadLogoSection() {
             id="file"
             type="file"
             accept="image/png"
-            className="
-          border border-gray-300 
-          p-2 rounded-md bg-white dark:bg-gray-800
-          text-sm
-          file:mr-3 file:py-1 file:px-3
-          file:border file:border-gray-300
-          file:bg-gray-100 dark:file:bg-gray-700 file:text-gray-700 dark:file:text-gray-100
-          cursor-pointer 
-        "
+            className="w-full cursor-pointer rounded-lg border border-gray-300 bg-white p-2 text-sm file:mr-3 file:rounded-lg file:border file:border-gray-300 file:bg-gray-100 file:px-3 file:py-1 file:text-gray-700 dark:border-gray-700 dark:bg-gray-950 dark:file:border-gray-600 dark:file:bg-gray-800 dark:file:text-gray-100"
           />
           {errors.file?.message && (
-            <p className="text-red-600 text-xs mt-1 font-medium">
+            <p className="mt-1 text-xs font-medium text-red-700 dark:text-red-400">
               {errors.file.message as string}
             </p>
           )}
-          <button
-            type="submit"
-            disabled={isPending}
-            className="
-          mt-3
-          bg-blue-600 hover:bg-blue-700
-          text-white
-          py-2 rounded-md
-          text-sm font-medium
-          transition
-          disabled:bg-blue-300 disabled:cursor-not-allowed
-        "
-          >
-            {isPending ? t("uploading") : t("upload")}
-          </button>
+          <Button type="submit" fullWidth loading={isPending} className="mt-3">
+            {t("upload")}
+          </Button>
         </div>
       </div>
     </form>

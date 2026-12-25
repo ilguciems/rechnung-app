@@ -14,6 +14,7 @@ import {
   type UseFormSetValue,
   useWatch,
 } from "react-hook-form";
+import { fieldLabelClass, insetFieldLabelClass } from "./surface";
 
 type AutoCompleteInputProps<T extends FieldValues, K> = {
   name: Path<T>;
@@ -26,6 +27,7 @@ type AutoCompleteInputProps<T extends FieldValues, K> = {
   onSelect: (item: K) => void;
   displayKey?: keyof K;
   bgWhite?: boolean;
+  bgInset?: boolean;
   control: Control<T>;
   className?: string;
 };
@@ -44,7 +46,8 @@ export default function AutoCompleteInput<
   onSelect,
   displayKey,
   control,
-  bgWhite = false,
+  bgWhite: _bgWhite = false,
+  bgInset = false,
   className = "",
 }: AutoCompleteInputProps<T, K>) {
   const watchedValue = useWatch({ control, name });
@@ -133,9 +136,13 @@ export default function AutoCompleteInput<
     <div ref={containerRef} className={`grid relative ${className ?? ""}`}>
       <label
         htmlFor={name}
-        className={`text-xs text-gray-700 px-2 absolute -top-2 left-2 ${
-          bgWhite ? "bg-white" : "bg-gray-100"
-        } dark:bg-gray-950 dark:text-white z-10`}
+        className={`absolute -top-2 left-2 z-10 px-2 text-xs ${
+          bgInset ? insetFieldLabelClass : fieldLabelClass
+        } ${
+          errorMessage
+            ? "text-red-700 dark:text-red-400"
+            : "text-gray-700 dark:text-white"
+        }`}
       >
         {label}
       </label>
@@ -186,13 +193,22 @@ export default function AutoCompleteInput<
           }
         }}
         onFocus={() => query && setOpen(true)}
-        className={`border p-2 rounded w-full ${
-          errorMessage ? "border-red-500" : "border-gray-300"
-        } dark:bg-gray-950 dark:text-white dark:border-gray-700 dark:placeholder:text-gray-500`}
+        className={`border p-2 rounded-lg w-full ${
+          errorMessage
+            ? "border-red-500 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500 dark:border-red-400 dark:focus:border-red-400"
+            : "border-gray-300 dark:border-gray-700"
+        } dark:bg-gray-950 dark:text-white dark:placeholder:text-gray-500`}
         aria-autocomplete="list"
         aria-controls={`${name}-listbox`}
         role="combobox"
         aria-expanded={open && results.length > 0}
+        aria-invalid={errorMessage ? true : undefined}
+        aria-describedby={errorMessage ? `${name}-error` : undefined}
+        aria-activedescendant={
+          open && highlightedIndex >= 0
+            ? `${name}-option-${highlightedIndex}`
+            : undefined
+        }
       />
 
       {open && results.length > 0 && (
@@ -200,7 +216,7 @@ export default function AutoCompleteInput<
           id={`${name}-listbox`}
           role="listbox"
           ref={listRef}
-          className="absolute z-20 mt-11 w-full bg-gray-100 border border-gray-300 rounded shadow-md max-h-60 overflow-auto text-black text-sm dark:bg-gray-950 dark:border-gray-700 dark:text-gray-100"
+          className="absolute z-20 mt-11 w-full overflow-auto rounded-lg border border-gray-300 bg-white text-sm text-black shadow-md max-h-60 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
         >
           {results.map((item, index) => {
             const { id, ...rest } = item;
@@ -229,7 +245,12 @@ export default function AutoCompleteInput<
           })}
         </div>
       )}
-      <p className="h-4 text-xs text-red-500 mt-1">{errorMessage ?? ""}</p>
+      <p
+        id={`${name}-error`}
+        className="h-4 text-xs text-red-700 dark:text-red-400 mt-1"
+      >
+        {errorMessage ?? ""}
+      </p>
     </div>
   );
 }

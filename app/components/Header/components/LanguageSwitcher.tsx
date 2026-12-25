@@ -26,7 +26,7 @@ export function LanguageSwitcher() {
     <button
       type="button"
       className="p-2 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors w-10 h-10 flex items-center justify-center text-sm text-black dark:text-white"
-      aria-label={t("switchLanguage")}
+      aria-label={`${t("switchLanguage")}: ${language.toUpperCase()}`}
       onClick={() => {
         const newLocale = language === "en" ? "de" : "en";
         setClientCookie("NEXT_LOCALE", newLocale);

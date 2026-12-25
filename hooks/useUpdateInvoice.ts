@@ -33,6 +33,7 @@ export function useUpdateInvoice(invoiceId: string, onSuccess?: () => void) {
       await queryClient.invalidateQueries({
         predicate: (query) =>
           query.queryKey[0] === "invoices" ||
+          query.queryKey[0] === "dashboard" ||
           query.queryKey[0] === "invoice-preview" ||
           query.queryKey[0] === "organization-logs" ||
           query.queryKey[0] === "organization-stats",

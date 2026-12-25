@@ -1,11 +1,15 @@
 {
   "header": {
+    "dashboard": "Dashboard",
     "invoices": "Invoices",
+    "company": "Company",
+    "onboarding": "Set up company",
     "profile": "Profile",
     "adminGlobal": "Administration",
     "adminOrg": "Organization",
     "logout": "Logout",
     "navigation": "Main navigation",
+    "skipToContent": "Skip to content",
     "switchLanguage": "Switch language",
     "notificationsBell": {
       "label": "Notification List",
@@ -115,6 +119,8 @@
     "id": "ID",
     "createdAt": "Created at",
     "updatedAt": "Updated at",
+    "setupCompanyHint": "Your company is not set up yet.",
+    "setupCompany": "Set up company",
     "changePassword": {
       "title": "Change password",
       "currentPassword": "Current password",
@@ -128,6 +134,7 @@
   "company": {
     "editTitle": "Edit company data",
     "newTitle": "Enter company data",
+    "loading": "Loading company data...",
     "name": "Company name",
     "legalForm": "Legal form",
     "street": "Street",
@@ -169,12 +176,94 @@
       "phone": "phone",
       "email": "email"
     },
-    "save": "Save"
+    "save": "Save",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "legalForms": {
+      "KLEINGEWERBE": "Small business",
+      "FREIBERUFLER": "Freelancer",
+      "GBR": "GbR",
+      "EINZELKAUFMANN": "Sole trader",
+      "OHG": "OHG",
+      "KG": "KG",
+      "GMBH_CO_KG": "GmbH & Co. KG",
+      "GMBH": "GmbH",
+      "UG": "UG",
+      "AG": "AG",
+      "KGaA": "KGaA",
+      "SE": "SE",
+      "EWIV": "EWIV"
+    },
+    "view": {
+      "title": "Company details",
+      "memberHint": "Only administrators can edit this information.",
+      "editHint": "Changes apply only to new invoices; documents already issued stay unchanged.",
+      "edit": "Edit",
+      "editLogo": "Change logo",
+      "addLogo": "Add logo",
+      "logoAlt": "Company logo",
+      "emptyValue": "—",
+      "yes": "Yes",
+      "no": "No",
+      "sections": {
+        "address": "Address",
+        "contact": "Contact",
+        "bank": "Bank details",
+        "tax": "Tax",
+        "eInvoice": "E-invoicing"
+      },
+      "labels": {
+        "name": "Company name",
+        "legalForm": "Legal form",
+        "street": "Street",
+        "houseNumber": "House number",
+        "addressSupplement": "Address addition",
+        "zipCode": "ZIP",
+        "city": "City",
+        "country": "Country",
+        "phone": "Phone",
+        "email": "Email",
+        "contactPoint": "Contact person",
+        "bank": "Bank",
+        "iban": "IBAN",
+        "bic": "BIC",
+        "steuernummer": "Tax number",
+        "ustId": "VAT ID",
+        "handelsregisternummer": "Commercial register number",
+        "isSubjectToVAT": "Subject to VAT",
+        "firstTaxRate": "First tax rate",
+        "secondTaxRate": "Second tax rate",
+        "eInvoiceEnabled": "Issue e-invoices",
+        "eInvoiceFormat": "Dispatch format",
+        "defaultCustomerIsBusiness": "Customer base",
+        "logoUrl": "Logo"
+      }
+    },
+    "logoPage": {
+      "title": "Company logo",
+      "back": "Back to company",
+      "loading": "Loading company logo..."
+    },
+    "leaveConfirm": {
+      "title": "Discard changes?",
+      "description": "Unsaved company changes will be lost.",
+      "discard": "Discard",
+      "keepEditing": "Keep editing"
+    },
+    "changeModal": {
+      "title": "Save company data?",
+      "warning": "Changes apply only to new invoices. Documents already issued or archived keep the company data from the time they were issued.",
+      "from": "Before",
+      "to": "After",
+      "close": "Close",
+      "cancel": "Cancel",
+      "confirm": "Save"
+    }
   },
   "invoice": {
     "newTitle": "New invoice",
-    "editCompany": "Edit company data",
-    "viewCompany": "View company data",
+    "loading": "Loading invoice form...",
+    "backToList": "Back to invoices",
     "customerInfo": "Customer information",
     "customerName": "Customer name / Company name",
     "street": "Street",
@@ -242,6 +331,7 @@
   },
   "invoicesList": {
     "title": "Saved invoices",
+    "newInvoice": "New invoice",
     "searchPlaceholder": "Search by customer, customer no. or invoice no...",
     "filterSearchLabel": "Search",
     "filterStatusLabel": "Status",
@@ -262,8 +352,8 @@
     "filterDispatched": "Sent",
     "filterNotDispatched": "Not sent",
     "filterReset": "Reset filters",
-    "stornoBadge": "Storno document",
-    "stornoReference": "for invoice {number}",
+    "stornoBadge": "Storno",
+    "stornoReference": "for {number}",
     "invoiceLabel": "Invoice",
     "loading": "Loading invoices",
     "error": "Error loading",
@@ -272,9 +362,10 @@
     "overdue": "Payment overdue",
     "statusPaid": "Paid",
     "statusOpen": "Open",
+    "statusOverdue": "Overdue",
     "statusCancelled": "Cancelled",
     "statusRefundPending": "Refund pending",
-    "statusRefunded": "Refunded on {date}",
+    "statusRefunded": "Refunded {date}",
     "statusRefundedShort": "Refunded",
     "dispatchedByPost": "Posted on {date}",
     "dispatchedByEmail": "Sent by email on {date}",
@@ -289,6 +380,7 @@
       "modalWarning": "<strong>Important:</strong> Only invoices you created yourself can be deleted.",
       "cancel": "Cancel",
       "confirm": "Delete",
+      "close": "Close",
       "deleting": "Deleting...",
       "success": "Invoice deleted!",
       "error": "Error deleting invoice"
@@ -308,10 +400,17 @@
       "secondDunning": "2nd reminder",
       "sendInvoice": "Send invoice",
       "sendDunning": "Send reminder",
+      "send": "Send",
+      "attached": "PDF document attached",
+      "to": "Recipient email",
+      "subject": "Subject",
+      "message": "Message",
+      "close": "Close",
       "cancel": "Cancel",
       "sent": "SENT",
       "stepInvoice": "Invoice",
       "stepReminder": "Payment reminder",
+      "stepReminderShort": "Reminder",
       "stepFirstDunning": "1st reminder",
       "stepSecondDunning": "2nd reminder",
       "invoiceSubject": "Invoice {number}",
@@ -324,7 +423,6 @@
       "secondDunningMessage": "Dear Sir or Madam,\n\nwe have still not received payment for invoice {number}. Please settle the outstanding amount immediately to avoid further action.\n\nBest regards"
     },
     "pdfLoading": {
-      "label": "Creating PDF",
       "text": "Creating PDF...",
       "helper": "Please wait, this may take a few seconds."
     },
@@ -434,6 +532,7 @@
     },
     "statistics": {
       "title": "Revenue overview",
+      "loading": "Loading statistics...",
       "totalRevenue": "Total revenue",
       "pendingAmount": "Pending amounts",
       "overdueAmount": "Overdue",
@@ -443,6 +542,7 @@
       "additionalInfo": "Additional information about {label}",
       "paid": "Paid",
       "open": "Open",
+      "chartLoading": "Loading chart...",
       "chartLoadError": "The chart could not be loaded.",
       "chartRetry": "Try again",
       "rangeLabel": "Period",
@@ -455,6 +555,7 @@
       "nextMonths": "Next months"
     },
     "members": {
+      "loading": "Loading members...",
       "empty": "There are currently no other members in your organization. You can <link>invite them here</link>.",
       "admin": "Administrator",
       "member": "Member",
@@ -486,7 +587,7 @@
       "revokeTitle": "Revoke invitation",
       "revokeDescription": "Do you really want to revoke this invitation?",
       "revokeConfirm": "Revoke",
-      "loading": "Loading...",
+      "loading": "Loading invitations...",
       "empty": "No invitations found"
     },
     "nameForm": {
@@ -554,10 +655,40 @@
     }
   },
   "mainPage": {
+    "loading": "Loading company data...",
     "welcome": "Welcome, {userName}!",
     "description": "You can either create a new company or wait for an invitation to join an existing organization.",
     "note": "<strong>Note:</strong> If you create your own company, you will not be able to join another organization with this account later.",
     "enterCompanyData": "Please enter your company data first to proceed with creating invoices."
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "loading": "Loading dashboard...",
+    "error": "The dashboard could not be loaded.",
+    "newInvoice": "New invoice",
+    "open": "Open receivables",
+    "overdue": "Overdue",
+    "drafts": "Drafts",
+    "refundPending": "Refund pending",
+    "invoiceCount": "{count, plural, one {# invoice} other {# invoices}}",
+    "stornoCount": "{count, plural, one {# storno} other {# stornos}}",
+    "draftHint": "Not sent yet",
+    "nothingToSend": "Everything sent",
+    "nothingToRefund": "Nothing open",
+    "overdueTitle": "Overdue invoices",
+    "showAllOverdue": "Show all",
+    "recentTitle": "Recent invoices",
+    "showAllInvoices": "All invoices",
+    "statusOverdue": "Overdue",
+    "statusOpen": "Open",
+    "statusPaid": "Paid",
+    "statusCancelled": "Cancelled",
+    "statusStorno": "Storno",
+    "statusRefunded": "Refunded",
+    "statusRefundPending": "Refund pending",
+    "welcomeTitle": "No invoices yet",
+    "welcomeText": "Create your first invoice and this page will show open amounts and overdue payments.",
+    "firstInvoice": "Create first invoice"
   },
   "emailSetting": {
     "disabled": "Email sending is currently disabled. You can <link>enable it in the settings</link>.",
@@ -567,11 +698,8 @@
   "inviteWarning": {
     "title": "Invitation available",
     "message": "You have already been sent an invitation to an organization.<br/><br/>If you create your own company now, you will <strong>not be able to join</strong> this organization later.",
-    "understood": "Understood"
-  },
-  "startLoading": {
-    "title": "Loading company data",
-    "helper": "Please wait, this may take a few seconds."
+    "understood": "Understood",
+    "close": "Close"
   },
   "confirmationModal": {
     "confirm": "Confirm",
@@ -598,6 +726,7 @@
       "adminRole": "Admin",
       "userRole": "User",
       "noUsers": "No users found",
+      "loading": "Loading users...",
       "loadError": "Users could not be loaded",
       "myAccount": "My account",
       "bannedUntil": "Banned until {date}",
@@ -648,6 +777,7 @@
   },
   "logs": {
     "loading": "Loading...",
+    "loadingList": "Loading activity...",
     "empty": "No activity available",
     "loadMore": "Load more",
     "unknownAction": "Unknown action",

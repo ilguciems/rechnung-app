@@ -236,6 +236,22 @@ export const handlers = [
     }),
   ),
 
+  http.get(ROUTES.DASHBOARD, () =>
+    HttpResponse.json({
+      summary: {
+        openAmount: 0,
+        openCount: 0,
+        overdueAmount: 0,
+        overdueCount: 0,
+        draftCount: 0,
+        refundPendingAmount: 0,
+        refundPendingCount: 0,
+      },
+      overdue: [],
+      recent: [],
+    }),
+  ),
+
   http.all(/\/api\/.*/, ({ request }) => {
     console.warn("Unhandled request:", request.url);
     return HttpResponse.json(

@@ -1,11 +1,15 @@
 "use client";
 
-import { Ban, LoaderCircle, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Ban, ShieldAlert, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { ConfirmationModal } from "@/app/components";
+import { Skeleton } from "@/app/components/Skeleton";
+import { listCardClass, outlineCardClass } from "@/app/components/surface";
 import { useAuth, useMembership } from "@/hooks";
+
+const MEMBER_SKELETON_KEYS = ["member-1", "member-2", "member-3"];
 
 export default function MembershipList() {
   const t = useTranslations("organization.members");
@@ -55,14 +59,40 @@ export default function MembershipList() {
     }
   };
 
+  if (isLoading) {
+    return (
+      <ul
+        aria-busy="true"
+        aria-label={t("loading")}
+        className={`${listCardClass} divide-y divide-gray-200 dark:divide-gray-700`}
+      >
+        {MEMBER_SKELETON_KEYS.map((key) => (
+          <li key={key} className="grid grid-cols-4 items-center gap-4 p-4">
+            <div className="col-span-4 flex flex-col gap-2 sm:col-span-2">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-3 w-40" />
+            </div>
+            <div className="col-span-2 sm:col-span-1">
+              <Skeleton className="h-5 w-16" />
+            </div>
+            <div className="col-span-2 flex justify-end gap-2 sm:col-span-1">
+              <Skeleton className="h-8 w-8" />
+              <Skeleton className="h-8 w-8" />
+            </div>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
   if (memberships?.length === 1) {
     return (
-      <div className="p-4 text-sm text-slate-500 dark:text-slate-200 bg-slate-50/50 dark:bg-slate-800 rounded-lg border border-dashed border-slate-200">
+      <div className={outlineCardClass}>
         {t.rich("empty", {
           link: (chunks) => (
             <Link
               href={`/organization/${orgId}/admin?tab=invitations`}
-              className="font-medium underline underline-offset-4 hover:text-slate-700 dark:hover:text-slate-300 transition-colors"
+              className="font-medium underline underline-offset-4 transition-colors hover:text-gray-900 dark:hover:text-gray-100"
             >
               {chunks}
             </Link>
@@ -74,18 +104,22 @@ export default function MembershipList() {
 
   return (
     <>
-      <ul className="rounded-xl border border-gray-200 bg-white shadow-sm dark:bg-gray-800 dark:border-gray-700 divide-y divide-gray-200 dark:divide-gray-700 relative">
+      <ul
+        className={`${listCardClass} relative divide-y divide-gray-200 dark:divide-gray-700`}
+      >
         {memberships?.map(({ role, user }) => {
           const isAdmin = role === "admin";
           if (user.id === session?.user.id) return null;
           return (
             <li
               key={user.id}
-              className="grid grid-cols-4 gap-4 p-4 items-center hover:bg-gray-50 dark:hover:bg-gray-700"
+              className="grid grid-cols-4 gap-4 p-4 items-center hover:bg-gray-50 dark:hover:bg-gray-800"
             >
               <div className="col-span-4 sm:col-span-2">
                 <div className="text-sm font-medium">{user.name}</div>
-                <div className="text-xs text-gray-500">{user.email}</div>
+                <div className="text-xs text-gray-500 dark:text-gray-400">
+                  {user.email}
+                </div>
               </div>
 
               <div className={`text-sm font-medium col-span-2 sm:col-span-1 `}>
@@ -93,8 +127,8 @@ export default function MembershipList() {
                   title={roleLabels[role as keyof typeof roleLabels] ?? role}
                   className={`w-fit px-2 py-0.5 rounded text-[12px] font-bold uppercase ${
                     isAdmin
-                      ? "bg-amber-100 text-amber-700"
-                      : "bg-slate-100 text-slate-700"
+                      ? "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
+                      : "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200"
                   }`}
                 >
                   {roleLabels[role as keyof typeof roleLabels] ?? role}
@@ -120,7 +154,7 @@ export default function MembershipList() {
                   {role === "admin" ? (
                     <ShieldAlert className="w-6 h-6 text-amber-600" />
                   ) : (
-                    <ShieldCheck className="w-6 h-6 text-slate-700 dark:text-slate-400" />
+                    <ShieldCheck className="w-6 h-6 text-gray-700 dark:text-gray-300" />
                   )}
                 </button>
                 <button
@@ -145,11 +179,6 @@ export default function MembershipList() {
           );
         })}
       </ul>
-      {isLoading && (
-        <div className="absolute inset-0 bg-white/80 z-50 flex items-center justify-center rounded-xl dark:bg-gray-900/80">
-          <LoaderCircle className="animate-spin w-12 h-12 text-blue-500" />
-        </div>
-      )}
       <ConfirmationModal
         isOpen={!!modalConfig}
         title={
@@ -161,6 +190,7 @@ export default function MembershipList() {
             : t("endMembershipConfirm", { name: modalConfig?.userName ?? "" })
         }
         isPending={changeRole.isPending || deleteMembership.isPending}
+        tone={modalConfig?.type === "delete" ? "danger" : "default"}
         onClose={() => setModalConfig(null)}
         onConfirm={handleConfirm}
       />

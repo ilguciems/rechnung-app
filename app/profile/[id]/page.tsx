@@ -1,7 +1,11 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { cardClass } from "@/app/components/surface";
+import { APP_ROUTES } from "@/lib/app-routes";
 import { formatDateTime } from "@/lib/format-date";
 import { getAuthData } from "@/lib/get-auth-data";
+import { GLOBAL_ADMIN_ROLES, type GlobalRole } from "@/types/global-roles";
 import ResetPasswordForm from "./components/ResetPasswordForm";
 
 const ItemWrapper = ({
@@ -37,10 +41,25 @@ export default async function Profile({ params }: { params: { id: string } }) {
   const orgRole = session?.org?.role || "-";
   const createdAt = (session?.user.createdAt as Date) || 0;
   const updatedAt = (session?.user.updatedAt as Date) || 0;
+  const isGlobalAdmin =
+    !!session.user.role &&
+    GLOBAL_ADMIN_ROLES.includes(session.user.role as GlobalRole);
+  const needsCompany = !session.org?.companyId && !isGlobalAdmin;
 
   return (
     <div className="p-6 max-w-3xl mx-auto space-y-8">
-      <section className="border border-gray-100 p-4 rounded-xl dark:bg-gray-950">
+      {needsCompany && (
+        <section className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-gray-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-gray-200">
+          <p>{t("setupCompanyHint")}</p>
+          <Link
+            href={APP_ROUTES.ONBOARDING}
+            className="mt-2 inline-block font-semibold text-blue-600 hover:underline dark:text-blue-400"
+          >
+            {t("setupCompany")}
+          </Link>
+        </section>
+      )}
+      <section className={cardClass}>
         <div className="grid grid-cols-1 gap-3 max-w-md mx-auto">
           <h1 className="text-2xl mb-6">{t("title")}</h1>
           <ItemWrapper item={t("name")}>{userName}</ItemWrapper>

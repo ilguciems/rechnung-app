@@ -175,8 +175,8 @@ today:
 - Row rendering: badge `Stornorechnung`, negative gross total, link to the original invoice.
 - `getInvoiceActions`: no paid toggle and no reminders for stornos; `Stornieren` only for invoices whose
   `status !== "CANCELLED"` and that still have a remaining quantity.
-- `calculateOverduePaymentLevel` returns `null` unless `status === "OPEN"`, so corrections and paid or
-  cancelled documents never look overdue.
+- `getOverduePaymentLevel` (`lib/invoice-overdue.ts`) returns `null` unless `status === "OPEN"`, so
+  corrections and paid or cancelled documents never look overdue.
 - `GET /api/organization/stats`: revenue and pending net out stornos issued in the range (a correction
   reduces turnover and, for an unpaid original, the receivable), and a separate `cancelledAmount` keeps
   the gross cancellation volume visible.
