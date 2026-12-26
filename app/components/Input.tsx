@@ -41,6 +41,8 @@ type InputProps<T extends FieldValues> = {
   type?: "text" | "email" | "iban" | "number" | "password" | "phone" | "date";
   placeholder?: string;
   step?: string;
+  /** Passed to the native input so password managers and autofill use it. */
+  autoComplete?: string;
   disabled?: boolean;
   inputMode?:
     | "text"

@@ -4,7 +4,7 @@
     "invoices": "Rechnungen",
     "company": "Unternehmen",
     "onboarding": "Firma einrichten",
-    "profile": "Profile",
+    "profile": "Profil",
     "adminGlobal": "Administration",
     "adminOrg": "Organisation",
     "logout": "Abmelden",
@@ -111,16 +111,36 @@
     }
   },
   "profile": {
-    "title": "Profile",
+    "title": "Profil",
     "name": "Name",
     "email": "E-Mail",
-    "globalRole": "Globale Rolle",
+    "role": "Rolle",
+    "organization": "Organisation",
     "orgRole": "Organisationsrolle",
-    "id": "ID",
-    "createdAt": "Erstellungsdatum",
-    "updatedAt": "Aktualisierungsdatum",
+    "memberSince": "Mitglied seit",
+    "roles": {
+      "global": {
+        "user": "Benutzer",
+        "admin": "Administrator",
+        "superadmin": "Superadministrator"
+      },
+      "org": {
+        "admin": "Administrator",
+        "member": "Mitglied"
+      }
+    },
     "setupCompanyHint": "Ihr Unternehmen ist noch nicht eingerichtet.",
     "setupCompany": "Firma einrichten",
+    "editName": {
+      "button": "Name bearbeiten",
+      "title": "Name bearbeiten",
+      "name": "Name",
+      "save": "Speichern",
+      "cancel": "Abbrechen",
+      "close": "Schließen",
+      "success": "Name aktualisiert",
+      "error": "Fehler beim Aktualisieren des Namens"
+    },
     "changePassword": {
       "title": "Passwort ändern",
       "currentPassword": "Aktuelles Passwort",

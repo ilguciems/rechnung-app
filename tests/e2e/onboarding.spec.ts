@@ -30,8 +30,20 @@ test("a verified user without a company is kept on onboarding and can return fro
     await expect(page).toHaveURL(/\/onboarding$/);
   }
 
-  await page.getByRole("link", { name: "Profile" }).click();
-  await expect(page).toHaveURL(/\/profile\//);
+  await page.getByRole("link", { name: "Profil" }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(
+    page.getByRole("heading", { name: "Profil", level: 1 }),
+  ).toBeVisible();
+  await expect(page.getByText("Mitglied seit")).toBeVisible();
+  await expect(page.getByText("Benutzer", { exact: true })).toBeVisible();
+  await expect(page.getByText("Organisationsrolle")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Name bearbeiten" }).click();
+  await page.getByRole("textbox", { name: "Name" }).fill("E2E Onboarding Neu");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText("E2E Onboarding Neu")).toBeVisible();
   await expect(
     page.getByText("Ihr Unternehmen ist noch nicht eingerichtet."),
   ).toBeVisible();

@@ -31,6 +31,7 @@ vi.mock("@/lib/auth-client", () => {
     sendVerificationEmail: vi.fn(),
     changePassword: vi.fn(),
     changeEmail: vi.fn(),
+    updateUser: vi.fn(),
     admin: {
       listUsers: vi.fn(),
       setRole: vi.fn(),

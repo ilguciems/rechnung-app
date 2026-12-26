@@ -3,7 +3,6 @@ import { GLOBAL_ADMIN_ROLES, type GlobalRole } from "@/types/global-roles";
 import { ORG_ADMIN_ROLES, type OrgRole } from "@/types/org-roles";
 
 export type NavProps = {
-  userId: string;
   orgId?: string;
   companyId?: string;
   isGlobalAdmin: boolean;
@@ -21,7 +20,6 @@ export async function getNavProps(): Promise<NavProps | null> {
   if (!session) return null;
 
   return {
-    userId: session.user.id,
     orgId: session.org?.id,
     companyId: session.org?.companyId,
     isGlobalAdmin: GLOBAL_ADMIN_ROLES.includes(session.user.role as GlobalRole),

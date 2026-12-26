@@ -7,6 +7,6 @@ export const APP_ROUTES = {
   COMPANY: "/company",
   COMPANY_LOGO: "/company/logo",
   ADMIN: "/admin",
-  PROFILE: (userId: string) => `/profile/${userId}`,
+  PROFILE: "/profile",
   ORGANIZATION_ADMIN: (orgId: string) => `/organization/${orgId}/admin`,
 } as const;

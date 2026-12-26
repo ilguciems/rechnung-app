@@ -12,6 +12,7 @@ export const {
   sendVerificationEmail,
   changePassword,
   changeEmail,
+  updateUser,
   admin,
 } = createAuthClient({
   plugins: [

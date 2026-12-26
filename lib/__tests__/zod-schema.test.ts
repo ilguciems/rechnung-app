@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { invoiceSchema, invoiceSchemaFor } from "../zod-schema";
+import {
+  changePasswordSchema,
+  invoiceSchema,
+  invoiceSchemaFor,
+  updateNameSchema,
+} from "../zod-schema";
 
 const base = {
   customerName: "Max Mustermann",
@@ -259,5 +264,31 @@ describe("invoiceSchemaFor", () => {
     expect(
       issueFor(byEmail, { ...base, paidAtIssue: true }, "paymentMethod"),
     ).toBe("Zahlungsart ist erforderlich");
+  });
+});
+
+describe("profile schemas", () => {
+  it("accepts a current password shorter than the new-password rule", () => {
+    expect(
+      changePasswordSchema.safeParse({
+        currentPassword: "old-pw",
+        newPassword: "Neues-passwort-1",
+        confirmPassword: "Neues-passwort-1",
+      }).success,
+    ).toBe(true);
+    expect(
+      changePasswordSchema.safeParse({
+        currentPassword: "",
+        newPassword: "Neues-passwort-1",
+        confirmPassword: "Neues-passwort-1",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("trims the account name and rejects a one-character one", () => {
+    expect(updateNameSchema.parse({ name: "  Erika Muster  " })).toEqual({
+      name: "Erika Muster",
+    });
+    expect(updateNameSchema.safeParse({ name: " E " }).success).toBe(false);
   });
 });

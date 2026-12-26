@@ -72,6 +72,10 @@
   renders the same entries for the sidebar and the mobile menu, so a new destination is added
   in one place. While no company exists, Dashboard/Rechnungen/Unternehmen are hidden and
   "Firma einrichten" links to `/onboarding`; the profile page shows the same call to action.
+- `/profile` (`app/profile/page.tsx`) always shows the signed-in account — the route carries no
+  user id, so there is no second id to match against the session. It renders the account
+  details (name with an edit dialog, e-mail, organisation and localized roles, member since)
+  and the password form; changing the password revokes the other sessions.
 - the sidebar takes over from `lg` (1024px); below that the header keeps the brand and the
   `MobileMenu` (hamburger) — that is why the menu hides at `lg:hidden`, not `md:hidden`
 - the header is a plain `div`, not a `nav`: the single navigation landmark is the sidebar

@@ -20,7 +20,6 @@ type Props = NavProps & {
 /** The navigation entries shared by the desktop sidebar and the mobile menu. */
 export function NavItems({
   variant,
-  userId,
   orgId,
   companyId,
   isGlobalAdmin,
@@ -67,7 +66,7 @@ export function NavItems({
         )
       )}
       <NavLink
-        href={APP_ROUTES.PROFILE(userId)}
+        href={APP_ROUTES.PROFILE}
         title={t("profile")}
         icon={<UserRoundCog />}
         text={t("profile")}

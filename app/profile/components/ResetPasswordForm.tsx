@@ -32,6 +32,7 @@ export default function ResetPasswordForm() {
         {
           currentPassword: values.currentPassword,
           newPassword: values.newPassword,
+          revokeOtherSessions: true,
         },
         {
           onSuccess: () => {
@@ -43,51 +44,57 @@ export default function ResetPasswordForm() {
           },
         },
       );
-    } catch (error) {
-      toast.error(`Ein unerwarteter Fehler из aufgetreten: ${error}`);
+    } catch {
+      toast.error(t("error"));
     } finally {
       setIsLoading(false);
     }
   }
 
   return (
-    <section className={cardClass}>
+    <section aria-labelledby="change-password-heading" className={cardClass}>
       <div className="grid grid-cols-1 gap-6 max-w-md mx-auto">
-        <h2 className="text-2xl mb-6">{t("title")}</h2>
-        <form onSubmit={handleSubmit(handleChangePassword)}>
+        <h2
+          id="change-password-heading"
+          className="text-2xl font-semibold text-gray-900 dark:text-white"
+        >
+          {t("title")}
+        </h2>
+        <form
+          onSubmit={handleSubmit(handleChangePassword)}
+          aria-busy={isLoading || undefined}
+        >
           <Input
             label={t("currentPassword")}
             className="mb-4"
             name="currentPassword"
             type="password"
+            autoComplete="current-password"
             register={register}
             errors={formState.errors}
-            bgWhite
+            disabled={isLoading}
           />
           <Input
             label={t("newPassword")}
             className="mb-4"
             name="newPassword"
             type="password"
+            autoComplete="new-password"
             register={register}
             errors={formState.errors}
-            bgWhite
+            disabled={isLoading}
           />
           <Input
             label={t("confirmNewPassword")}
             className="mb-4"
             name="confirmPassword"
             type="password"
+            autoComplete="new-password"
             register={register}
             errors={formState.errors}
-            bgWhite
-          />
-          <Button
-            type="submit"
-            variant="primary"
-            fullWidth
             disabled={isLoading}
-          >
+          />
+          <Button type="submit" variant="primary" fullWidth loading={isLoading}>
             {t("submit")}
           </Button>
         </form>

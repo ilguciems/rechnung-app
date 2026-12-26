@@ -114,13 +114,33 @@
     "title": "Profile",
     "name": "Name",
     "email": "Email",
-    "globalRole": "Global Role",
-    "orgRole": "Organization Role",
-    "id": "ID",
-    "createdAt": "Created at",
-    "updatedAt": "Updated at",
+    "role": "Role",
+    "organization": "Organization",
+    "orgRole": "Organization role",
+    "memberSince": "Member since",
+    "roles": {
+      "global": {
+        "user": "User",
+        "admin": "Administrator",
+        "superadmin": "Superadmin"
+      },
+      "org": {
+        "admin": "Administrator",
+        "member": "Member"
+      }
+    },
     "setupCompanyHint": "Your company is not set up yet.",
     "setupCompany": "Set up company",
+    "editName": {
+      "button": "Edit name",
+      "title": "Edit name",
+      "name": "Name",
+      "save": "Save",
+      "cancel": "Cancel",
+      "close": "Close",
+      "success": "Name updated",
+      "error": "Failed to update the name"
+    },
     "changePassword": {
       "title": "Change password",
       "currentPassword": "Current password",

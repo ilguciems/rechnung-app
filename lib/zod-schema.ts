@@ -519,9 +519,11 @@ export type ResetPasswordType = z.infer<typeof resetPasswordSchema>;
 
 export const changePasswordSchema = z
   .object({
+    // Passwords set before the 8-character rule must still be changeable,
+    // and a wrong one is rejected by the server anyway.
     currentPassword: z
       .string()
-      .min(8, { message: "Muss mindestens 8 Zeichen lang sein" }),
+      .min(1, { message: "Bitte geben Sie Ihr aktuelles Passwort ein." }),
     newPassword: z
       .string()
       .min(8, { message: "Muss mindestens 8 Zeichen lang sein" }),
@@ -535,6 +537,15 @@ export const changePasswordSchema = z
   });
 
 export type ChangePasswordType = z.infer<typeof changePasswordSchema>;
+
+export const updateNameSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, { message: "Muss mindestens 2 Zeichen lang sein" }),
+});
+
+export type UpdateNameType = z.infer<typeof updateNameSchema>;
 
 export const sendInviteSchema = z.object({
   email: z.email({ message: "Ungültige E-Mail" }),
