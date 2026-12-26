@@ -3,6 +3,7 @@
 import {
   BookText,
   Building2,
+  ChartColumnBig,
   LayoutDashboard,
   ShieldUser,
   UserRoundCog,
@@ -46,6 +47,15 @@ export function NavItems({
             text={t("invoices")}
             variant={variant}
           />
+          {isOrgAdmin && (
+            <NavLink
+              href={APP_ROUTES.STATISTICS}
+              title={t("statistics")}
+              icon={<ChartColumnBig />}
+              text={t("statistics")}
+              variant={variant}
+            />
+          )}
           <NavLink
             href={APP_ROUTES.COMPANY}
             title={t("company")}

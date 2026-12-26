@@ -4,6 +4,7 @@ export const APP_ROUTES = {
   ONBOARDING: "/onboarding",
   INVOICES: "/invoices",
   INVOICES_NEW: "/invoices/new",
+  STATISTICS: "/statistics",
   COMPANY: "/company",
   COMPANY_LOGO: "/company/logo",
   ADMIN: "/admin",

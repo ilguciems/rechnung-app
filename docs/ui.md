@@ -122,10 +122,23 @@ URL filters; `Überfällige Rechnungen` lists the five oldest overdue invoices a
 `Letzte Rechnungen` the five newest documents, each row linking to
 `/invoices?q=<number>` (a storno row also passes `type=all`, because the list
 filters by invoices by default). Only dispatched open invoices (plus partial
-stornos) count as receivables; unsent drafts are counted on their own. The admin
-statistics uses the same definition for `Offene Forderungen`, scoped to its
-selected range. With no invoices at all, the page shows a welcome card instead of
-four zero cards.
+stornos) count as receivables; unsent drafts are counted on their own. With no
+invoices at all, the page shows a welcome card instead of four zero cards.
+
+## Statistics
+
+`/statistics` is its own sidebar entry (`Header/components/NavItems.tsx`), shown
+only to organization admins. The page (`app/(app)/statistics/page.tsx`) redirects
+members to `/` and `GET /api/organization/stats` answers them `403`, so the data
+is not reachable through the API either. The section lives in
+`app/components/StatisticsSection/` and uses the same definition as the dashboard
+for `Offene Forderungen`, `Überfällig`, `Erwartet` and the receivables aging
+(`Fälligkeitsstruktur`, due date = invoice date + the 30-day payment term) as a
+snapshot of today, independent of the selected range; the range scopes revenue,
+the cancellation volume, the monthly charts (`Umsatzübersicht`, `Zahlungsverlauf`),
+payment methods and delivery channels, the VAT breakdown, top customers, the
+customer structure (business/private, new/returning), invoice count and
+average payment days.
 
 The Mahnwesen rule is shared: `lib/invoice-overdue.ts` feeds the list's
 `overduePaymentLevel`, the `status=overdue` list filter (`overdueInvoiceWhere`),

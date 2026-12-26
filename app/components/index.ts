@@ -22,6 +22,7 @@ import PageLoader from "./PageLoader";
 import { SelectField } from "./SelectField";
 import { SessionTimerUI } from "./SessionTimerUI";
 import { Skeleton } from "./Skeleton";
+import StatisticsSection from "./StatisticsSection/StatisticsSection";
 import Tabs from "./Tabs";
 import UploadLogoSection from "./UploadLogoSection";
 
@@ -52,6 +53,7 @@ export {
   SessionTimerUI,
   SideNav,
   Skeleton,
+  StatisticsSection,
   Tabs,
   UploadLogoSection,
 };

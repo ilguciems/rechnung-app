@@ -6,13 +6,10 @@ import { useMembership } from "./useMembership";
 import { useOrganizationName } from "./useOrganizationName";
 import { usePendingInvitations } from "./usePendingInvitations";
 import { useSendInvite } from "./useSendInvite";
-import { type ChartDataType, type StatsType, useStats } from "./useStats";
 import { useUpdateOrganizationName } from "./useUpdateOrganizationName";
 
 export {
   type ActivityLogType,
-  type ChartDataType,
-  type StatsType,
   useInviteAccept,
   useLogs,
   useMailConfig,
@@ -22,6 +19,5 @@ export {
   useOrganizationName,
   usePendingInvitations,
   useSendInvite,
-  useStats,
   useUpdateOrganizationName,
 };

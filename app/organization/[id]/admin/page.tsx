@@ -1,13 +1,6 @@
-import {
-  Activity,
-  Handshake,
-  Logs as LogsIcon,
-  Settings,
-  Users,
-} from "lucide-react";
+import { Handshake, Logs as LogsIcon, Settings, Users } from "lucide-react";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Suspense } from "react";
 import { Tabs } from "@/app/components";
 import { getAuthData } from "@/lib/get-auth-data";
 import {
@@ -17,7 +10,6 @@ import {
   NameForm,
   PendingInvitationsList,
   SendInviteForm,
-  Statistics,
 } from "./components";
 
 export default async function Admin() {
@@ -33,16 +25,6 @@ export default async function Admin() {
   }
 
   const tabs = [
-    {
-      id: "statistics",
-      label: t("statistics"),
-      icon: <Activity />,
-      content: (
-        <Suspense fallback={null}>
-          <Statistics />
-        </Suspense>
-      ),
-    },
     {
       id: "members",
       label: t("members"),

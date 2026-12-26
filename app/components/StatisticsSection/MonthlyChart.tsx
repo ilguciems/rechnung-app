@@ -3,14 +3,13 @@
 import { useTheme } from "@teispace/next-themes";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { Button } from "@/app/components/Button";
 import { Skeleton } from "@/app/components/Skeleton";
-import type { ChartDataType } from "@/hooks";
 import { describeChartWindow, getChartWindow } from "@/lib/chart-window";
 
-type Recharts = typeof import("recharts");
+export type Recharts = typeof import("recharts");
 
 type ChartLibrary =
   | { status: "loading" }
@@ -19,29 +18,18 @@ type ChartLibrary =
 
 const CHART_BAR_HEIGHTS = ["40%", "70%", "45%", "80%", "30%", "60%"];
 
-const currencyFormatter = new Intl.NumberFormat(undefined, {
-  style: "currency",
-  currency: "EUR",
-});
-
-const formattedValue = (value: number) => currencyFormatter.format(value || 0);
-
-// Keeps the y axis gutter narrow without clipping five-digit amounts.
-const formatAxisValue = (value: number) =>
-  value >= 10_000 ? `€${Math.round(value / 1000)}k` : `€${value}`;
-
 function ChartLoader({
-  data,
   onRetry,
+  children,
 }: {
-  data: ChartDataType;
   onRetry: () => void;
+  children: (recharts: Recharts, dark: boolean) => ReactNode;
 }) {
   const t = useTranslations("organization.statistics");
   const { theme } = useTheme();
   const [library, setLibrary] = useState<ChartLibrary>({ status: "loading" });
 
-  // recharts is the heaviest dependency of this page and the chart sits below
+  // recharts is the heaviest dependency of this page and the charts sit below
   // the fold, so it is fetched after mount instead of shipped with the route.
   useEffect(() => {
     let cancelled = false;
@@ -95,71 +83,7 @@ function ChartLoader({
     );
   }
 
-  const dark = theme === "dark";
-
-  const { Bar, BarChart, CartesianGrid, Legend, Tooltip, XAxis, YAxis } =
-    library.recharts;
-
-  return (
-    <div className="w-full h-full min-w-0 overflow-hidden">
-      <BarChart
-        data={data}
-        width="100%"
-        height="100%"
-        responsive
-        margin={{ top: 5, right: 16, left: 0, bottom: 5 }}
-      >
-        <CartesianGrid
-          strokeDasharray="3 3"
-          vertical={false}
-          stroke={dark ? "#374151" : "#f0f0f0"}
-        />
-        <XAxis
-          dataKey="month"
-          axisLine={false}
-          tickLine={false}
-          interval={0}
-          tickFormatter={(value: string) => value.slice(0, 3)}
-          tick={{ fill: "#9ca3af", fontSize: 11 }}
-        />
-        <YAxis
-          axisLine={false}
-          tickLine={false}
-          width={48}
-          tickMargin={6}
-          tick={{ fill: "#9ca3af", fontSize: 11 }}
-          tickFormatter={formatAxisValue}
-        />
-        <Tooltip
-          cursor={{ fill: dark ? "#374151" : "#f9fafb" }}
-          formatter={(value) => formattedValue(value as number)}
-          contentStyle={{
-            backgroundColor: dark ? "#374151" : "#f9fafb",
-            borderRadius: "12px",
-            border: "none",
-            boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.1)",
-          }}
-        />
-        <Legend iconType="circle" />
-        <Bar
-          name={t("paid")}
-          dataKey="revenue"
-          fill="#10b981"
-          radius={[4, 4, 0, 0]}
-          maxBarSize={30}
-          animationDuration={500}
-        />
-        <Bar
-          name={t("open")}
-          dataKey="pending"
-          fill="#3b82f6"
-          radius={[4, 4, 0, 0]}
-          maxBarSize={30}
-          animationDuration={500}
-        />
-      </BarChart>
-    </div>
-  );
+  return <>{children(library.recharts, theme === "dark")}</>;
 }
 
 function ChartPageButton({
@@ -188,19 +112,31 @@ function ChartPageButton({
   );
 }
 
-type RevenueChartProps = {
-  title: string;
-  data: ChartDataType;
-  page: number;
-  onPageChange: (page: number) => void;
+type ChartMonth = {
+  month: string;
+  monthKey: string;
 };
 
-export function RevenueChart({
+type MonthlyChartProps<T extends ChartMonth> = {
+  title: string;
+  data: T[];
+  page: number;
+  onPageChange: (page: number) => void;
+  children: (recharts: Recharts, dark: boolean, visible: T[]) => ReactNode;
+};
+
+/**
+ * Frame shared by the monthly charts: title with the window pager and the
+ * lazily loaded recharts module. The page itself stays with the caller, so
+ * every chart follows the same six-month window.
+ */
+export function MonthlyChart<T extends ChartMonth>({
   title,
   data,
   page,
   onPageChange,
-}: RevenueChartProps) {
+  children,
+}: MonthlyChartProps<T>) {
   const t = useTranslations("organization.statistics");
   const [attempt, setAttempt] = useState(0);
   const { visible, canPrev, canNext } = getChartWindow(data, page);
@@ -245,9 +181,10 @@ export function RevenueChart({
             restarts the effect that fetches recharts. */}
         <ChartLoader
           key={attempt}
-          data={visible}
           onRetry={() => setAttempt((current) => current + 1)}
-        />
+        >
+          {(recharts, dark) => children(recharts, dark, visible)}
+        </ChartLoader>
       </div>
     </div>
   );
