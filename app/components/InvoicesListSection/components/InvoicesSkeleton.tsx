@@ -4,7 +4,7 @@ import { insetCardClass } from "@/app/components/surface";
 export default function InvoicesSkeleton() {
   return (
     <li
-      className={`${insetCardClass} flex min-h-[11.875rem] items-center justify-between p-4 sm:min-h-0`}
+      className={`${insetCardClass} flex min-h-47.5 items-center justify-between p-4 sm:min-h-0`}
       aria-hidden="true"
     >
       <div className="min-w-0 flex-1 space-y-2">

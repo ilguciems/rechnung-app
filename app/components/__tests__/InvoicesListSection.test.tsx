@@ -254,7 +254,7 @@ describe("InvoicesListSection refund date", () => {
 
     const row = await openRefundAction();
     const refund = within(row).getByText("Erstattet 21.12.2026");
-    expect(row).toHaveClass("min-h-[11.875rem]");
+    expect(row).toHaveClass("min-h-47.5");
     expect(refund.closest("p")).toHaveClass("line-clamp-3");
     expect(refund).toBeInTheDocument();
     expect(

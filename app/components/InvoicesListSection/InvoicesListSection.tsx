@@ -389,7 +389,7 @@ export default function InvoicesListSection() {
               return (
                 <li
                   key={inv.id}
-                  className={`${insetCardClass} flex min-h-[11.875rem] items-center justify-between gap-2 p-4 sm:min-h-0`}
+                  className={`${insetCardClass} flex min-h-47.5 items-center justify-between gap-2 p-4 sm:min-h-0`}
                 >
                   {/* min-w-0 lets the text truncate on a phone instead of
                       pushing the menu button out of the card. */}
