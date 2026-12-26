@@ -6,7 +6,11 @@ import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { ConfirmationModal } from "@/app/components";
 import { Skeleton } from "@/app/components/Skeleton";
-import { listCardClass, outlineCardClass } from "@/app/components/surface";
+import {
+  linkClass,
+  listCardClass,
+  outlineCardClass,
+} from "@/app/components/surface";
 import { useAuth, useMembership } from "@/hooks";
 
 const MEMBER_SKELETON_KEYS = ["member-1", "member-2", "member-3"];
@@ -92,7 +96,7 @@ export default function MembershipList() {
           link: (chunks) => (
             <Link
               href={`/organization/${orgId}/admin?tab=invitations`}
-              className="font-medium underline underline-offset-4 transition-colors hover:text-gray-900 dark:hover:text-gray-100"
+              className={linkClass}
             >
               {chunks}
             </Link>
@@ -149,7 +153,7 @@ export default function MembershipList() {
                   disabled={
                     changeRole.isPending || user.id === session?.user.id
                   }
-                  className="p-2 rounded hover:bg-gray-100 text-gray-600 cursor:pointer dark:hover:bg-gray-600"
+                  className="p-2 rounded hover:bg-gray-100 text-gray-600 dark:hover:bg-gray-600"
                 >
                   {role === "admin" ? (
                     <ShieldAlert className="w-6 h-6 text-amber-600" />
@@ -170,7 +174,7 @@ export default function MembershipList() {
                   disabled={
                     deleteMembership.isPending || user.id === session?.user.id
                   }
-                  className="p-2 rounded hover:bg-gray-100 text-gray-600 dark:hover:bg-gray-600 cursor:pointer"
+                  className="p-2 rounded hover:bg-gray-100 text-gray-600 dark:hover:bg-gray-600"
                 >
                   <Ban className="w-6 h-6 text-red-600" />
                 </button>

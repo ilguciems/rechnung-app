@@ -70,7 +70,7 @@ export default function UploadLogoSection({
         <div className="flex flex-col w-full">
           <label
             htmlFor="file"
-            className="text-sm font-medium text-gray-700 dark:text-gray-200 mb-1"
+            className="text-sm font-medium text-gray-700 dark:text-gray-200 mb-1 cursor-pointer"
           >
             {t("uploadNew")}
           </label>

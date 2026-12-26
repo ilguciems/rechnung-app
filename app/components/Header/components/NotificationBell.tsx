@@ -62,7 +62,7 @@ export function NotificationBell() {
         }
         ref={buttonRef}
         onClick={handleOpen}
-        className="relative cursor-pointer rounded-full p-2 text-gray-600 transition-colors hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-500 dark:text-gray-300 dark:hover:bg-gray-700 dark:focus-visible:outline-gray-300"
+        className="relative cursor-pointer rounded-full p-2 text-gray-600 transition-colors hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
       >
         <Bell className="w-6 h-6" />
         {unreadCount > 0 && (

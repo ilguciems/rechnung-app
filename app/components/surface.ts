@@ -18,3 +18,10 @@ export const fieldLabelClass =
   "bg-white dark:bg-linear-to-b dark:from-gray-900 dark:from-50% dark:to-gray-950 dark:to-50%";
 
 export const insetFieldLabelClass = "bg-white dark:bg-gray-950";
+
+/**
+ * Inline text link: neutral ink with a permanent underline, so it never relies
+ * on colour alone. Button-shaped navigation uses `LinkButton` instead.
+ */
+export const linkClass =
+  "font-medium underline underline-offset-4 transition-colors hover:text-gray-900 dark:hover:text-gray-100";

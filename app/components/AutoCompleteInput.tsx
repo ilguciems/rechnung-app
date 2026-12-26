@@ -195,7 +195,7 @@ export default function AutoCompleteInput<
         onFocus={() => query && setOpen(true)}
         className={`border p-2 rounded-lg w-full ${
           errorMessage
-            ? "border-red-500 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500 dark:border-red-400 dark:focus:border-red-400"
+            ? "border-red-500 outline-red-600 dark:border-red-400 dark:outline-red-400"
             : "border-gray-300 dark:border-gray-700"
         } dark:bg-gray-950 dark:text-white dark:placeholder:text-gray-500`}
         aria-autocomplete="list"

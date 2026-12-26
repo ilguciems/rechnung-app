@@ -7,7 +7,7 @@ import { useEffect } from "react";
 import { useAuth } from "@/hooks";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { PageLoader, UploadLogoSection } from "./";
-import { cardClass } from "./surface";
+import { cardClass, linkClass } from "./surface";
 
 export default function CompanyLogoPage() {
   const t = useTranslations("company");
@@ -33,10 +33,7 @@ export default function CompanyLogoPage() {
     <div className="mx-auto max-w-3xl space-y-8 p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold">{t("logoPage.title")}</h2>
-        <Link
-          href={APP_ROUTES.COMPANY}
-          className="text-sm underline hover:decoration-0"
-        >
+        <Link href={APP_ROUTES.COMPANY} className={`${linkClass} text-sm`}>
           {t("logoPage.back")}
         </Link>
       </div>

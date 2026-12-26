@@ -94,7 +94,7 @@ export default function Statistics() {
               type="button"
               aria-pressed={isActive}
               onClick={() => selectRange(value)}
-              className={`flex items-center justify-center rounded-full px-3 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 sm:py-1.5 dark:focus-visible:ring-offset-gray-900 ${
+              className={`flex items-center justify-center rounded-full px-3 py-2 text-sm font-medium transition-colors sm:py-1.5 ${
                 isActive
                   ? "bg-gray-950 text-white dark:bg-white dark:text-black"
                   : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
@@ -150,7 +150,7 @@ export default function Statistics() {
                       <button
                         type="button"
                         aria-label={t("additionalInfo", { label: card.label })}
-                        className="flex items-center outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 rounded-full"
+                        className="flex items-center rounded-full"
                       >
                         <Info className="w-4 h-4 text-gray-500 dark:text-gray-300 cursor-help transition-colors group-hover:text-gray-800 group-focus:text-gray-800" />
                       </button>

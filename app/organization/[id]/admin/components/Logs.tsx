@@ -179,7 +179,7 @@ export default function Logs() {
             type="button"
             onClick={() => fetchNextPage()}
             disabled={isFetchingNextPage}
-            className="px-3 py-2 bg-gray-200 dark:bg-gray-800 rounded disabled:opacity-50 cursor-pointer"
+            className="px-3 py-2 bg-gray-200 dark:bg-gray-800 rounded disabled:opacity-50"
           >
             {isFetchingNextPage ? t("loading") : t("loadMore")}
           </button>

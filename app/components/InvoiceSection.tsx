@@ -20,7 +20,7 @@ import { Button } from "./Button";
 import EmailSettingHint from "./EmailSettingHint";
 import { defaultItemTaxRate, InvoiceFields } from "./InvoiceFields";
 import { SelectField } from "./SelectField";
-import { cardClass } from "./surface";
+import { cardClass, linkClass } from "./surface";
 
 /**
  * A blank invoice form. The customer checkbox starts from the company's
@@ -127,10 +127,7 @@ export default function InvoiceSection({
         )}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
           <h2 className="text-xl font-semibold">{t("newTitle")}</h2>
-          <Link
-            href={APP_ROUTES.INVOICES}
-            className="text-sm underline hover:decoration-0"
-          >
+          <Link href={APP_ROUTES.INVOICES} className={`${linkClass} text-sm`}>
             {t("backToList")}
           </Link>
         </div>

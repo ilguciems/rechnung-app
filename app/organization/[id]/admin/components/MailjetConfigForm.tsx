@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button, ConfirmationModal, Input } from "@/app/components";
-import { cardClass } from "@/app/components/surface";
+import { cardClass, linkClass } from "@/app/components/surface";
 import { useMailConfig, useMailConfigData, useMailStatus } from "@/hooks";
 import {
   type OrganizationConfigMailType,
@@ -131,7 +131,7 @@ export default function MailJetConfigForm() {
                   href="https://app.mailjet.com/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-blue-600 dark:text-blue-400 hover:underline font-medium"
+                  className={linkClass}
                 >
                   {chunks}
                 </Link>
@@ -193,7 +193,9 @@ export default function MailJetConfigForm() {
               id="isEnabled"
               {...register("isEnabled")}
             />
-            <label htmlFor="isEnabled">{t("enabled")}</label>
+            <label htmlFor="isEnabled" className="cursor-pointer">
+              {t("enabled")}
+            </label>
           </div>
           <Button
             type="submit"

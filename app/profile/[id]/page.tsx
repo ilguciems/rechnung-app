@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { cardClass } from "@/app/components/surface";
+import { cardClass, linkClass } from "@/app/components/surface";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { formatDateTime } from "@/lib/format-date";
 import { getAuthData } from "@/lib/get-auth-data";
@@ -53,7 +53,7 @@ export default async function Profile({ params }: { params: { id: string } }) {
           <p>{t("setupCompanyHint")}</p>
           <Link
             href={APP_ROUTES.ONBOARDING}
-            className="mt-2 inline-block font-semibold text-blue-600 hover:underline dark:text-blue-400"
+            className={`mt-2 inline-block ${linkClass}`}
           >
             {t("setupCompany")}
           </Link>

@@ -32,6 +32,7 @@ describe("Button", () => {
     const link = screen.getByRole("link", { name: "Konto erstellen" });
     expect(link).toHaveAttribute("aria-disabled", "true");
     expect(link).toHaveAttribute("tabindex", "-1");
+    expect(link).toHaveClass("cursor-not-allowed");
 
     fireEvent.click(link);
 

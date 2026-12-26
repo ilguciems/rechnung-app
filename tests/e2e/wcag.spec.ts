@@ -56,6 +56,38 @@ async function toggleTheme(page: Page) {
   ).toHaveCSS("color", "rgb(255, 255, 255)");
 }
 
+async function focusedRing(page: Page) {
+  return page.evaluate(() => {
+    const element = document.activeElement as HTMLElement | null;
+    if (!element) return null;
+
+    const style = getComputedStyle(element);
+    const probe = document.createElement("span");
+    probe.style.color = "var(--foreground)";
+    document.body.appendChild(probe);
+    const ink = getComputedStyle(probe).color;
+    probe.remove();
+
+    return {
+      width: style.outlineWidth,
+      style: style.outlineStyle,
+      color: style.outlineColor,
+      offset: style.outlineOffset,
+      ink,
+    };
+  });
+}
+
+async function tabTo(page: Page, tagName: string) {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await page.keyboard.press("Tab");
+    const active = await page.evaluate(() => document.activeElement?.tagName);
+    if (active === tagName) return;
+  }
+
+  throw new Error(`Tab never reached a ${tagName}`);
+}
+
 async function expectInvalidFieldFeedback(page: Page, theme: string) {
   const input = page.locator("#customerName");
   await input.focus();
@@ -267,6 +299,79 @@ test("the authenticated app pages have no WCAG 2.1 AA violations", async ({
   await page.getByRole("button", { name: "Verwerfen" }).click();
 
   expectNoViolations(results);
+});
+
+test("keyboard focus draws the same neutral ring on links, inputs and buttons", async ({
+  page,
+}) => {
+  await page.goto("/sign-in");
+  await expect(page.getByRole("heading", { name: "Einloggen" })).toBeVisible();
+
+  for (const theme of ["light", "dark"] as const) {
+    if (theme === "dark") await toggleTheme(page);
+
+    const ring = async (tagName: string) => {
+      await tabTo(page, tagName);
+      const focused = await focusedRing(page);
+
+      expect(focused, `${theme}: focus ring on ${tagName}`).toMatchObject({
+        width: "2px",
+        style: "solid",
+        offset: "2px",
+      });
+      expect(focused?.color, `${theme}: ring colour on ${tagName}`).toBe(
+        focused?.ink,
+      );
+
+      return focused?.color;
+    };
+
+    const inputColor = await ring("INPUT");
+    expect(await ring("BUTTON"), `${theme}: button ring`).toBe(inputColor);
+    expect(await ring("A"), `${theme}: link ring`).toBe(inputColor);
+  }
+});
+
+test("clickable controls show a pointer and blocked ones not-allowed", async ({
+  page,
+}) => {
+  await page.goto("/sign-in");
+  await expect(page.getByRole("heading", { name: "Einloggen" })).toBeVisible();
+
+  await expect(page.getByRole("button", { name: "Theme wechseln" })).toHaveCSS(
+    "cursor",
+    "pointer",
+  );
+  await expect(page.getByRole("button", { name: "Einloggen" })).toHaveCSS(
+    "cursor",
+    "pointer",
+  );
+  await expect(page.locator("#email")).toHaveCSS("cursor", "text");
+
+  // Hold the pending submit until the disabled cursor has been read.
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/auth/sign-in/email", async (route) => {
+    await gate;
+    await route.fulfill({ status: 401, json: { error: "invalid" } });
+  });
+
+  await page.locator("#email").fill("cursor@e2e.test");
+  await page.locator("#password").fill("falsch123");
+  await page.getByRole("button", { name: "Einloggen" }).click();
+
+  await expect(
+    page.getByRole("link", { name: "Ich habe kein Konto" }),
+  ).toHaveCSS("cursor", "not-allowed");
+  await expect(page.getByRole("button", { name: "Einloggen" })).toHaveCSS(
+    "cursor",
+    "not-allowed",
+  );
+
+  release();
+  await expect(page.getByRole("button", { name: "Einloggen" })).toBeEnabled();
 });
 
 test("the key pages reflow at 320 px without horizontal scrolling", async ({

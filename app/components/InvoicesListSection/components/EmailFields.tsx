@@ -18,10 +18,10 @@ const labelClass = (hasError: boolean) =>
 const errorClass = "text-xs text-red-700 dark:text-red-400 mt-1";
 
 const fieldClass = (hasError: boolean) =>
-  `w-full px-3.5 py-2 bg-gray-50 dark:bg-gray-900 border rounded-lg text-sm outline-none transition-all ${
+  `w-full px-3.5 py-2 bg-gray-50 dark:bg-gray-900 border rounded-lg text-sm transition-colors ${
     hasError
-      ? "border-red-500 focus:ring-2 focus:ring-red-500 dark:border-red-400"
-      : "border-gray-300 focus:ring-2 focus:ring-blue-600 dark:border-gray-700 dark:focus:ring-blue-400"
+      ? "border-red-500 outline-red-600 dark:border-red-400 dark:outline-red-400"
+      : "border-gray-300 dark:border-gray-700"
   }`;
 
 export function EmailFields({ register, errors }: Props) {

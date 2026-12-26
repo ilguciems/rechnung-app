@@ -6,7 +6,7 @@ import { type DashboardRecentInvoice, useDashboard } from "@/hooks";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { formatDate } from "@/lib/format-date";
 import { LinkButton } from "../Button";
-import { cardClass, insetCardClass } from "../surface";
+import { cardClass, insetCardClass, linkClass } from "../surface";
 import DashboardSkeleton from "./components/DashboardSkeleton";
 
 const currencyFormatter = new Intl.NumberFormat(undefined, {
@@ -24,7 +24,7 @@ const listHref = (params: Record<string, string>) =>
 const invoiceHref = (invoiceNumber: string, type?: "all") =>
   listHref(type ? { type, q: invoiceNumber } : { q: invoiceNumber });
 
-const ROW_LINK_CLASS = `${insetCardClass} flex items-center justify-between gap-3 p-4 transition-colors hover:border-gray-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:hover:border-gray-600`;
+const ROW_LINK_CLASS = `${insetCardClass} flex items-center justify-between gap-3 p-4 transition-colors hover:border-gray-300 dark:hover:border-gray-600`;
 
 const BADGE_CLASS =
   "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium";
@@ -69,7 +69,7 @@ function SummaryCard({
   return (
     <Link
       href={href}
-      className={`${cardClass} block transition-colors hover:border-gray-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:hover:border-gray-600`}
+      className={`${cardClass} block transition-colors hover:border-gray-300 dark:hover:border-gray-600`}
     >
       <p className="text-sm font-medium text-gray-600 dark:text-gray-300">
         {label}
@@ -231,7 +231,7 @@ export default function DashboardSection() {
                 {summary.overdueCount > data.overdue.length && (
                   <Link
                     href={listHref({ status: "overdue" })}
-                    className="rounded text-sm font-medium text-blue-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300"
+                    className={`${linkClass} rounded text-sm`}
                   >
                     {t("showAllOverdue")}
                   </Link>
@@ -265,7 +265,7 @@ export default function DashboardSection() {
               </h2>
               <Link
                 href={APP_ROUTES.INVOICES}
-                className="rounded text-sm font-medium text-blue-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300"
+                className={`${linkClass} rounded text-sm`}
               >
                 {t("showAllInvoices")}
               </Link>

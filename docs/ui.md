@@ -65,7 +65,31 @@ change width. Navigation that looks like a button uses `LinkButton` with the
 same props; a disabled `LinkButton` is removed from the tab order and ignores
 clicks.
 
-Blue is an accent for links and focus rings, not the primary action colour.
+Actions, inline links and focus rings are neutral ink; blue is a semantic
+colour for informational callouts and the "pending" series, not for actions,
+links or focus.
+
+## Links and focus
+
+Inline text links reuse `linkClass` from
+[`app/components/surface.ts`](../app/components/surface.ts): neutral ink with
+a permanent underline, so a link is never recognised by colour alone.
+Button-shaped navigation uses `LinkButton` instead of restyling a link.
+
+Keyboard focus is one global rule in
+[`app/globals.css`](../app/globals.css): `:focus-visible` draws a 2px
+`--foreground` outline with a 2px offset (`#0a0a0a` in light, `#fafafa` in
+dark). Components do not restyle it. The only allowed changes are the outline
+colour for invalid fields (error red) and an inset ring where a scroll container
+would clip an outline (the admin tabs). Never remove the ring with `outline-none`
+unless an equivalent focus indicator stays visible.
+
+Cursors follow the same idea, also in [`app/globals.css`](../app/globals.css):
+enabled buttons, tabs, selects, checkboxes and file inputs show `pointer`,
+disabled controls and `aria-disabled` links show `not-allowed`, and text fields
+keep the caret. Do not put `cursor-pointer` on a control that can be disabled —
+a utility beats the disabled rule. Non-control rows (menu items, select options)
+keep their own `cursor-pointer`.
 
 ## Modals
 
@@ -131,8 +155,8 @@ company-specific text for another route.
 
 `Input`, `Select`, `TextField`, `CountrySelect`, and `AutoCompleteInput` use
 `rounded-lg` fields with floating labels; the label background must match the
-surface behind it. Invalid fields use `red-700` / dark `red-400` for text and
-the documented focus ring, never colour alone.
+surface behind it. Invalid fields use `red-700` / dark `red-400` for text, a
+red border and the error colour on the same focus ring, never colour alone.
 
 Section headings are `text-lg font-semibold`; dialog titles are compact
 uppercase `text-sm font-semibold`. Secondary text stays at WCAG AA contrast

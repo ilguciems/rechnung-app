@@ -70,7 +70,7 @@ export default function Pagination({
               className={`${baseCircle} ${
                 isActive
                   ? "bg-gray-950 text-white shadow-md scale-110 z-10 dark:bg-white dark:text-black"
-                  : "bg-transparent text-black hover:bg-gray-100 cursor-pointer dark:text-white dark:hover:bg-gray-800"
+                  : "bg-transparent text-black hover:bg-gray-100 dark:text-white dark:hover:bg-gray-800"
               } ${disabled && !isActive ? "cursor-not-allowed opacity-60" : ""}`}
             >
               {p}

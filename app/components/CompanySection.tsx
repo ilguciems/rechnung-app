@@ -405,7 +405,9 @@ export default function CompanySection({
               />
               <label
                 htmlFor="isSubjectToVAT"
-                className="text-sm text-gray-700 dark:text-gray-300"
+                className={`text-sm text-gray-700 dark:text-gray-300 ${
+                  isVatRequired ? "cursor-not-allowed" : "cursor-pointer"
+                }`}
               >
                 {isVatRequired ? t("vatLiable") : t("myCompanyVatLiable")}
               </label>

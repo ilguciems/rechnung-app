@@ -1,6 +1,7 @@
 import { Info } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { linkClass } from "./surface";
 
 export default function EmailSettingHint({ id }: { id: string }) {
   const t = useTranslations("emailSetting");
@@ -15,7 +16,7 @@ export default function EmailSettingHint({ id }: { id: string }) {
               link: (chunks) => (
                 <Link
                   href={`/organization/${id}/admin?tab=settings#mail-config`}
-                  className="font-medium text-blue-700 underline underline-offset-4 transition-colors hover:text-blue-800 dark:text-blue-300 dark:hover:text-blue-200"
+                  className={linkClass}
                 >
                   {chunks}
                 </Link>

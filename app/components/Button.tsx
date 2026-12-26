@@ -7,7 +7,7 @@ export type ButtonVariant =
 export type ButtonSize = "sm" | "md" | "lg" | "icon";
 
 const baseClasses =
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
@@ -115,6 +115,7 @@ export function LinkButton({
   disabled = false,
   className = "",
   onClick,
+  onAuxClick,
   tabIndex,
   ...rest
 }: LinkButtonProps) {
@@ -127,7 +128,7 @@ export function LinkButton({
         variant,
         size,
         fullWidth,
-        className: `${disabled ? "pointer-events-none opacity-50" : ""} ${className}`,
+        className: `${disabled ? "cursor-not-allowed opacity-50" : ""} ${className}`,
       })}
       onClick={(event) => {
         if (disabled) {
@@ -136,6 +137,14 @@ export function LinkButton({
         }
 
         onClick?.(event);
+      }}
+      onAuxClick={(event) => {
+        if (disabled) {
+          event.preventDefault();
+          return;
+        }
+
+        onAuxClick?.(event);
       }}
       {...rest}
     >
