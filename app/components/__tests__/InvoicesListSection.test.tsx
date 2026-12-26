@@ -129,6 +129,49 @@ describe("InvoicesListSection", () => {
     });
   });
 
+  it("shows the e-invoice loading label while downloading XML", async () => {
+    let finishXml: () => void = () => {};
+    const xmlGate = new Promise<void>((resolve) => {
+      finishXml = resolve;
+    });
+    const payload = stornoPayload({
+      invoiceNumber: "INV-123",
+      documentType: "INVOICE",
+      status: "OPEN",
+      eInvoiceEnabled: true,
+      stornoOf: null,
+    });
+    server.use(
+      http.get(ROUTES.INVOICE_EINVOICE("st-1"), async () => {
+        await xmlGate;
+        return HttpResponse.text("<xml/>");
+      }),
+      http.get(/\/api\/invoices.*/, () => HttpResponse.json(payload)),
+    );
+
+    renderList();
+
+    const invoiceNumberElement = await screen.findByText("INV-123");
+    const invoiceRow = invoiceNumberElement.closest("li") as HTMLElement;
+    await user.click(
+      within(invoiceRow).getByRole("button", { name: /aktionen/i }),
+    );
+    await user.click(await screen.findByText("E-Rechnung (XML)"));
+
+    expect(
+      await screen.findByText("E-Rechnung (XML) wird erstellt..."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("PDF wird erstellt...")).not.toBeInTheDocument();
+
+    finishXml();
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText("E-Rechnung (XML) wird erstellt..."),
+      ).not.toBeInTheDocument();
+    });
+  });
+
   it("offers editing an untouched draft and opens the prefilled modal", async () => {
     renderList();
 

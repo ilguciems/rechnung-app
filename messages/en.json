@@ -426,6 +426,10 @@
       "text": "Creating PDF...",
       "helper": "Please wait, this may take a few seconds."
     },
+    "xmlLoading": {
+      "text": "Creating e-invoice (XML)...",
+      "helper": "Please wait, this may take a few seconds."
+    },
     "storno": {
       "title": "Create a storno document for {number}",
       "warning": "The document is issued immediately, gets its own number and can never be changed or deleted afterwards.",

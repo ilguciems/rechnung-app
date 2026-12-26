@@ -566,6 +566,7 @@ export default function InvoicesListSection() {
           xmlLoading ||
           dispatchInvoice.isPending
         }
+        kind={xmlLoading ? "xml" : "pdf"}
       />
       {previewInvoiceId && (
         <InvoicePreviewModal

@@ -142,7 +142,7 @@ Pick the loading UI by scope, never by which component happened to be nearby:
 | Lists, tables, dashboards        | `Skeleton` blocks that mirror the final layout; container has `aria-busy` and an accessible label      |
 | Pagination or filter refetch     | keep the old data, mark the region `aria-busy`, optionally lower opacity — no overlay                  |
 | Button submit or mutation        | `Button loading`; form controls and secondary links are disabled, the form mirrors it with `aria-busy` |
-| Blocking export (PDF/XML)        | `LoadingDialog` with the shared blurred backdrop and neutral spinner                                   |
+| Blocking export (PDF/XML)        | `LoadingDialog` with the shared blurred backdrop and neutral spinner; the label names the export       |
 | Modal body fetch                 | compact `LoadingState` or a skeleton; header and footer remain visible                                 |
 | Lazy chart library or logo image | a `Skeleton` in the reserved frame, never an empty hole                                                |
 

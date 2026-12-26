@@ -426,6 +426,10 @@
       "text": "PDF wird erstellt...",
       "helper": "Bitte warten, dies kann einige Sekunden dauern."
     },
+    "xmlLoading": {
+      "text": "E-Rechnung (XML) wird erstellt...",
+      "helper": "Bitte warten, dies kann einige Sekunden dauern."
+    },
     "storno": {
       "title": "Stornorechnung zu {number} erstellen",
       "warning": "Das Dokument wird sofort ausgestellt, erhält eine eigene Nummer und kann danach nicht mehr geändert oder gelöscht werden.",
