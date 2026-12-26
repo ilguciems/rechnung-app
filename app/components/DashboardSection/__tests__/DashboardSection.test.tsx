@@ -93,7 +93,7 @@ describe("DashboardSection", () => {
 
     expect(getByRole("link", { name: /^Offene Forderungen/ })).toHaveAttribute(
       "href",
-      "/invoices?status=open",
+      "/invoices?status=open&dispatched=true",
     );
     expect(getByRole("link", { name: /^Überfällig/ })).toHaveAttribute(
       "href",

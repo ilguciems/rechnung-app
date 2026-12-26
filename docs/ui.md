@@ -121,9 +121,11 @@ statistics screen. The summary cards (`Offene Forderungen`, `Überfällig`,
 URL filters; `Überfällige Rechnungen` lists the five oldest overdue invoices and
 `Letzte Rechnungen` the five newest documents, each row linking to
 `/invoices?q=<number>` (a storno row also passes `type=all`, because the list
-filters by invoices by default). Only dispatched open invoices (plus partial stornos)
-count as receivables; unsent drafts are counted on their own. With no invoices
-at all, the page shows a welcome card instead of four zero cards.
+filters by invoices by default). Only dispatched open invoices (plus partial
+stornos) count as receivables; unsent drafts are counted on their own. The admin
+statistics uses the same definition for `Offene Forderungen`, scoped to its
+selected range. With no invoices at all, the page shows a welcome card instead of
+four zero cards.
 
 The Mahnwesen rule is shared: `lib/invoice-overdue.ts` feeds the list's
 `overduePaymentLevel`, the `status=overdue` list filter (`overdueInvoiceWhere`),

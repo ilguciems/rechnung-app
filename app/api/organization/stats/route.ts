@@ -36,7 +36,7 @@ export async function GET(request: Request) {
       where: { companyId, createdAt: { gte: start, lt: end } },
       include: {
         items: { select: { unitPrice: true, quantity: true } },
-        stornoOf: { select: { status: true } },
+        stornoOf: { select: { status: true, dispatchedAt: true } },
       },
     });
 
@@ -67,12 +67,15 @@ export async function GET(request: Request) {
 
           // A correction lands in the period it was issued (§17 Abs. 1 S. 8):
           // it reduces revenue while the original is still paid, and the open
-          // receivable while the original is still open. A fully reversed
-          // original is CANCELLED and already excluded above.
+          // receivable while the original is still open and dispatched. A
+          // fully reversed original is CANCELLED and already excluded above.
           if (inv.stornoOf?.status === "PAID") {
             acc.totalRevenue += total;
             if (bucket) bucket.revenue += total;
-          } else if (inv.stornoOf?.status === "OPEN") {
+          } else if (
+            inv.stornoOf?.status === "OPEN" &&
+            inv.stornoOf.dispatchedAt
+          ) {
             acc.pendingAmount += total;
             if (bucket) bucket.pending += total;
           }
@@ -83,7 +86,9 @@ export async function GET(request: Request) {
         if (inv.status === "PAID") {
           acc.totalRevenue += total;
           if (bucket) bucket.revenue += total;
-        } else if (inv.status === "OPEN") {
+        } else if (inv.status === "OPEN" && inv.dispatchedAt) {
+          // An unsent draft is not a receivable yet: the dashboard counts
+          // drafts separately and keeps them out of its open total too.
           acc.pendingAmount += total;
           if (bucket) bucket.pending += total;
 

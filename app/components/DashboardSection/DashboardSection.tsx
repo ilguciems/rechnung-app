@@ -183,7 +183,7 @@ export default function DashboardSection() {
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <SummaryCard
-              href={listHref({ status: "open" })}
+              href={listHref({ status: "open", dispatched: "true" })}
               label={t("open")}
               value={formatCurrency(summary.openAmount)}
               hint={t("invoiceCount", { count: summary.openCount })}

@@ -179,7 +179,8 @@ today:
   corrections and paid or cancelled documents never look overdue.
 - `GET /api/organization/stats`: revenue and pending net out stornos issued in the range (a correction
   reduces turnover and, for an unpaid original, the receivable), and a separate `cancelledAmount` keeps
-  the gross cancellation volume visible.
+  the gross cancellation volume visible. Pending counts only dispatched open invoices — the same
+  definition as the dashboard's `Offene Forderungen` — so drafts and corrections of drafts stay out.
 
 ## 8. UI
 

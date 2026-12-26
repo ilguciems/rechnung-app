@@ -22,6 +22,7 @@ const invoice = (overrides: Record<string, unknown> = {}) => ({
   documentType: "INVOICE",
   status: "OPEN",
   createdAt: new Date(),
+  dispatchedAt: daysAgo(40),
   invoiceSentAt: daysAgo(40),
   lastReminderLevel: 0,
   firstReminderSentAt: null,
@@ -64,12 +65,19 @@ describe("GET /api/organization/stats", () => {
         status: "PAID",
         items: [{ quantity: 1, unitPrice: 200 }],
       }),
+      // An unsent draft is not a receivable yet: it stays out of the open
+      // total and the chart, just as on the dashboard.
+      invoice({
+        dispatchedAt: null,
+        invoiceSentAt: null,
+        items: [{ quantity: 1, unitPrice: 999 }],
+      }),
     ]);
 
     const response = await GET(
       new Request("http://localhost/api/organization/stats?range=6m"),
     );
-    const { stats } = await response.json();
+    const { stats, chartData } = await response.json();
 
     expect(stats).toMatchObject({
       totalRevenue: 200,
@@ -77,5 +85,51 @@ describe("GET /api/organization/stats", () => {
       overdueAmount: 170,
       expectedNext14Days: 50,
     });
+    expect(
+      chartData.reduce(
+        (sum: number, bucket: { pending: number }) => sum + bucket.pending,
+        0,
+      ),
+    ).toBe(250);
+  });
+
+  it("nets partial stornos against dispatched receivables only", async () => {
+    mocks.invoiceFindMany.mockResolvedValue([
+      invoice({ items: [{ quantity: 1, unitPrice: 100 }] }),
+      invoice({
+        documentType: "STORNO",
+        status: "ISSUED",
+        dispatchedAt: null,
+        invoiceSentAt: null,
+        stornoOf: { status: "OPEN", dispatchedAt: daysAgo(10) },
+        items: [{ quantity: -1, unitPrice: 40 }],
+      }),
+      // A correction of an undispatched draft does not touch receivables.
+      invoice({
+        documentType: "STORNO",
+        status: "ISSUED",
+        dispatchedAt: null,
+        invoiceSentAt: null,
+        stornoOf: { status: "OPEN", dispatchedAt: null },
+        items: [{ quantity: -1, unitPrice: 25 }],
+      }),
+    ]);
+
+    const response = await GET(
+      new Request("http://localhost/api/organization/stats?range=6m"),
+    );
+    const { stats, chartData } = await response.json();
+
+    expect(stats).toMatchObject({
+      totalRevenue: 0,
+      pendingAmount: 60,
+      cancelledAmount: 65,
+    });
+    expect(
+      chartData.reduce(
+        (sum: number, bucket: { pending: number }) => sum + bucket.pending,
+        0,
+      ),
+    ).toBe(60);
   });
 });
