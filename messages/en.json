@@ -501,8 +501,6 @@
       "invoiceHeading": "Invoice no. {number}",
       "stornoHeading": "Storno document no. {number}",
       "stornoReference": "Storno document for invoice {number} dated {date}",
-      "paidNote": "This invoice has already been paid in full.",
-      "paymentNote": "Payment due: 30 days from the invoice date",
       "items": "Invoice items",
       "position": "No.",
       "description": "Description",

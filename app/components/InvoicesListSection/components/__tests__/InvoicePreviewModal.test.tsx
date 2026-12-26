@@ -102,6 +102,31 @@ describe("InvoicePreviewModal", () => {
     expect(getAllByText("01.02.2026")).toHaveLength(2);
   });
 
+  it("keeps the payment term after the invoice was marked paid later", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          ...preview,
+          status: "PAID",
+          paidAtIssue: false,
+          paymentMethod: "Überweisung",
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      ),
+    );
+
+    const { findByText, queryByText } = renderWithIntl(
+      <InvoicePreviewModal invoiceId="inv-paid-later" onClose={vi.fn()} />,
+    );
+
+    expect(
+      await findByText("Zahlungsziel: 30 Tage ab Rechnungsdatum"),
+    ).toBeInTheDocument();
+    expect(
+      queryByText("Rechnung ist bereits vollständig bezahlt."),
+    ).not.toBeInTheDocument();
+  });
+
   it("closes on Escape", async () => {
     const onClose = vi.fn();
     const { findByRole } = renderWithIntl(

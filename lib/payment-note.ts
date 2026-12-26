@@ -7,24 +7,21 @@ type PaymentNoteInvoice = {
 };
 
 /**
- * Customer-facing payment wording of a document. A document issued as already paid
- * carries the received-note from the start; documents without a payment state
- * (corrections) get no wording here.
+ * Customer-facing payment wording of a document, fixed at issuance. The live
+ * payment status is bookkeeping only: an invoice paid later keeps its payment
+ * term, and a cancelled original keeps the wording it was issued with.
+ * Correction documents are never collected and get no wording.
  */
 export function getInvoicePaymentNote(invoice: PaymentNoteInvoice): string {
-  if (invoice.status === "PAID") {
-    if (invoice.paidAtIssue) {
-      return invoice.paymentMethod
-        ? `Betrag bereits dankend erhalten (${invoice.paymentMethod}).`
-        : "Betrag bereits dankend erhalten.";
-    }
-
-    return "Rechnung ist bereits vollständig bezahlt.";
+  if (invoice.status === "ISSUED") {
+    return "";
   }
 
-  if (invoice.status === "OPEN") {
-    return `Zahlungsziel: ${PAYMENT_TERM_DAYS} Tage ab Rechnungsdatum`;
+  if (invoice.paidAtIssue) {
+    return invoice.paymentMethod
+      ? `Betrag bereits dankend erhalten (${invoice.paymentMethod}).`
+      : "Betrag bereits dankend erhalten.";
   }
 
-  return "";
+  return `Zahlungsziel: ${PAYMENT_TERM_DAYS} Tage ab Rechnungsdatum`;
 }

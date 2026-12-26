@@ -18,7 +18,9 @@ paragraph quoted in brackets and linked at the end.
 **Status in this app:** the `Bezahlt am` line is gone, the payment wording is rendered once at the first
 dispatch, and the exact PDF bytes are stored in `DocumentArchive` (`lib/document-archive.ts`).
 Re-downloads serve those bytes, so the customer's copy can no longer change. Documents sent before
-archiving existed were never archived and still render from live data.
+archiving existed were never archived and still render from live data. `getInvoicePaymentNote`
+(`lib/payment-note.ts`) derives the wording from `paidAtIssue` and `paymentMethod`, never from the live
+`status`, so the HTML preview and the e-invoice keep the issued wording after a later payment too.
 
 ## 2. Issuing, paying and cancelling: the operational flow
 

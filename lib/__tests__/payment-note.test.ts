@@ -22,14 +22,20 @@ describe("getInvoicePaymentNote", () => {
     expect(note("PAID", true)).toBe("Betrag bereits dankend erhalten.");
   });
 
-  it("does not claim a payment at issuance when the invoice was paid later", () => {
+  it("keeps the payment term when the invoice was paid later", () => {
     expect(note("PAID", false, "Überweisung")).toBe(
-      "Rechnung ist bereits vollständig bezahlt.",
+      "Zahlungsziel: 30 Tage ab Rechnungsdatum",
     );
   });
 
   it("prints no wording for correction documents", () => {
     expect(note("ISSUED")).toBe("");
-    expect(note("CANCELLED")).toBe("");
+  });
+
+  it("keeps the issued wording on an original cancelled later", () => {
+    expect(note("CANCELLED")).toBe("Zahlungsziel: 30 Tage ab Rechnungsdatum");
+    expect(note("CANCELLED", true, "Barzahlung")).toBe(
+      "Betrag bereits dankend erhalten (Barzahlung).",
+    );
   });
 });

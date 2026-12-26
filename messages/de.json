@@ -501,8 +501,6 @@
       "invoiceHeading": "Rechnung Nr. {number}",
       "stornoHeading": "Stornorechnung Nr. {number}",
       "stornoReference": "Stornorechnung zur Rechnung {number} vom {date}",
-      "paidNote": "Rechnung ist bereits vollständig bezahlt.",
-      "paymentNote": "Zahlungsziel: 30 Tage ab Rechnungsdatum",
       "items": "Rechnungspositionen",
       "position": "Pos.",
       "description": "Beschreibung",
