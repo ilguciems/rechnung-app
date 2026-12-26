@@ -16,8 +16,13 @@ allowBuilds:
 # the fixes are only in 8.0.0-rc, which is not an option here. ably is already
 # current and pins the vulnerable ws itself. All four are patch or additive
 # minor bumps of the declared range.
+#
+# GHSA-f763-mv98-7rv9 (CVE-2026-139877): mysql2 <= 3.24.6 allows SQL injection
+# under NO_BACKSLASH_ESCAPES. It arrives as better-auth's optional peer for
+# MySQL; this app talks to PostgreSQL through Prisma and never loads it.
 overrides:
   minimatch@<11.0.8: ^11.0.8
   cross-spawn@<7.1.1: ^7.1.1
   effect@<3.22.1: ^3.22.1
   ws@<8.23.0: ^8.23.0
+  mysql2@<=3.24.6: ^3.25.0
