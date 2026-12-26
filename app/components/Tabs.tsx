@@ -74,7 +74,7 @@ export default function Tabs({ tabs, defaultActiveTab }: TabsProps) {
                 onKeyDown={(e) => handleKeyDown(e, tabs.indexOf(tab))}
                 className={`
                 relative py-4 px-2 text-sm font-medium transition-all outline-none group
-                focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-black focus-visible:rounded-lg
+                focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-black focus-visible:rounded-lg dark:focus-visible:ring-white
                 ${isActive ? "text-black dark:text-white" : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"}
               `}
               >

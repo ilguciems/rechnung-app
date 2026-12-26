@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/app/components/Button";
+import { Skeleton } from "@/app/components/Skeleton";
 import type { ChartDataType } from "@/hooks";
 import { describeChartWindow, getChartWindow } from "@/lib/chart-window";
 
@@ -15,6 +16,8 @@ type ChartLibrary =
   | { status: "loading" }
   | { status: "ready"; recharts: Recharts }
   | { status: "failed" };
+
+const CHART_BAR_HEIGHTS = ["40%", "70%", "45%", "80%", "30%", "60%"];
 
 const currencyFormatter = new Intl.NumberFormat(undefined, {
   style: "currency",
@@ -58,7 +61,26 @@ function ChartLoader({
     };
   }, []);
 
-  if (library.status === "loading") return null;
+  if (library.status === "loading") {
+    return (
+      <div role="status" aria-live="polite" className="h-full w-full">
+        <span className="sr-only">{t("chartLoading")}</span>
+        <div
+          aria-hidden="true"
+          className="flex h-full w-full items-end justify-between gap-4 px-6 pt-6"
+        >
+          {CHART_BAR_HEIGHTS.map((height, index) => (
+            <Skeleton
+              key={CHART_BAR_HEIGHTS[index]}
+              rounded="none"
+              className="w-full rounded-t-lg"
+              style={{ height }}
+            />
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   if (library.status === "failed") {
     return (
@@ -66,7 +88,7 @@ function ChartLoader({
         <p role="alert" className="text-sm text-gray-500 dark:text-gray-300">
           {t("chartLoadError")}
         </p>
-        <Button size="small" onClick={onRetry}>
+        <Button size="sm" onClick={onRetry}>
           {t("chartRetry")}
         </Button>
       </div>
@@ -159,7 +181,7 @@ function ChartPageButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="flex size-11 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 shadow-sm transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white sm:size-9 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 dark:disabled:hover:bg-gray-800"
+      className="flex size-11 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 shadow-sm transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white sm:size-9 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 dark:disabled:hover:bg-gray-800"
     >
       <Icon className="size-5 sm:size-4" aria-hidden="true" />
     </button>

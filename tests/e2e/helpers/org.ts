@@ -42,9 +42,16 @@ async function postJson(
   return res.json();
 }
 
+export type CompanyOverrides = Partial<
+  Omit<typeof COMPANY_PAYLOAD, "firstTaxRate" | "secondTaxRate">
+> & {
+  firstTaxRate?: number | null;
+  secondTaxRate?: number | null;
+};
+
 export function createCompany(
   request: APIRequestContext,
-  overrides: Partial<typeof COMPANY_PAYLOAD> = {},
+  overrides: CompanyOverrides = {},
 ) {
   return postJson(request, "/api/company", {
     ...COMPANY_PAYLOAD,

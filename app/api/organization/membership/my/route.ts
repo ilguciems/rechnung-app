@@ -18,7 +18,9 @@ export async function GET() {
       select: {
         role: true,
         organizationId: true,
-        organization: { select: { name: true } },
+        organization: {
+          select: { name: true, company: { select: { id: true } } },
+        },
       },
     });
 
@@ -26,6 +28,7 @@ export async function GET() {
       role: membership?.role || null,
       id: membership?.organizationId || null,
       name: membership?.organization?.name || null,
+      companyId: membership?.organization?.company?.id || null,
     });
   } catch (error) {
     console.error(error);

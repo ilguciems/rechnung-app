@@ -18,6 +18,7 @@ export const useUpload = () => {
     mutationFn: uploadFn,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["company-logo"] });
+      queryClient.invalidateQueries({ queryKey: ["company"] });
     },
   });
 };

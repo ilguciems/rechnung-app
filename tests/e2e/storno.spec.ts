@@ -63,6 +63,15 @@ test("a full storno from the list issues and archives a separate document, leavi
   await expect(
     dialog.getByLabel("Storno-Menge: Beratungsleistung"),
   ).toHaveValue("2");
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(page.locator(`#${invoice.id}-action-button`)).toBeFocused();
+
+  await openInvoiceAction(page, invoice.id, "Stornieren");
+  await expect(
+    dialog.getByLabel("Storno-Menge: Beratungsleistung"),
+  ).toHaveValue("2");
   await dialog.getByLabel("Grund (optional)").fill("Kunde hat storniert");
   await dialog.getByRole("button", { name: "Stornieren" }).click();
   await expect(dialog).toBeHidden();

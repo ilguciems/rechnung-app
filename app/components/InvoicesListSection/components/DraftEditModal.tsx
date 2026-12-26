@@ -1,10 +1,12 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useMemo, useRef } from "react";
+import { useMemo } from "react";
 import { useForm } from "react-hook-form";
+import { Button } from "@/app/components/Button";
+import { LoadingState } from "@/app/components/LoadingState";
+import Modal from "@/app/components/Modal";
 import {
   type InvoicePreviewData,
   useCompany,
@@ -20,9 +22,6 @@ import { DEFAULT_UNIT_CODE, isUnitCode } from "@/lib/units";
 import { type Company, type Invoice, invoiceSchemaFor } from "@/lib/zod-schema";
 import { InvoiceFields } from "../../InvoiceFields";
 import type { Invoice as InvoiceListItem } from "../helpers";
-
-const FOCUSABLE =
-  'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
 /**
  * Prefill of the edit form from the frozen invoice. Kept out of `InvoiceSection`
@@ -70,14 +69,15 @@ const toDefaults = (
   })),
 });
 
+type UpdateInvoiceMutation = ReturnType<typeof useUpdateInvoice>;
+
 function DraftEditForm({
   preview,
-  onClose,
+  updateInvoice,
 }: {
   preview: InvoicePreviewData;
-  onClose: () => void;
+  updateInvoice: UpdateInvoiceMutation;
 }) {
-  const t = useTranslations("invoicesList.edit");
   const tInvoice = useTranslations("invoice");
   const { data: company } = useCompany();
   const requiresEmail = preview.deliveryMethod === "EMAIL";
@@ -99,8 +99,6 @@ function DraftEditForm({
     defaultValues: toDefaults(preview, company),
   });
 
-  const updateInvoice = useUpdateInvoice(preview.id, onClose);
-
   const onSubmit = (data: Invoice) => {
     const payload = { ...data };
 
@@ -116,7 +114,11 @@ function DraftEditForm({
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form
+      id="draft-edit-form"
+      onSubmit={handleSubmit(onSubmit)}
+      className="space-y-4"
+    >
       <InvoiceFields
         control={control}
         register={register}
@@ -126,23 +128,6 @@ function DraftEditForm({
         company={company}
         canSendEmail={requiresEmail}
       />
-      <div className="flex justify-end gap-3">
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={updateInvoice.isPending}
-          className="cursor-pointer px-4 py-2 text-xs font-bold text-slate-500 transition-colors hover:text-black disabled:cursor-not-allowed dark:text-gray-400 dark:hover:text-gray-100"
-        >
-          {t("cancel")}
-        </button>
-        <button
-          type="submit"
-          disabled={updateInvoice.isPending}
-          className="cursor-pointer rounded bg-blue-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {updateInvoice.isPending ? t("submitting") : t("confirm")}
-        </button>
-      </div>
     </form>
   );
 }
@@ -157,88 +142,57 @@ export function DraftEditModal({
   onClose: () => void;
 }) {
   const t = useTranslations("invoicesList.edit");
-  const titleId = useId();
-  const modalRef = useRef<HTMLDivElement>(null);
   const { data, isLoading, error } = useInvoicePreview(
     isOpen ? invoice.id : null,
   );
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    document.body.style.overflow = "hidden";
-    modalRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
-
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [isOpen]);
+  const updateInvoice = useUpdateInvoice(invoice.id, onClose);
 
   if (!isOpen) return null;
 
-  const trapFocus = (event: React.KeyboardEvent) => {
-    if (event.key === "Escape") {
-      onClose();
-      return;
-    }
-    if (event.key !== "Tab") return;
-
-    const focusables =
-      modalRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE);
-    if (!focusables?.length) return;
-
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
-
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  };
-
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-      onKeyDown={trapFocus}
-      className="fixed inset-0 z-300 flex items-end justify-center bg-gray-950/50 backdrop-blur-sm sm:items-center sm:p-4"
+    <Modal
+      title={t("title", { number: invoice.invoiceNumber })}
+      closeLabel={t("close")}
+      closeDisabled={updateInvoice.isPending}
+      onClose={onClose}
+      size="xl"
+      bodyClassName="min-h-0 flex-1 overflow-y-auto bg-gray-100 px-6 py-4 dark:bg-gray-950"
+      footer={
+        data ? (
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={onClose}
+              disabled={updateInvoice.isPending}
+            >
+              {t("cancel")}
+            </Button>
+            <Button
+              type="submit"
+              form="draft-edit-form"
+              loading={updateInvoice.isPending}
+            >
+              {t("confirm")}
+            </Button>
+          </>
+        ) : undefined
+      }
     >
-      <div
-        ref={modalRef}
-        className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-2xl sm:max-h-[90vh] sm:rounded-2xl dark:border-gray-600 dark:bg-gray-800"
-      >
-        <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50 px-6 py-4 dark:border-gray-700 dark:bg-gray-900">
-          <h2
-            id={titleId}
-            className="truncate text-sm font-bold uppercase tracking-tight"
-          >
-            {t("title", { number: invoice.invoiceNumber })}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("close")}
-            className="shrink-0 cursor-pointer text-slate-400 transition-colors hover:text-black dark:text-gray-400 dark:hover:text-gray-100"
-          >
-            <X className="h-5 w-5" aria-hidden="true" />
-          </button>
-        </div>
+      <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+        {t("hint")}
+      </p>
 
-        <div className="min-h-0 flex-1 overflow-y-auto bg-gray-100 px-6 py-4 dark:bg-gray-950">
-          <p className="mb-3 text-sm text-amber-600 dark:text-amber-400">
-            {t("hint")}
-          </p>
+      {isLoading && (
+        <LoadingState label={t("loading")} size="sm" className="py-8" />
+      )}
+      {error && (
+        <p className="text-sm text-red-700 dark:text-red-400">
+          {error.message}
+        </p>
+      )}
 
-          {isLoading && <p className="text-sm">{t("loading")}</p>}
-          {error && <p className="text-sm text-red-600">{error.message}</p>}
-
-          {data && <DraftEditForm preview={data} onClose={onClose} />}
-        </div>
-      </div>
-    </div>
+      {data && <DraftEditForm preview={data} updateInvoice={updateInvoice} />}
+    </Modal>
   );
 }

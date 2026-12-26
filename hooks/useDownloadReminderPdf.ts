@@ -37,7 +37,10 @@ export function useDownloadReminderPdf() {
       link.click();
 
       URL.revokeObjectURL(url);
-      queryClient.invalidateQueries({ queryKey: ["organization-logs"] });
+      // Creating the reminder records the next Mahnstufe on the invoice.
+      for (const key of ["invoices", "dashboard", "organization-logs"]) {
+        queryClient.invalidateQueries({ queryKey: [key] });
+      }
       toast.success("Mahnung erfolgreich erstellt");
     } catch (err) {
       console.error(err);

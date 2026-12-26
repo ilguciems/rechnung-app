@@ -12,6 +12,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { toast } from "react-hot-toast";
+import { getReminderState } from "@/lib/invoice-overdue";
 import type { InvoiceItem } from "@/lib/zod-schema";
 
 export type Invoice = {
@@ -72,29 +73,15 @@ function getAvailableMahnungLevel(invoice: Invoice) {
 
   if (!invoice.invoiceSentAt) return "send_invoice";
 
-  const now = new Date();
+  const state = getReminderState(invoice);
+  if (!state) return "send_invoice";
+  if (state.currentLevel >= 3) return "inkasso_ready";
+  if (state.nextLevelDue) return state.currentLevel + 1;
 
-  const lastActionDate =
-    invoice.thirdReminderSentAt ||
-    invoice.secondReminderSentAt ||
-    invoice.firstReminderSentAt ||
-    invoice.invoiceSentAt;
-
-  const diffDays = Math.floor(
-    (now.getTime() - new Date(lastActionDate).getTime()) /
-      (1000 * 60 * 60 * 24),
-  );
-
-  const currentLevel = invoice.lastReminderLevel || 0;
-  if (currentLevel >= 3) return "inkasso_ready";
-
-  const daysToWait = currentLevel === 0 ? 30 : 14;
-
-  if (diffDays >= daysToWait) {
-    return currentLevel + 1;
-  }
-
-  return { status: "waiting" as const, daysLeft: daysToWait - diffDays };
+  return {
+    status: "waiting" as const,
+    daysLeft: state.daysToWait - state.daysSinceLastAction,
+  };
 }
 
 export function getInvoiceActions({

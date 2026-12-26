@@ -38,12 +38,16 @@ uploaded. Both are expected noise in the server output.
 
 ## Specs
 
-| Spec              | Covers                                                                                                                                                                       |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auth.spec.ts`    | First user becomes verified `superadmin`; protected account rejects update/delete by another admin; expired timer cookie redirects via `proxy.ts`; password reset via letter |
-| `invite.spec.ts`  | Admin-created admin (`welcome=true`), member sign-up with invite `token`, forgot-password carrying `inviteToken`, resend verification carrying the invite `token`            |
-| `invoice.spec.ts` | First PDF download archives bytes (`sha256`, `DocumentArchive`), second download serves the archive; hybrid PDF + XML for a business customer; private customer gets 409     |
-| `storno.spec.ts`  | Full storno from the list (numbering, negative lines, original untouched and cancelled, immutable afterwards); partial storno and remaining quantities; B2C storno stays PDF |
+| Spec                   | Covers                                                                                                                                                                                                                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth.spec.ts`         | First user becomes verified `superadmin`; protected account rejects update/delete by another admin; expired timer cookie redirects via `proxy.ts`; password reset via letter                                                                                                                |
+| `invite.spec.ts`       | Admin-created admin (`welcome=true`), member sign-up with invite `token`, forgot-password carrying `inviteToken`, resend verification carrying the invite `token`                                                                                                                           |
+| `company.spec.ts`      | `/company` opens read-only with the full grouped details; edit mode lives in `?edit=1` and warns before leaving unsaved changes, saving shows the changed fields + warning, cancel keeps edits unsaved, confirm stores; the logo is changed on `/company/logo` and survives navigation      |
+| `invoice-form.spec.ts` | Form through the UI: reverse charge §13b (VAT ID required, no tax rate, preview/XML category AE), Kleinunternehmer §19 (no tax rate, price not divided), unit select (HUR/LS), private customer checkbox hides e-invoice fields and stays a plain PDF                                       |
+| `invoice.spec.ts`      | First PDF download archives bytes (`sha256`, `DocumentArchive`), second download serves the archive; hybrid PDF + XML for a business customer; private customer gets 409                                                                                                                    |
+| `onboarding.spec.ts`   | A user without a company is kept on `/onboarding` (direct `/`, `/invoices`, `/invoices/new`, `/company` redirect there; nav hides the company links, profile links back); saving the company form opens `/invoices/new`, the list links back, then the dashboard and `/company` routes work |
+| `storno.spec.ts`       | Full storno from the list (numbering, negative lines, original untouched and cancelled, immutable afterwards); partial storno and remaining quantities; B2C storno stays PDF                                                                                                                |
+| `wcag.spec.ts`         | axe-core WCAG 2.1 A/AA scan of `/sign-in`, `/invoices`, `/invoices/new` and `/company` in light/dark theme, validation errors and the company change dialog; 320 px reflow; reduced motion; invalid-field border/label colours and the skip link                                            |
 
 ## Conventions
 
@@ -58,6 +62,9 @@ uploaded. Both are expected noise in the server output.
   filter switched to `all` (`#invoice-type-filter`).
 - Each browser context uses `locale: "de-DE"`, because `LanguageSwitcher` seeds
   `NEXT_LOCALE` from `navigator.language` on the first page view.
+- `wcag.spec.ts` runs `@axe-core/playwright` with the WCAG 2.1 A/AA tags over
+  the rendered production build. Automated checks catch only part of the
+  requirement; keyboard and screen-reader passes stay manual.
 
 ## CI
 
@@ -72,19 +79,16 @@ otherwise fail the image build with `Cannot find module`.
 
 ## Next steps
 
-1. **Forms through the UI** — company and invoice are currently prepared through
-   the API; add a spec that fills `CompanySection` and `InvoiceSection`
-   (reverse charge §13b, Kleinunternehmer §19 where the price is not divided,
-   unit select) and submits them.
-2. **Accessibility scan** — axe-core over the sign-in page, the invoice list and
-   the invoice form; WCAG 2.1 AA is a product requirement
-   ([product.md](product.md)). The bundled `a11y-audit` skill accepts Playwright
-   storage state.
-3. **Draft editing** — `PUT /api/invoices/[id]` and `DraftEditModal`: edit before
+1. **Manual accessibility checks** — axe-core, dark-theme, reflow, reduced
+   motion and keyboard dialog/autocomplete checks are covered by E2E. The
+   remaining NVDA smoke test and manual keyboard/visual pass live in
+   [a11y-manual-checklist.md](a11y-manual-checklist.md); WCAG 2.1 AA is a
+   product requirement ([product.md](product.md)).
+2. **Draft editing** — `PUT /api/invoices/[id]` and `DraftEditModal`: edit before
    the first download, 409 afterwards (the storno spec already asserts the
    rejected paths).
-4. **Email dispatch and dunning** — extend the outbox seam to
+3. **Email dispatch and dunning** — extend the outbox seam to
    `sendOrganizationEmail`, then cover send-invoice, payment reminders and the
    extra `.xml` of the `BOTH` dispatch format.
-5. **Housekeeping** — cache Playwright browsers in CI and decide whether the
+4. **Housekeeping** — cache Playwright browsers in CI and decide whether the
    fake Ably calls should be intercepted to keep the server log readable.

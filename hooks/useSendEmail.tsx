@@ -39,7 +39,10 @@ export function useSendEmail(
     },
     onSuccess: () => {
       toast.success("E-Mail wurde versendet");
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      // The first email freezes the dispatch; a reminder moves the Mahnwesen.
+      for (const key of ["invoices", "dashboard", "organization-stats"]) {
+        queryClient.invalidateQueries({ queryKey: [key] });
+      }
     },
     onError: (error) => {
       toast.error(error.message);

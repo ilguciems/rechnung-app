@@ -4,14 +4,20 @@ const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
   findMembership: vi.fn(),
   findCompany: vi.fn(),
+  findOrganization: vi.fn(),
   updateCompany: vi.fn(),
   createSnapshot: vi.fn(),
   logActivity: vi.fn(),
   transaction: vi.fn(),
+  getUserLogoUrl: vi.fn(),
 }));
 
 vi.mock("@/lib/auth", () => ({
   auth: { api: { getSession: mocks.getSession } },
+}));
+
+vi.mock("@/lib/logo-url", () => ({
+  getUserLogoUrl: mocks.getUserLogoUrl,
 }));
 
 vi.mock("next/headers", () => ({
@@ -27,6 +33,7 @@ vi.mock("@/lib/activity-log", () => ({ logActivity: mocks.logActivity }));
 vi.mock("@/lib/prisma-client", () => ({
   prisma: {
     $transaction: mocks.transaction,
+    organization: { findFirst: mocks.findOrganization },
     organizationMember: { findFirst: mocks.findMembership },
     company: {
       findUniqueOrThrow: mocks.findCompany,
@@ -210,5 +217,61 @@ describe("POST /api/company", () => {
 
     expect(response.status).toBe(400);
     expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
+  it("keeps the logo uploaded before the company existed", async () => {
+    mocks.findOrganization.mockResolvedValue(null);
+    mocks.getUserLogoUrl.mockResolvedValue(
+      "/api/assets/logo_user-1_1794147118005.png",
+    );
+    const createCompany = vi.fn(async ({ data }) => ({
+      id: "company-1",
+      ...data,
+    }));
+    const createSnapshot = vi.fn();
+    mocks.transaction.mockImplementation(async (callback) =>
+      callback({
+        organization: {
+          create: vi.fn(async () => ({ id: "org-1" })),
+          update: vi.fn(),
+        },
+        organizationMember: { create: vi.fn() },
+        company: { create: createCompany },
+        companySnapshot: { create: createSnapshot },
+        activityLog: { create: vi.fn() },
+      }),
+    );
+
+    const response = await POST(
+      request("POST", {
+        name: "Logo GmbH",
+        street: "Musterstraße",
+        houseNumber: "1",
+        zipCode: "10115",
+        city: "Berlin",
+        country: "DE",
+        phone: "+49301234567",
+        email: "logo@example.com",
+        bank: "Commerzbank",
+        iban: "DE89370400440532013000",
+        bic: "COBADEFFXXX",
+        legalForm: "KLEINGEWERBE",
+        isSubjectToVAT: false,
+        firstTaxRate: 19,
+        secondTaxRate: 7,
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(createCompany).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        logoUrl: "/api/assets/logo_user-1_1794147118005.png",
+      }),
+    });
+    expect(createSnapshot).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        logoUrl: "/api/assets/logo_user-1_1794147118005.png",
+      }),
+    });
   });
 });

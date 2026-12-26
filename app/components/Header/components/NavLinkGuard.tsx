@@ -6,22 +6,32 @@ import { useAuth } from "@/hooks";
 
 type Props = {
   serverOrgId?: string;
+  serverCompanyId?: string;
   children: React.ReactNode;
 };
 
-export function NavLinkGuard({ serverOrgId, children }: Props) {
-  const { orgId, isLoading } = useAuth();
+/**
+ * Refreshes the server-rendered navigation once a membership or company that
+ * was created during this page visit shows up in the client session query.
+ */
+export function NavLinkGuard({
+  serverOrgId,
+  serverCompanyId,
+  children,
+}: Props) {
+  const { orgId, companyId, isLoading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (!serverOrgId && orgId && !isLoading) {
+    if (isLoading) return;
+
+    const orgAppeared = !serverOrgId && orgId;
+    const companyAppeared = !serverCompanyId && companyId;
+
+    if (orgAppeared || companyAppeared) {
       router.refresh();
     }
-  }, [orgId, serverOrgId, isLoading, router]);
-
-  const canShow = !!serverOrgId || !!orgId;
-
-  if (!canShow) return null;
+  }, [orgId, companyId, serverOrgId, serverCompanyId, isLoading, router]);
 
   return <>{children}</>;
 }

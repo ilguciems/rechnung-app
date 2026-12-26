@@ -18,7 +18,7 @@ export default async function Header() {
 
   return (
     <header className="sticky top-0 z-200">
-      <div className="flex min-h-14 items-center justify-between gap-2 bg-gray-100 px-3 py-2 shadow-xl min-[400px]:px-4 dark:bg-gray-800">
+      <div className="flex min-h-14 items-center justify-between gap-1 bg-gray-100 px-2 py-2 shadow-xl min-[400px]:gap-2 min-[400px]:px-4 dark:bg-gray-800">
         {!nav && (
           <>
             <Link href="/">
@@ -36,12 +36,12 @@ export default async function Header() {
           <>
             {/* Below `lg` the sidebar is hidden, so the brand lives here. */}
             <Link href="/" className="lg:hidden">
-              <h1 className="flex items-center text-xl font-bold hover:underline">
+              <h1 className="flex items-center text-base font-bold hover:underline min-[400px]:text-xl">
                 I<Activity />
                 voice
               </h1>
             </Link>
-            <div className="ml-auto flex items-center gap-1.5 min-[400px]:gap-2">
+            <div className="ml-auto flex items-center gap-1 min-[400px]:gap-2">
               <HeaderTimer />
               <NotificationBell />
               <ThemeToggle />

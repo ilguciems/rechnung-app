@@ -1,6 +1,7 @@
 "use client";
 import { Info } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { cardClass } from "@/app/components/surface";
 import { useStats } from "@/hooks";
 import { useUrlState } from "@/hooks/useUrlState";
 import {
@@ -9,7 +10,6 @@ import {
   type StatsRange,
 } from "@/lib/stats-range";
 import { DashboardSkeleton } from "./DashboardSkeleton";
-
 import { RevenueChart } from "./RevenueChart";
 
 const RANGE_LABEL_KEYS = {
@@ -94,7 +94,7 @@ export default function Statistics() {
               type="button"
               aria-pressed={isActive}
               onClick={() => selectRange(value)}
-              className={`flex items-center justify-center rounded-full px-3 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 sm:py-1.5 dark:focus-visible:ring-offset-gray-900 ${
+              className={`flex items-center justify-center rounded-full px-3 py-2 text-sm font-medium transition-colors sm:py-1.5 ${
                 isActive
                   ? "bg-gray-950 text-white dark:bg-white dark:text-black"
                   : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
@@ -110,7 +110,10 @@ export default function Statistics() {
 
   if (isLoading) {
     return (
-      <div className="p-6 space-y-8">
+      <div aria-busy="true" className="space-y-8">
+        <span role="status" className="sr-only">
+          {t("loading")}
+        </span>
         {filters}
         <DashboardSkeleton />
       </div>
@@ -120,7 +123,7 @@ export default function Statistics() {
   return (
     <div
       aria-busy={isFetching}
-      className={`p-6 space-y-8 transition-opacity ${isPlaceholderData ? "opacity-60" : ""}`}
+      className={`space-y-8 transition-opacity ${isPlaceholderData ? "opacity-60" : ""}`}
     >
       {filters}
 
@@ -131,7 +134,7 @@ export default function Statistics() {
           return (
             <section
               key={card.label}
-              className="p-6 bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between min-h-35"
+              className={`${cardClass} flex min-h-35 flex-col justify-between`}
               aria-labelledby={`label-${card.label}`}
             >
               <div>
@@ -147,7 +150,7 @@ export default function Statistics() {
                       <button
                         type="button"
                         aria-label={t("additionalInfo", { label: card.label })}
-                        className="flex items-center outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 rounded-full"
+                        className="flex items-center rounded-full"
                       >
                         <Info className="w-4 h-4 text-gray-500 dark:text-gray-300 cursor-help transition-colors group-hover:text-gray-800 group-focus:text-gray-800" />
                       </button>
@@ -182,7 +185,7 @@ export default function Statistics() {
         })}
       </div>
 
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className={`${cardClass} overflow-hidden`}>
         <RevenueChart
           title={t("title")}
           data={data?.chartData || []}

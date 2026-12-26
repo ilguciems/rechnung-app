@@ -36,7 +36,7 @@ export default function Pagination({
         aria-disabled={isFirst}
         aria-label={t("previous")}
         onClick={() => onChange(page - 1)}
-        className="px-3 py-1 bg-gray-200 dark:bg-gray-800 rounded disabled:opacity-50 cursor-pointer"
+        className="px-3 py-1 bg-gray-200 dark:bg-gray-800 rounded disabled:opacity-50"
       >
         <span className="flex items-center gap-1">
           <ChevronLeft className="w-4 h-4" /> {t("back")}
@@ -55,7 +55,7 @@ export default function Pagination({
         aria-disabled={isLast}
         aria-label={t("next")}
         onClick={() => onChange(page + 1)}
-        className="px-3 py-1 bg-gray-200 dark:bg-gray-800 rounded disabled:opacity-50 cursor-pointer"
+        className="px-3 py-1 bg-gray-200 dark:bg-gray-800 rounded disabled:opacity-50"
       >
         <span className="flex items-center gap-1">
           {t("forward")} <ChevronRight className="w-4 h-4" />

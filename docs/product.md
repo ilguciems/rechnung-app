@@ -44,3 +44,6 @@ WCAG 2.1 Level AA compliance required. This includes:
 - Screen reader compatibility with proper ARIA labels where needed
 - Support for reduced motion preferences
 - No reliance on color alone to convey information
+
+Automated checks run in `tests/e2e/wcag.spec.ts`; the manual smoke test and
+NVDA scenario are in [a11y-manual-checklist.md](a11y-manual-checklist.md).

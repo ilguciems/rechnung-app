@@ -27,6 +27,41 @@
   body {
     @apply bg-background text-foreground;
   }
+
+  /* One keyboard focus ring for the whole app: an ink outline with an offset
+     reads on the page, cards and filled buttons alike. Components only change
+     the outline colour (invalid fields use the error red) or turn it into an
+     inset ring where the container would clip it (tabs). */
+  :focus-visible {
+    outline: 2px solid var(--foreground);
+    outline-offset: 2px;
+  }
+
+  /* Pre-set the colour so a component with `transition-colors` does not
+     animate the ring from currentColor to the outline colour on first focus. */
+  * {
+    outline-color: var(--foreground);
+  }
+
+  /* One cursor language: clickable controls show a pointer, disabled controls
+     show not-allowed, and text fields keep their caret. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  select:not(:disabled),
+  summary,
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="file"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
 }
 
 html {

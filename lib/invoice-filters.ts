@@ -12,6 +12,7 @@ export const DEFAULT_INVOICE_TYPE_FILTER: InvoiceTypeFilter = "invoice";
 
 export const INVOICE_STATUS_FILTERS = [
   "open",
+  "overdue",
   "paid",
   "cancelled",
   "refund-pending",
@@ -23,9 +24,9 @@ export const STATUSES_BY_TYPE: Record<
   InvoiceTypeFilter,
   readonly InvoiceStatusFilter[]
 > = {
-  invoice: ["open", "paid", "cancelled"],
+  invoice: ["open", "overdue", "paid", "cancelled"],
   storno: ["refund-pending", "refunded"],
-  all: ["open", "paid", "cancelled", "refund-pending", "refunded"],
+  all: ["open", "overdue", "paid", "cancelled", "refund-pending", "refunded"],
 };
 
 export const INVOICE_DISPATCH_FILTERS = ["true", "false"] as const;

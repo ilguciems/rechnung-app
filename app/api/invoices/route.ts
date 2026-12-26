@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
-import { type InvoiceStatus, Prisma } from "@/app/generated/prisma/client";
+import { Prisma } from "@/app/generated/prisma/client";
 import { logActivity } from "@/lib/activity-log";
 import { auth } from "@/lib/auth";
 import { berlinDayEnd, berlinDayStart } from "@/lib/berlin-date";
@@ -16,6 +16,10 @@ import {
   INVOICE_TYPE_FILTERS,
   type InvoiceStatusFilter,
 } from "@/lib/invoice-filters";
+import {
+  getOverduePaymentLevel,
+  overdueInvoiceWhere,
+} from "@/lib/invoice-overdue";
 import { toInvoiceAmounts } from "@/lib/money";
 import { prisma } from "@/lib/prisma-client";
 import { DEFAULT_TAX_TREATMENT } from "@/lib/tax-treatment";
@@ -40,7 +44,10 @@ const querySchema = z.object({
  * open, paid or fully reversed, a storno either waits for its refund or was
  * refunded (docs/e-invoicing.md, Phase 11).
  */
-const statusWhere: Record<InvoiceStatusFilter, Prisma.InvoiceWhereInput> = {
+const statusWhere: Record<
+  Exclude<InvoiceStatusFilter, "overdue">,
+  Prisma.InvoiceWhereInput
+> = {
   open: { status: "OPEN" },
   paid: { status: "PAID" },
   cancelled: { status: "CANCELLED" },
@@ -52,41 +59,13 @@ const statusWhere: Record<InvoiceStatusFilter, Prisma.InvoiceWhereInput> = {
   refunded: { documentType: "STORNO", refundedAt: { not: null } },
 };
 
+const whereForStatus = (
+  status: InvoiceStatusFilter,
+  now: Date = new Date(),
+): Prisma.InvoiceWhereInput =>
+  status === "overdue" ? overdueInvoiceWhere(now) : statusWhere[status];
+
 type QueryType = z.infer<typeof querySchema>;
-
-function calculateOverduePaymentLevel(invoice: {
-  status: InvoiceStatus;
-  invoiceSentAt: Date | string | null;
-  lastReminderLevel: number | null;
-  firstReminderSentAt: Date | string | null;
-  secondReminderSentAt: Date | string | null;
-  thirdReminderSentAt: Date | string | null;
-}): number | null {
-  if (invoice.status !== "OPEN") return null;
-
-  const now = Date.now();
-  const lastIssuedDate =
-    invoice.thirdReminderSentAt ||
-    invoice.secondReminderSentAt ||
-    invoice.firstReminderSentAt ||
-    invoice.invoiceSentAt;
-
-  if (!lastIssuedDate) return null;
-
-  const diffDays =
-    (now - new Date(lastIssuedDate).getTime()) / (1000 * 60 * 60 * 24);
-  const currentLevel = invoice.lastReminderLevel || 0;
-
-  if (currentLevel >= 3) return 3;
-
-  const daysToWait = currentLevel === 0 ? 30 : 14;
-
-  if (diffDays >= daysToWait) {
-    return currentLevel + 1;
-  }
-
-  return currentLevel > 0 ? currentLevel : null;
-}
 
 export async function GET(req: Request) {
   const t = await getTranslations("apiErrors");
@@ -148,7 +127,7 @@ export async function GET(req: Request) {
             : type === "invoice"
               ? { documentType: "INVOICE" }
               : {},
-          status ? statusWhere[status] : {},
+          status ? whereForStatus(status) : {},
           // The invoice date is a Berlin calendar day (the one the list prints).
           from ? { createdAt: { gte: berlinDayStart(from) } } : {},
           to ? { createdAt: { lte: berlinDayEnd(to) } } : {},
@@ -198,7 +177,7 @@ export async function GET(req: Request) {
             (invoice.companySnapshot?.eInvoiceEnabled ?? false) &&
             invoice.customerIsBusiness !== false,
           editable,
-          overduePaymentLevel: calculateOverduePaymentLevel(invoice),
+          overduePaymentLevel: getOverduePaymentLevel(invoice),
         });
       });
 

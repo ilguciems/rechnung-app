@@ -46,6 +46,7 @@ export function EInvoiceSwitch({ control, register, errors }: Props) {
   const fields = missing
     .map((requirement) => t(`eInvoiceRequirements.${requirement}`))
     .join(", ");
+  const switchDisabled = !ready && !enabled;
 
   // Switching on is only allowed when the documents can be produced, but switching
   // off always is: a company that loses a field must be able to turn the feature
@@ -64,12 +65,14 @@ export function EInvoiceSwitch({ control, register, errors }: Props) {
           id="eInvoiceEnabled"
           type="checkbox"
           {...register("eInvoiceEnabled")}
-          disabled={!ready && !enabled}
+          disabled={switchDisabled}
           aria-describedby="einvoice-hint einvoice-note"
         />
         <label
           htmlFor="eInvoiceEnabled"
-          className="text-sm text-gray-700 dark:text-gray-300"
+          className={`text-sm text-gray-700 dark:text-gray-300 ${
+            switchDisabled ? "cursor-not-allowed" : "cursor-pointer"
+          }`}
         >
           {t("eInvoiceTitle")}
         </label>
@@ -113,7 +116,7 @@ export function EInvoiceSwitch({ control, register, errors }: Props) {
                 value: "false",
               },
             ]}
-            setValueAs={(value) => value === "true"}
+            setValueAs={(value) => value === "true" || value === true}
             register={register}
             errors={errors}
           />

@@ -103,7 +103,7 @@ test("an invited member joins through the sign-up link", async ({
 
   await createVerifiedUser(orgAdmin);
   await signIn(page, orgAdmin.email, orgAdmin.password);
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/onboarding$/);
   await createCompany(page.request);
   const { link: inviteLink, token } = await inviteToOrganization(
     page.request,
@@ -162,7 +162,7 @@ test("forgot-password with an invitation token returns to the invitation", async
   await createVerifiedUser(orgAdmin);
   await createVerifiedUser(invitee);
   await signIn(page, orgAdmin.email, orgAdmin.password);
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/onboarding$/);
   await createCompany(page.request);
   const { link: inviteLink, token } = await inviteToOrganization(
     page.request,
@@ -242,7 +242,7 @@ test("resending the verification email from an invitation keeps the invitation t
   await createVerifiedUser(orgAdmin);
   await signUpApi(invitee);
   await signIn(page, orgAdmin.email, orgAdmin.password);
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/onboarding$/);
   await createCompany(page.request);
   const { link: inviteLink, token } = await inviteToOrganization(
     page.request,

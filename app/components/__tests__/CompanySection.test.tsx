@@ -1,5 +1,5 @@
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import toast from "react-hot-toast";
@@ -182,6 +182,7 @@ describe("CompanySection", () => {
     renderCompanySection();
 
     await screen.findByText("Firmendaten bearbeiten");
+    await ui.type(screen.getByLabelText("Firmenname"), " GmbH");
     await ui.click(screen.getByRole("button", { name: /speichern/i }));
 
     expect(
@@ -209,6 +210,7 @@ describe("CompanySection", () => {
     renderCompanySection();
 
     await screen.findByText("Firmendaten bearbeiten");
+    await ui.type(screen.getByLabelText("Firmenname"), " GmbH");
     await ui.click(screen.getByRole("button", { name: /speichern/i }));
     expect(
       await screen.findByText(
@@ -315,5 +317,48 @@ describe("CompanySection", () => {
     const countryInput = screen.getByLabelText("Land");
     expect(countryInput).toBeInTheDocument();
     expect(countryInput).toHaveValue("Deutschland");
+  });
+
+  it("only reports fields the user actually changed", async () => {
+    server.use(
+      http.get(ROUTES.COMPANY, () =>
+        HttpResponse.json({
+          name: "Test Company",
+          legalForm: "GMBH",
+          street: "Teststraße",
+          houseNumber: "1",
+          addressSupplement: null,
+          zipCode: "12345",
+          city: "Test City",
+          country: "DE",
+          phone: "+49123456789",
+          email: "test@example.com",
+          contactPoint: "Erika Mustermann",
+          bank: "Sparkasse",
+          iban: "DE89 3704 0044 0532 0130 00",
+          bic: "COBADEFFXXX",
+          handelsregisternummer: "HRB 12345",
+          steuernummer: "12/345/67890",
+          ustId: "DE123456789",
+          isSubjectToVAT: true,
+          firstTaxRate: 19,
+          secondTaxRate: 7,
+          eInvoiceEnabled: true,
+          eInvoiceFormat: "HYBRID",
+          defaultCustomerIsBusiness: true,
+        }),
+      ),
+    );
+    const ui = userEvent.setup();
+    renderCompanySection();
+
+    await screen.findByText("Firmendaten bearbeiten");
+    expect(screen.getByRole("button", { name: /speichern/i })).toBeDisabled();
+    await ui.type(screen.getByLabelText("Firmenname"), " Neu");
+    await ui.click(screen.getByRole("button", { name: /speichern/i }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Firmenname")).toBeInTheDocument();
+    expect(within(dialog).queryByText("Kundenkreis")).not.toBeInTheDocument();
   });
 });
