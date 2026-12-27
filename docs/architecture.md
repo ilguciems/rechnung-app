@@ -233,6 +233,10 @@ Roles/permissions are used in:
   change to the normalization has to change both sides
 - numbers come from `company.lastCustomerNumber` (same pattern as
   `lastInvoiceNumber`), never from scanning the invoices of a company
+- `DELETE /api/invoices/last` locks the company row, finds the last invoice by the counter suffix
+  (`INV-<year>-<counter>`), re-checks its guards under a row lock on the invoice and decrements the
+  counter conditionally — a stale click or a concurrent creation answers 409 instead of corrupting the
+  counter; `POST /api/invoices` lifts the counter past a collided number and retries once (P2002)
 
 **Growth and maintenance:**
 

@@ -486,6 +486,7 @@
     "actions": {
       "preview": "Vorschau",
       "edit": "Bearbeiten",
+      "deleteInvoice": "Rechnung löschen",
       "pdf": "Rechnung als PDF",
       "email": "Rechnung per Email",
       "reminder": "Zahlungserinnerung",
@@ -954,6 +955,7 @@
     "lastInvoiceOtherUser": "Die letzte Rechnung wurde von einem anderen Benutzer erstellt und kann daher nicht gelöscht werden.",
     "lastInvoiceStornoed": "Die letzte Rechnung ist durch {stornos} storniert und kann daher nicht gelöscht werden.",
     "lastInvoiceArchived": "Die letzte Rechnung liegt bereits als archiviertes PDF vor und kann daher nicht gelöscht werden.",
+    "lastInvoiceNotLatest": "Es gibt inzwischen eine neuere Rechnung. Die Liste wurde aktualisiert.",
     "noCompanyData": "Keine Unternehmensdaten gefunden",
     "noOrganizationFound": "Keine Organisation gefunden",
     "noOrganizationOrPermission": "Keine Organisation gefunden bzw. keine Berechtigung",

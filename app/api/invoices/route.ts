@@ -17,6 +17,10 @@ import {
   type InvoiceStatusFilter,
 } from "@/lib/invoice-filters";
 import {
+  formatInvoiceNumber,
+  invoiceNumberCounterSuffix,
+} from "@/lib/invoice-number";
+import {
   getOverduePaymentLevel,
   overdueInvoiceWhere,
 } from "@/lib/invoice-overdue";
@@ -96,6 +100,11 @@ export async function GET(req: Request) {
   }
 
   const companyId = membership.organization.company.id;
+  const lastInvoiceNumber = membership.organization.company.lastInvoiceNumber;
+  const lastInvoiceSuffix =
+    lastInvoiceNumber > 0
+      ? invoiceNumberCounterSuffix(lastInvoiceNumber)
+      : null;
 
   return validateQuery(
     req,
@@ -167,6 +176,17 @@ export async function GET(req: Request) {
           archives.length === 0 &&
           invoice.stornos.length === 0 &&
           (membership.role === "admin" || invoice.createdByUserId === userId);
+        // Deleting a draft takes its number back, which only keeps the run
+        // gapless while it is the highest-numbered invoice (the counter's
+        // current value) and has left the house in no way at all.
+        const deletable =
+          lastInvoiceSuffix !== null &&
+          row.documentType === "INVOICE" &&
+          row.invoiceNumber.endsWith(lastInvoiceSuffix) &&
+          row.invoiceSentAt === null &&
+          row.stornos.length === 0 &&
+          archives.length === 0 &&
+          (membership.role === "admin" || row.createdByUserId === userId);
 
         return toInvoiceAmounts({
           ...row,
@@ -177,6 +197,7 @@ export async function GET(req: Request) {
             (invoice.companySnapshot?.eInvoiceEnabled ?? false) &&
             invoice.customerIsBusiness !== false,
           editable,
+          deletable,
           overduePaymentLevel: getOverduePaymentLevel(invoice),
         });
       });
@@ -337,84 +358,108 @@ export async function POST(req: Request) {
       },
     );
 
-    const invoice = await prisma.$transaction(async (tx) => {
-      const updatedCompany = await tx.company.update({
-        where: { id: companyId },
-        data: {
-          lastInvoiceNumber: { increment: 1 },
-        },
-        select: { lastInvoiceNumber: true },
-      });
-
-      const nextNumber = updatedCompany.lastInvoiceNumber;
-      const currentYear = new Date().getFullYear();
-
-      const invoiceNumber = `INV-${currentYear}-${String(nextNumber).padStart(4, "0")}`;
-
-      const deliveryMethod = organization?.mailjet?.isEnabled
-        ? "EMAIL"
-        : "POST";
-
-      const paidAtIssue = data.paidAtIssue ?? false;
-      const paymentMethod = paidAtIssue
-        ? data.paymentMethod?.trim() || null
-        : null;
-
-      return await tx.invoice.create({
-        data: {
-          invoiceNumber,
-          companyId,
-          companySnapshotId: snapshot.id,
-          isPaid: paidAtIssue,
-          status: paidAtIssue ? "PAID" : "OPEN",
-          paidAt: paidAtIssue ? new Date() : null,
-          paidAtIssue,
-          paymentMethod,
-          // BT-72. An empty field means "the day the invoice was written"; the
-          // mapper and the page then state exactly that.
-          serviceDate: data.serviceDate
-            ? new Date(`${data.serviceDate}T00:00:00Z`)
-            : null,
-          createdByUserId: session.user.id,
-          deliveryMethod: deliveryMethod,
-
-          customerId: customer.id,
-          customerNumber: customer.customerNumber,
-          customerName: data.customerName.trim(),
-          customerStreet: data.customerStreet.trim(),
-          customerHouseNumber: data.customerHouseNumber.trim(),
-          customerAddressSupplement:
-            data.customerAddressSupplement?.trim() || null,
-          customerZipCode: data.customerZipCode.trim(),
-          customerCity: data.customerCity.trim(),
-          customerCountry: data.customerCountry.trim(),
-          customerEmail: data.customerEmail?.trim() || null,
-          buyerReference: data.buyerReference?.trim() || null,
-          customerPhone: data.customerPhone?.trim() || null,
-          customerIsBusiness,
-          customerElectronicAddress,
-          customerElectronicAddressScheme,
-          sellerIdentifier,
-          customerVatId,
-          taxTreatment,
-
-          items: {
-            create: data.items.map((item) => ({
-              description: item.description.trim(),
-              quantity: item.quantity,
-              // A position without a unit is a piece, which is what every invoice said
-              // before the column existed.
-              unitCode: item.unitCode ?? DEFAULT_UNIT_CODE,
-              unitPrice: item.unitPrice,
-              // A company that does not charge VAT never carries a rate on its
-              // documents, even if the client sends one.
-              taxRate: companyData.isSubjectToVAT ? item.taxRate : null,
-            })),
+    let attemptedCounter = 0;
+    const createInvoice = () =>
+      prisma.$transaction(async (tx) => {
+        const updatedCompany = await tx.company.update({
+          where: { id: companyId },
+          data: {
+            lastInvoiceNumber: { increment: 1 },
           },
-        },
-        include: { items: true },
+          select: { lastInvoiceNumber: true },
+        });
+
+        const nextNumber = updatedCompany.lastInvoiceNumber;
+        attemptedCounter = nextNumber;
+        const currentYear = new Date().getFullYear();
+
+        const invoiceNumber = formatInvoiceNumber(currentYear, nextNumber);
+
+        const deliveryMethod = organization?.mailjet?.isEnabled
+          ? "EMAIL"
+          : "POST";
+
+        const paidAtIssue = data.paidAtIssue ?? false;
+        const paymentMethod = paidAtIssue
+          ? data.paymentMethod?.trim() || null
+          : null;
+
+        return await tx.invoice.create({
+          data: {
+            invoiceNumber,
+            companyId,
+            companySnapshotId: snapshot.id,
+            isPaid: paidAtIssue,
+            status: paidAtIssue ? "PAID" : "OPEN",
+            paidAt: paidAtIssue ? new Date() : null,
+            paidAtIssue,
+            paymentMethod,
+            // BT-72. An empty field means "the day the invoice was written"; the
+            // mapper and the page then state exactly that.
+            serviceDate: data.serviceDate
+              ? new Date(`${data.serviceDate}T00:00:00Z`)
+              : null,
+            createdByUserId: session.user.id,
+            deliveryMethod: deliveryMethod,
+
+            customerId: customer.id,
+            customerNumber: customer.customerNumber,
+            customerName: data.customerName.trim(),
+            customerStreet: data.customerStreet.trim(),
+            customerHouseNumber: data.customerHouseNumber.trim(),
+            customerAddressSupplement:
+              data.customerAddressSupplement?.trim() || null,
+            customerZipCode: data.customerZipCode.trim(),
+            customerCity: data.customerCity.trim(),
+            customerCountry: data.customerCountry.trim(),
+            customerEmail: data.customerEmail?.trim() || null,
+            buyerReference: data.buyerReference?.trim() || null,
+            customerPhone: data.customerPhone?.trim() || null,
+            customerIsBusiness,
+            customerElectronicAddress,
+            customerElectronicAddressScheme,
+            sellerIdentifier,
+            customerVatId,
+            taxTreatment,
+
+            items: {
+              create: data.items.map((item) => ({
+                description: item.description.trim(),
+                quantity: item.quantity,
+                // A position without a unit is a piece, which is what every invoice said
+                // before the column existed.
+                unitCode: item.unitCode ?? DEFAULT_UNIT_CODE,
+                unitPrice: item.unitPrice,
+                // A company that does not charge VAT never carries a rate on its
+                // documents, even if the client sends one.
+                taxRate: companyData.isSubjectToVAT ? item.taxRate : null,
+              })),
+            },
+          },
+          include: { items: true },
+        });
       });
-    });
+
+    let invoice: Awaited<ReturnType<typeof createInvoice>>;
+    try {
+      invoice = await createInvoice();
+    } catch (error) {
+      // The counter fell behind an existing number (a former bug, an import):
+      // lift it past the collision and try once more instead of locking the
+      // company out of creating invoices for good.
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2002"
+      ) {
+        await prisma.company.updateMany({
+          where: { id: companyId, lastInvoiceNumber: { lt: attemptedCounter } },
+          data: { lastInvoiceNumber: attemptedCounter },
+        });
+        invoice = await createInvoice();
+      } else {
+        throw error;
+      }
+    }
 
     try {
       const ably = new Ably.Rest(process.env.ABLY_API_KEY as string);

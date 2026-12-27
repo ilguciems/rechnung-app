@@ -102,6 +102,7 @@ const invoicePayload = {
       dispatchChannel: null,
       eInvoiceEnabled: false,
       editable: true,
+      deletable: false,
       items: [{ quantity: 1, unitPrice: 100 }],
     },
   ],
@@ -216,6 +217,10 @@ export const handlers = [
   ),
 
   http.post(ROUTES.INVOICES, () => HttpResponse.json({ id: "1" })),
+
+  http.delete("/api/invoices/last", () =>
+    HttpResponse.json({ success: true, deletedId: "1" }),
+  ),
 
   http.patch("/api/invoices/:id", async ({ request, params }) => {
     const { id } = params;

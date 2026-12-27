@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Prisma } from "@/app/generated/prisma/client";
 
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
@@ -10,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   resolveCustomer: vi.fn(),
   snapshotFindFirst: vi.fn(),
   companyUpdate: vi.fn(),
+  companyUpdateMany: vi.fn(),
   invoiceCreate: vi.fn(),
 }));
 
@@ -23,6 +25,9 @@ vi.mock("@/lib/auth", () => ({
 vi.mock("@/lib/customer", () => ({
   resolveCustomer: mocks.resolveCustomer,
 }));
+vi.mock("@/lib/activity-log", () => ({
+  logActivity: vi.fn().mockResolvedValue(undefined),
+}));
 vi.mock("@/lib/prisma-client", () => ({
   prisma: {
     organization: { findFirst: mocks.findFirst },
@@ -33,6 +38,7 @@ vi.mock("@/lib/prisma-client", () => ({
       create: mocks.invoiceCreate,
     },
     companySnapshot: { findFirst: mocks.snapshotFindFirst },
+    company: { updateMany: mocks.companyUpdateMany },
     $transaction: mocks.transaction,
   },
 }));
@@ -217,6 +223,62 @@ describe("POST /api/invoices", () => {
     );
   });
 
+  it("retries once after lifting the counter past a collided number", async () => {
+    mocks.findFirst.mockResolvedValue({
+      id: "org-1",
+      mailjet: { isEnabled: true, publicKeyEnc: null, privateKeyEnc: null },
+      company: { id: "company-1", name: "Beispielfirma" },
+    });
+    mocks.snapshotFindFirst.mockResolvedValue({ id: "snap-1" });
+    mocks.resolveCustomer.mockResolvedValue({
+      id: "cust-1",
+      customerNumber: "KND-0001",
+    });
+    mocks.companyUpdate
+      .mockResolvedValueOnce({ lastInvoiceNumber: 6 })
+      .mockResolvedValueOnce({ lastInvoiceNumber: 7 });
+    mocks.companyUpdateMany.mockResolvedValue({ count: 1 });
+    mocks.invoiceCreate
+      .mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+          code: "P2002",
+          clientVersion: "test",
+          meta: { target: ["invoiceNumber", "companyId"] },
+        }),
+      )
+      .mockImplementation(
+        async ({ data }: { data: Record<string, unknown> }) => ({
+          ...data,
+          id: "inv-1",
+          items: [],
+        }),
+      );
+    mocks.transaction.mockImplementation(
+      async (callback: (tx: unknown) => unknown) =>
+        callback({
+          company: { update: mocks.companyUpdate },
+          invoice: { create: mocks.invoiceCreate },
+        }),
+    );
+
+    const response = await create();
+
+    expect(response.status).toBe(200);
+    // The counter stopped behind an existing INV-0006: lift it to 6, so the
+    // retry hands out 7 instead of failing forever with P2002.
+    expect(mocks.companyUpdateMany).toHaveBeenCalledWith({
+      where: { id: "company-1", lastInvoiceNumber: { lt: 6 } },
+      data: { lastInvoiceNumber: 6 },
+    });
+    expect(mocks.invoiceCreate).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          invoiceNumber: `INV-${new Date().getFullYear()}-0007`,
+        }),
+      }),
+    );
+  });
+
   it("refuses reverse charge for a company that does not charge VAT", async () => {
     mocks.findFirst.mockResolvedValue({
       id: "org-1",
@@ -269,7 +331,10 @@ describe("GET /api/invoices", () => {
   beforeEach(() => {
     mocks.memberFindFirst.mockResolvedValue({
       role: "admin",
-      organization: { id: "org-1", company: { id: "company-1" } },
+      organization: {
+        id: "org-1",
+        company: { id: "company-1", lastInvoiceNumber: 1 },
+      },
     });
     mocks.invoiceCount.mockResolvedValue(1);
   });
@@ -313,6 +378,72 @@ describe("GET /api/invoices", () => {
     const json = await (await list()).json();
 
     expect(json.data[0].editable).toBe(false);
+  });
+
+  it("marks the newest unsent draft as deletable", async () => {
+    mocks.invoiceFindMany.mockResolvedValue([listRow()]);
+
+    const json = await (await list()).json();
+
+    expect(json.data[0].deletable).toBe(true);
+  });
+
+  it("does not mark an older draft as deletable once a newer invoice exists", async () => {
+    mocks.memberFindFirst.mockResolvedValue({
+      role: "admin",
+      organization: {
+        id: "org-1",
+        company: { id: "company-1", lastInvoiceNumber: 2 },
+      },
+    });
+    mocks.invoiceFindMany.mockResolvedValue([listRow()]);
+
+    const json = await (await list()).json();
+
+    expect(json.data[0].editable).toBe(true);
+    expect(json.data[0].deletable).toBe(false);
+  });
+
+  it("marks another user's last draft as deletable for an admin", async () => {
+    mocks.invoiceFindMany.mockResolvedValue([
+      listRow({ createdByUserId: "user-2" }),
+    ]);
+
+    const json = await (await list()).json();
+
+    expect(json.data[0].deletable).toBe(true);
+  });
+
+  it("does not mark a member's own draft of another user as deletable", async () => {
+    mocks.memberFindFirst.mockResolvedValue({
+      role: "member",
+      organization: {
+        id: "org-1",
+        company: { id: "company-1", lastInvoiceNumber: 1 },
+      },
+    });
+    mocks.invoiceFindMany.mockResolvedValue([
+      listRow({ createdByUserId: "user-2" }),
+    ]);
+
+    const json = await (await list()).json();
+
+    expect(json.data[0].deletable).toBe(false);
+  });
+
+  it("does not mark an archived or sent draft as deletable", async () => {
+    mocks.invoiceFindMany.mockResolvedValue([
+      listRow({ archives: [{ id: "a1" }] }),
+      listRow({
+        id: "inv-2",
+        invoiceSentAt: new Date("2026-12-01T00:00:00Z"),
+      }),
+    ]);
+
+    const json = await (await list()).json();
+
+    expect(json.data[0].deletable).toBe(false);
+    expect(json.data[1].deletable).toBe(false);
   });
 
   it("filters stornos by the refund state of their original invoice", async () => {

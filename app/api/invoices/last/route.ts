@@ -5,10 +5,46 @@ import { getTranslations } from "next-intl/server";
 import { Prisma } from "@/app/generated/prisma/client";
 import { logActivity } from "@/lib/activity-log";
 import { auth } from "@/lib/auth";
+import { invoiceNumberCounterSuffix } from "@/lib/invoice-number";
 import { prisma } from "@/lib/prisma-client";
 
-export async function DELETE() {
+type DeleteFailureKey =
+  | "noInvoices"
+  | "lastInvoiceSent"
+  | "lastInvoiceStornoed"
+  | "lastInvoiceArchived"
+  | "lastInvoiceOtherUser"
+  | "lastInvoiceNotLatest";
+
+class DeleteLastInvoiceError extends Error {
+  constructor(
+    readonly status: number,
+    readonly key: DeleteFailureKey,
+    readonly stornos: string[] = [],
+  ) {
+    super(key);
+  }
+}
+
+export async function DELETE(req: Request) {
   const t = await getTranslations("apiErrors");
+  const messageFor = (error: DeleteLastInvoiceError): string => {
+    switch (error.key) {
+      case "lastInvoiceSent":
+        return t("lastInvoiceSent");
+      case "lastInvoiceStornoed":
+        return t("lastInvoiceStornoed", { stornos: error.stornos.join(", ") });
+      case "lastInvoiceArchived":
+        return t("lastInvoiceArchived");
+      case "lastInvoiceOtherUser":
+        return t("lastInvoiceOtherUser");
+      case "lastInvoiceNotLatest":
+        return t("lastInvoiceNotLatest");
+      case "noInvoices":
+        return t("noInvoices");
+    }
+  };
+
   try {
     const session = await auth.api.getSession({
       headers: await headers(),
@@ -28,70 +64,106 @@ export async function DELETE() {
     }
 
     const company = membership.organization.company;
+    const requestedId = new URL(req.url).searchParams.get("id");
 
-    const lastInvoice = await prisma.invoice.findFirst({
-      where: { companyId: company.id, documentType: "INVOICE" },
-      orderBy: { createdAt: "desc" },
-      include: {
-        items: true,
-        stornos: { select: { invoiceNumber: true } },
-        archives: { select: { documentType: true }, take: 1 },
-      },
-    });
+    const deleted = await prisma.$transaction(async (tx) => {
+      // Serialises with invoice creation: both take the company row lock, so
+      // the counter read below cannot move until this transaction ends.
+      await tx.$queryRaw`SELECT id FROM "company" WHERE id = ${company.id} FOR UPDATE`;
+      const companyRow = await tx.company.findUniqueOrThrow({
+        where: { id: company.id },
+        select: { lastInvoiceNumber: true },
+      });
 
-    if (!lastInvoice) {
-      return NextResponse.json({ error: t("noInvoices") }, { status: 404 });
-    }
+      if (companyRow.lastInvoiceNumber <= 0) {
+        throw new DeleteLastInvoiceError(404, "noInvoices");
+      }
 
-    if (lastInvoice.invoiceSentAt) {
-      return NextResponse.json(
-        {
-          error: t("lastInvoiceSent"),
+      // The last invoice is the one issued with the counter's current value,
+      // not merely the newest `createdAt` (which can disagree after two
+      // concurrent creations).
+      const candidate = await tx.invoice.findFirst({
+        where: {
+          companyId: company.id,
+          documentType: "INVOICE",
+          invoiceNumber: {
+            endsWith: invoiceNumberCounterSuffix(companyRow.lastInvoiceNumber),
+          },
         },
-        { status: 403 },
-      );
-    }
+        select: { id: true },
+      });
 
-    // A storno is a document of its own that references this invoice, and the
-    // relation is `onDelete: Restrict` on purpose: deleting the original would
-    // leave a correction that reverses nothing. Say so instead of letting the
-    // database answer with "Datenbankfehler".
-    if (lastInvoice.stornos.length > 0) {
-      return NextResponse.json(
-        {
-          error: t("lastInvoiceStornoed", {
-            stornos: lastInvoice.stornos
-              .map((storno) => storno.invoiceNumber)
-              .join(", "),
-          }),
+      if (!candidate) {
+        throw new DeleteLastInvoiceError(404, "noInvoices");
+      }
+
+      // A stale click on a draft that is no longer the last one: a newer
+      // invoice exists, so the list the client showed is outdated.
+      if (requestedId && candidate.id !== requestedId) {
+        throw new DeleteLastInvoiceError(409, "lastInvoiceNotLatest");
+      }
+
+      // The row lock keeps a dispatch/archive written for this invoice from
+      // slipping in between the guards and the delete.
+      await tx.$queryRaw`SELECT id FROM "invoice" WHERE id = ${candidate.id} FOR UPDATE`;
+      const lastInvoice = await tx.invoice.findUnique({
+        where: { id: candidate.id },
+        include: {
+          stornos: { select: { invoiceNumber: true } },
+          archives: { select: { documentType: true }, take: 1 },
         },
-        { status: 403 },
-      );
-    }
+      });
 
-    // The archive is the original the customer received; once a document has one
-    // it is issued, not a draft that can be undone (`document_archive` is
-    // `onDelete: Restrict` as well).
-    if (lastInvoice.archives.length > 0) {
-      return NextResponse.json(
-        { error: t("lastInvoiceArchived") },
-        { status: 403 },
-      );
-    }
+      if (!lastInvoice) {
+        throw new DeleteLastInvoiceError(404, "noInvoices");
+      }
 
-    if (
-      membership.role === "member" &&
-      lastInvoice.createdByUserId !== session.user.id
-    ) {
-      return NextResponse.json(
-        {
-          error: t("lastInvoiceOtherUser"),
+      if (lastInvoice.invoiceSentAt) {
+        throw new DeleteLastInvoiceError(403, "lastInvoiceSent");
+      }
+
+      // A storno is a document of its own that references this invoice, and the
+      // relation is `onDelete: Restrict` on purpose: deleting the original would
+      // leave a correction that reverses nothing. Say so instead of letting the
+      // database answer with "Datenbankfehler".
+      if (lastInvoice.stornos.length > 0) {
+        throw new DeleteLastInvoiceError(
+          403,
+          "lastInvoiceStornoed",
+          lastInvoice.stornos.map((storno) => storno.invoiceNumber),
+        );
+      }
+
+      // The archive is the original the customer received; once a document has one
+      // it is issued, not a draft that can be undone (`document_archive` is
+      // `onDelete: Restrict` as well).
+      if (lastInvoice.archives.length > 0) {
+        throw new DeleteLastInvoiceError(403, "lastInvoiceArchived");
+      }
+
+      if (
+        membership.role === "member" &&
+        lastInvoice.createdByUserId !== session.user.id
+      ) {
+        throw new DeleteLastInvoiceError(403, "lastInvoiceOtherUser");
+      }
+
+      // Conditional on the locked counter value: if anything else moved the
+      // counter, the statement matches nothing and the whole delete rolls back.
+      const decremented = await tx.company.updateMany({
+        where: {
+          id: company.id,
+          lastInvoiceNumber: companyRow.lastInvoiceNumber,
         },
-        { status: 403 },
-      );
-    }
+        data: {
+          lastInvoiceNumber: { decrement: 1 },
+        },
+      });
 
-    await prisma.$transaction(async (tx) => {
+      if (decremented.count !== 1) {
+        throw new DeleteLastInvoiceError(409, "lastInvoiceNotLatest");
+      }
+
       await tx.item.deleteMany({
         where: { invoiceId: lastInvoice.id },
       });
@@ -100,12 +172,7 @@ export async function DELETE() {
         where: { id: lastInvoice.id },
       });
 
-      await tx.company.update({
-        where: { id: company.id },
-        data: {
-          lastInvoiceNumber: { decrement: 1 },
-        },
-      });
+      return lastInvoice;
     });
 
     try {
@@ -116,8 +183,8 @@ export async function DELETE() {
         .publish({
           name: "invoice_deleted",
           data: {
-            id: lastInvoice.id,
-            number: lastInvoice.invoiceNumber,
+            id: deleted.id,
+            number: deleted.invoiceNumber,
             userName: session.user.name,
           },
           clientId: session.user.id,
@@ -133,15 +200,22 @@ export async function DELETE() {
       companyId: company.id,
       action: "DELETE",
       entityType: "INVOICE",
-      entityId: lastInvoice.id,
+      entityId: deleted.id,
       metadata: {
         type: "invoice",
-        invoiceNumber: lastInvoice.invoiceNumber,
+        invoiceNumber: deleted.invoiceNumber,
       },
     });
 
-    return NextResponse.json({ success: true, deletedId: lastInvoice.id });
+    return NextResponse.json({ success: true, deletedId: deleted.id });
   } catch (error) {
+    if (error instanceof DeleteLastInvoiceError) {
+      return NextResponse.json(
+        { error: messageFor(error) },
+        { status: error.status },
+      );
+    }
+
     console.error(error);
 
     if (error instanceof Prisma.PrismaClientKnownRequestError) {

@@ -1,5 +1,5 @@
 import ActionMenu from "./ActionMenu";
-import DeleteLastInvoiceButton from "./DeleteLastInvoiceButton";
+import DeleteLastInvoiceModal from "./DeleteLastInvoiceModal";
 import { DispatchStatus } from "./DispatchStatus";
 import { DraftEditModal } from "./DraftEditModal";
 import { InvoicePreviewModal } from "./InvoicePreviewModal";
@@ -12,7 +12,7 @@ import { StornoModal } from "./StornoModal";
 
 export {
   ActionMenu,
-  DeleteLastInvoiceButton,
+  DeleteLastInvoiceModal,
   DispatchStatus,
   DraftEditModal,
   InvoicePreviewModal,

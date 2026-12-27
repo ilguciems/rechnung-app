@@ -189,6 +189,57 @@ describe("InvoicesListSection", () => {
     ).toBeInTheDocument();
     expect(await screen.findByLabelText(/Kundenname/i)).toHaveValue("John Doe");
   });
+
+  it("offers deleting the newest draft and sends its id with the request", async () => {
+    const payload = stornoPayload({
+      invoiceNumber: "INV-123",
+      documentType: "INVOICE",
+      status: "OPEN",
+      stornoOf: null,
+      deletable: true,
+    });
+    let deletedUrl: string | undefined;
+    server.use(
+      http.get(ROUTES.INVOICES, () => HttpResponse.json(payload)),
+      http.delete("/api/invoices/last", ({ request }) => {
+        deletedUrl = request.url;
+        return HttpResponse.json({ success: true, deletedId: "st-1" });
+      }),
+    );
+
+    renderList();
+
+    const invoiceNumberElement = await screen.findByText("INV-123");
+    const invoiceRow = invoiceNumberElement.closest("li") as HTMLElement;
+    await user.click(
+      within(invoiceRow).getByRole("button", { name: /aktionen/i }),
+    );
+    await user.click(await screen.findByText("Rechnung löschen"));
+
+    expect(await screen.findByText("Sicher löschen?")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Löschen" }));
+
+    await waitFor(() => {
+      expect(deletedUrl).toContain("/api/invoices/last?id=st-1");
+    });
+  });
+
+  it("hides the delete action when the server says the draft is not deletable", async () => {
+    renderList();
+
+    const invoiceNumberElement = await screen.findByText("INV-123");
+    const invoiceRow = invoiceNumberElement.closest("li") as HTMLElement;
+    await user.click(
+      within(invoiceRow).getByRole("button", { name: /aktionen/i }),
+    );
+
+    expect(
+      await screen.findByRole("menuitem", { name: "Bearbeiten" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("menuitem", { name: "Rechnung löschen" }),
+    ).not.toBeInTheDocument();
+  });
 });
 
 describe("InvoicesListSection refund date", () => {

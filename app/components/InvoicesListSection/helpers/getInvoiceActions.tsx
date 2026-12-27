@@ -9,6 +9,7 @@ import {
   Pencil,
   Square,
   SquareCheckBig,
+  Trash2,
   Undo2,
 } from "lucide-react";
 import { toast } from "react-hot-toast";
@@ -50,6 +51,8 @@ export type Invoice = {
   eInvoiceEnabled: boolean;
   /** An untouched draft: not dispatched, not archived, not stornoed, still open. */
   editable: boolean;
+  /** The newest draft whose number can still be taken back by deleting it. */
+  deletable: boolean;
 };
 
 export type ActionT = (
@@ -92,6 +95,7 @@ export function getInvoiceActions({
   setEmailModalConfig,
   onPreview,
   onEditDraft,
+  onDeleteInvoice,
   onDispatchPost,
   onCreateStorno,
   onSetRefund,
@@ -110,6 +114,7 @@ export function getInvoiceActions({
   }) => void;
   onPreview: (id: string) => void;
   onEditDraft: (invoice: Invoice) => void;
+  onDeleteInvoice: (invoice: Invoice) => void;
   onDispatchPost: (id: string) => void;
   onCreateStorno: (invoice: Invoice) => void;
   onSetRefund: (invoice: Invoice) => void;
@@ -145,6 +150,22 @@ export function getInvoiceActions({
         </span>
       ),
       onClick: () => onEditDraft(inv),
+    });
+  }
+
+  // Only the newest draft can be deleted: taking its number back keeps the run
+  // gapless, which stops working as soon as a newer invoice exists.
+  if (inv.deletable) {
+    actions.push({
+      id: `${inv.id}-delete`,
+      text: t("deleteInvoice"),
+      node: (
+        <span className="flex items-center text-red-600 dark:text-red-400">
+          <Trash2 className="w-4 h-4 mr-2" />
+          <span>{t("deleteInvoice")}</span>
+        </span>
+      ),
+      onClick: () => onDeleteInvoice(inv),
     });
   }
 

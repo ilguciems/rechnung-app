@@ -29,7 +29,7 @@ import { TextField } from "../TextField";
 
 import {
   ActionMenu,
-  DeleteLastInvoiceButton,
+  DeleteLastInvoiceModal,
   DispatchStatus,
   DraftEditModal,
   InvoicePreviewModal,
@@ -128,6 +128,7 @@ export default function InvoicesListSection() {
   const [stornoInvoice, setStornoInvoice] = useState<Invoice | null>(null);
   const [editInvoice, setEditInvoice] = useState<Invoice | null>(null);
   const [refundInvoice, setRefundInvoice] = useState<Invoice | null>(null);
+  const [deleteInvoice, setDeleteInvoice] = useState<Invoice | null>(null);
 
   const { downloadInvoice, loading: invoiceLoading } = useDownloadInvoicePdf();
   const { downloadXml, loading: xmlLoading } = useDownloadInvoiceXml();
@@ -203,6 +204,15 @@ export default function InvoicesListSection() {
     });
   };
 
+  const handleCloseDelete = (id: string) => {
+    setDeleteInvoice(null);
+    requestAnimationFrame(() => {
+      document
+        .getElementById(`${id}-action-button`)
+        ?.focus({ preventScroll: true });
+    });
+  };
+
   // A storno has no payment status and an invoice no refund state, so the
   // options follow the picked document type (lib/invoice-filters.ts).
   const statusOptions = [
@@ -237,7 +247,6 @@ export default function InvoicesListSection() {
             <LinkButton href={APP_ROUTES.INVOICES_NEW} size="sm">
               {t("newInvoice")}
             </LinkButton>
-            <DeleteLastInvoiceButton hasInvoices={invoices.length > 0} />
           </div>
         </div>
         {/* Filter */}
@@ -532,6 +541,7 @@ export default function InvoicesListSection() {
                       setEmailModalConfig,
                       onPreview: setPreviewInvoiceId,
                       onEditDraft: setEditInvoice,
+                      onDeleteInvoice: setDeleteInvoice,
                       onDispatchPost: (id) => dispatchInvoice.mutate(id),
                       onCreateStorno: setStornoInvoice,
                       onSetRefund: setRefundInvoice,
@@ -605,6 +615,13 @@ export default function InvoicesListSection() {
           refundedAt={refundInvoice.refundedAt}
           isOpen={!!refundInvoice}
           onClose={() => handleCloseRefund(refundInvoice.id)}
+        />
+      )}
+      {deleteInvoice && (
+        <DeleteLastInvoiceModal
+          invoiceId={deleteInvoice.id}
+          invoiceNumber={deleteInvoice.invoiceNumber}
+          onClose={() => handleCloseDelete(deleteInvoice.id)}
         />
       )}
     </>
