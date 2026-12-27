@@ -47,6 +47,7 @@ Terminal rules live in VS Code User settings (`chat.tools.terminal.autoApprove`)
 | Deep diagnostics | `pnpm doctor` (react-doctor score and findings)                                        |
 | Prisma           | `pnpm exec prisma generate`, `pnpm exec prisma migrate dev`, `pnpm exec prisma studio` |
 | Local DB         | `docker compose up -d`                                                                 |
+| Demo statistics  | `pnpm exec tsx scripts/seed-demo-statistics.ts --email <admin> --wipe` (local DB only) |
 
 ## Repository map
 

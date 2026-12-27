@@ -177,10 +177,30 @@ today:
   `status !== "CANCELLED"` and that still have a remaining quantity.
 - `getOverduePaymentLevel` (`lib/invoice-overdue.ts`) returns `null` unless `status === "OPEN"`, so
   corrections and paid or cancelled documents never look overdue.
-- `GET /api/organization/stats`: revenue and pending net out stornos issued in the range (a correction
-  reduces turnover and, for an unpaid original, the receivable), and a separate `cancelledAmount` keeps
-  the gross cancellation volume visible. Pending counts only dispatched open invoices — the same
-  definition as the dashboard's `Offene Forderungen` — so drafts and corrections of drafts stay out.
+- `GET /api/organization/stats`: revenue, the monthly charts (`chartData`, `cashFlow`) and the
+  cancellation volume (`cancelledAmount` / `cancelledCount`) cover the selected range and net out
+  stornos issued in it (a correction reduces turnover and, for an unpaid original, the receivable).
+  `cashFlow` shows billing by issue month against payments grouped by `paidAt` and refunds grouped by
+  `refundedAt`, so a storno of a paid invoice shows up as a refund in the month the money went back.
+  The response also reports `invoiceCount`, `averageInvoice` and `averagePaymentDays` for the range:
+  issued invoices without drafts, stornos and cancelled originals, and the average days from invoice
+  date to `paidAt` without invoices paid at issue (`paidAtIssue`). `paymentMethods` groups received
+  payments by `paymentMethod` (`null` for later payments without one), and `delivery` counts issued
+  invoices by the channel actually used (`dispatchChannel`, falling back to `deliveryMethod`) plus the
+  e-invoices among them (`companySnapshot.eInvoiceEnabled`, business customers only). `topCustomers` ranks the five
+  customers with the highest net billed revenue in the range (stornos netted per customer, grouped by
+  `customerId` or the frozen name when the invoice has no customer link) with their invoice count and
+  share. `customerTypes` splits the billed revenue between business and private customers
+  (`customerIsBusiness`, absent counts as business), and `customerBase` counts the customers billed in
+  the range as new or returning: any issued invoice before the range makes them returning. `vatBreakdown` splits the billed net and VAT by rate with the same `computeInvoiceTotals`
+  arithmetic the document prints — the frozen `companySnapshot.isSubjectToVAT` and `taxTreatment`
+  decide whether VAT is charged, so §13b and §19 documents get their own buckets and a storno reverses
+  the VAT of the original it was issued for. The statistics page shows the cancellation
+  volume, so a storno stays visible even though it nets out of revenue. The endpoint is
+  restricted to organization admins: a member gets `403`. The receivable cards (`Offene Forderungen`, `Überfällig`, `Erwartet`) and `aging` are a
+  snapshot of today, independent of the range: only dispatched open invoices count — the same
+  definition as the dashboard, partial stornos netted per invoice — so drafts and corrections of drafts
+  stay out.
 
 ## 8. UI
 

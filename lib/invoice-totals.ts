@@ -17,6 +17,8 @@ export type InvoiceTotalsOptions = {
 export type InvoiceTotals = {
   /** Sum of the line amounts without the VAT they include. */
   netTotal: number;
+  /** Net line amounts per rate, keyed by the rate itself. */
+  netByRate: Record<number, number>;
   /** VAT amount per rate, keyed by the rate itself. */
   vatByRate: Record<number, number>;
   vatTotal: number;
@@ -61,7 +63,7 @@ export function computeInvoiceTotals(
 ): InvoiceTotals {
   const chargesVat = documentChargesVat(isSubjectToVAT, taxTreatment);
   let netTotal = 0;
-  const netByRate = new Map<number, number>();
+  const netByRateMap = new Map<number, number>();
 
   for (const item of items) {
     const rate = getItemTaxRate(item);
@@ -70,12 +72,15 @@ export function computeInvoiceTotals(
     );
 
     netTotal += itemNet;
-    netByRate.set(rate, (netByRate.get(rate) ?? 0) + itemNet);
+    netByRateMap.set(rate, (netByRateMap.get(rate) ?? 0) + itemNet);
   }
 
+  const netByRate: Record<number, number> = {};
   const vatByRate: Record<number, number> = {};
 
-  for (const [rate, basis] of netByRate) {
+  for (const [rate, basis] of netByRateMap) {
+    netByRate[rate] = roundAmount(basis);
+
     if (!chargesVat || rate <= 0) continue;
 
     vatByRate[rate] = roundAmount((basis * rate) / 100);
@@ -87,6 +92,7 @@ export function computeInvoiceTotals(
 
   return {
     netTotal: roundAmount(netTotal),
+    netByRate,
     vatByRate,
     vatTotal,
     grossTotal: roundAmount(chargesVat ? netTotal + vatTotal : netTotal),

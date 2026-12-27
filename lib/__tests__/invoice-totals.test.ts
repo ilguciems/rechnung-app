@@ -17,6 +17,8 @@ describe("computeInvoiceTotals", () => {
     });
 
     expect(totals.netTotal).toBeCloseTo(300, 10);
+    expect(totals.netByRate[19]).toBeCloseTo(200, 10);
+    expect(totals.netByRate[7]).toBeCloseTo(100, 10);
     expect(totals.vatByRate[19]).toBeCloseTo(38, 10);
     expect(totals.vatByRate[7]).toBeCloseTo(7, 10);
     expect(totals.grossTotal).toBeCloseTo(345, 10);

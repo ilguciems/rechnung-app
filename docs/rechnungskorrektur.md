@@ -224,8 +224,9 @@ remaining-quantity check.
 - `payment-reminder`, `send-reminder` and `PATCH /api/invoices/[id]` reject a `CORRECTION` (as they reject a
   `STORNO`); the overdue calculation already returns `null` for anything but `OPEN`.
 - `GET /api/organization/stats`: a `CORRECTION` contributes neither revenue nor pending — the original
-  still does. Status `ISSUED` already keeps it out of both branches; make it explicit at the top of the
-  reducer so a later status change cannot count the same money twice.
+  still does. Status `ISSUED` already keeps it out of both loops (the period reducer and the open
+  receivables query); make it explicit at the top of each so a later status change cannot count the
+  same money twice.
 - The list's derived `eInvoiceEnabled` needs no special case: the correction carries the same snapshot and
   `customerIsBusiness` as the document it corrects.
 
