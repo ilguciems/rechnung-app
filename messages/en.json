@@ -733,6 +733,7 @@
     "realtime": {
       "invoiceCreated": "{userName} has created a new invoice {number}.",
       "invoiceDeleted": "{userName} has deleted invoice {number}",
+      "stornoCreated": "{userName} has created storno document {number}.",
       "invoicePaid": "{userName} has set invoice {number} as {status}",
       "reminderAction": "{userName} has {action} the {type} for invoice {number}",
       "invoiceAction": "{userName} has {action} invoice {number}",

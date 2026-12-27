@@ -31,10 +31,11 @@ export const NotificationHandler = ({
   useChannel(`org-${orgId}`, (message) => {
     if (message.clientId === userId) return;
 
-    if (message.name?.includes("invoice")) {
+    if (message.name?.includes("invoice") || message.name?.includes("storno")) {
       queryClient.invalidateQueries({
         predicate: (query) =>
           query.queryKey[0] === "invoices" ||
+          query.queryKey[0] === "dashboard" ||
           query.queryKey[0] === "organization-logs",
       });
     }
@@ -60,6 +61,10 @@ export const NotificationHandler = ({
         number: message.data.number,
       }),
       invoice_deleted: t("realtime.invoiceDeleted", {
+        userName: message.data.userName,
+        number: message.data.number,
+      }),
+      storno_created: t("realtime.stornoCreated", {
         userName: message.data.userName,
         number: message.data.number,
       }),

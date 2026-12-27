@@ -733,6 +733,7 @@
     "realtime": {
       "invoiceCreated": "{userName} hat eine neue Rechnung {number} erstellt.",
       "invoiceDeleted": "{userName} hat die Rechnung {number} gelöscht",
+      "stornoCreated": "{userName} hat eine Stornorechnung {number} erstellt.",
       "invoicePaid": "{userName} hat die Rechnung {number} als {status} gesetzt",
       "reminderAction": "{userName} hat die {type} für Rechnung {number} {action}",
       "invoiceAction": "{userName} hat die Rechnung {number} {action}",
