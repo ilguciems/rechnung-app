@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   getAuthData: vi.fn(),
   findUnique: vi.fn(),
+  txFindUnique: vi.fn(),
+  queryRaw: vi.fn(),
   logActivity: vi.fn(),
   isAllowedRequestOrigin: vi.fn(),
   companyUpdate: vi.fn(),
@@ -34,8 +36,10 @@ vi.mock("@/lib/prisma-client", () => ({
     invoice: { findUnique: mocks.findUnique },
     $transaction: async (fn: (tx: unknown) => unknown) =>
       fn({
+        $queryRaw: mocks.queryRaw,
         company: { update: mocks.companyUpdate },
         invoice: {
+          findUnique: mocks.txFindUnique,
           create: mocks.stornoCreate,
           update: mocks.invoiceUpdate,
         },
@@ -116,6 +120,11 @@ const post = async (body: unknown, id = "inv-1") => {
   return { response, body: await response.json() };
 };
 
+const setInvoice = (invoice: unknown) => {
+  mocks.findUnique.mockResolvedValue(invoice);
+  mocks.txFindUnique.mockResolvedValue(invoice);
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.getAuthData.mockResolvedValue({
@@ -123,7 +132,8 @@ beforeEach(() => {
     org: { id: "org-1", companyId: "company-1" },
   });
   mocks.isAllowedRequestOrigin.mockReturnValue(true);
-  mocks.findUnique.mockResolvedValue(original());
+  setInvoice(original());
+  mocks.queryRaw.mockResolvedValue([]);
   mocks.companyUpdate.mockResolvedValue({ lastStornoNumber: 1 });
   mocks.stornoCreate.mockResolvedValue(createdStorno);
   mocks.invoiceUpdate.mockResolvedValue({});
@@ -160,7 +170,7 @@ describe("POST /api/invoices/[id]/storno", () => {
   });
 
   it("keeps the buyer's business status on the correction", async () => {
-    mocks.findUnique.mockResolvedValue({
+    setInvoice({
       ...original(),
       customerIsBusiness: false,
     });
@@ -223,7 +233,7 @@ describe("POST /api/invoices/[id]/storno", () => {
         items: [{ sourceItemId: "item-1", quantity: -1 }],
       },
     ] as never;
-    mocks.findUnique.mockResolvedValue(invoice);
+    setInvoice(invoice);
 
     const { response, body } = await post({
       items: [{ itemId: "item-1", quantity: 2 }],
@@ -234,8 +244,31 @@ describe("POST /api/invoices/[id]/storno", () => {
     expect(mocks.stornoCreate).not.toHaveBeenCalled();
   });
 
+  it("rejects a request whose remaining quantity vanished while a concurrent storno committed", async () => {
+    // The first read still shows the full quantity; the read under the row lock
+    // sees the storno another user just committed.
+    const concurrent = original();
+    concurrent.stornos = [
+      {
+        items: [{ sourceItemId: "item-1", quantity: -2 }],
+      },
+    ] as never;
+    mocks.findUnique.mockResolvedValue(original());
+    mocks.txFindUnique.mockResolvedValue(concurrent);
+
+    const { response, body } = await post({
+      items: [{ itemId: "item-1", quantity: 2 }],
+    });
+
+    expect(response.status).toBe(409);
+    expect(body.error).toBe("stornoExceedsRemaining");
+    expect(mocks.queryRaw).toHaveBeenCalledTimes(1);
+    expect(mocks.companyUpdate).not.toHaveBeenCalled();
+    expect(mocks.stornoCreate).not.toHaveBeenCalled();
+  });
+
   it("rejects a storno of a storno document", async () => {
-    mocks.findUnique.mockResolvedValue({
+    setInvoice({
       ...original(),
       documentType: "STORNO",
       status: "ISSUED",
@@ -250,7 +283,7 @@ describe("POST /api/invoices/[id]/storno", () => {
   });
 
   it("rejects an already cancelled invoice", async () => {
-    mocks.findUnique.mockResolvedValue({
+    setInvoice({
       ...original(),
       status: "CANCELLED",
     });

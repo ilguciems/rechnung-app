@@ -26,6 +26,23 @@ const stornoRequestSchema = z.object({
   reason: z.string().trim().max(500).optional().nullish(),
 });
 
+type StornoFailureKey =
+  | "noInvoiceFound"
+  | "stornoInvalidDocument"
+  | "stornoAlreadyCancelled"
+  | "stornoExceedsRemaining"
+  | "stornoInvalidItem"
+  | "stornoInvalidQuantity";
+
+class StornoRequestError extends Error {
+  constructor(
+    readonly status: number,
+    readonly key: StornoFailureKey,
+  ) {
+    super(key);
+  }
+}
+
 /** Remaining quantity of every original line that is not fully reversed yet. */
 export async function GET(
   _req: Request,
@@ -113,11 +130,13 @@ export async function POST(
     return NextResponse.json({ error: t("unauthorized") }, { status: 401 });
   }
 
+  const companyId = session.org.companyId;
+
   try {
     const data = stornoRequestSchema.parse(await req.json());
 
     const original = await prisma.invoice.findUnique({
-      where: { id, companyId: session.org.companyId },
+      where: { id, companyId },
       include: {
         items: true,
         stornos: {
@@ -172,105 +191,149 @@ export async function POST(
       return NextResponse.json({ error }, { status });
     }
 
-    const itemsById = new Map(original.items.map((item) => [item.id, item]));
+    const { storno, fullyReversed } = await prisma.$transaction(async (tx) => {
+      // Serialises concurrent stornos of the same invoice: the second request
+      // re-reads the reversals after the first one commits and is rejected when
+      // the quantity is no longer there.
+      await tx.$queryRaw`SELECT id FROM "invoice" WHERE id = ${original.id} FOR UPDATE`;
 
-    const { storno, fullyReversed } = await prisma.$transaction(
-      async (tx) => {
-        const company = await tx.company.update({
-          where: { id: original.companyId },
-          data: { lastStornoNumber: { increment: 1 } },
-          select: { lastStornoNumber: true },
-        });
+      const fresh = await tx.invoice.findUnique({
+        where: { id: original.id, companyId },
+        include: {
+          items: true,
+          stornos: {
+            include: {
+              items: { select: { sourceItemId: true, quantity: true } },
+            },
+          },
+        },
+      });
 
-        const invoiceNumber = formatStornoNumber(
-          new Date().getFullYear(),
-          company.lastStornoNumber,
+      if (!fresh) {
+        throw new StornoRequestError(404, "noInvoiceFound");
+      }
+
+      if (fresh.documentType !== "INVOICE") {
+        throw new StornoRequestError(409, "stornoInvalidDocument");
+      }
+
+      if (fresh.status === "CANCELLED") {
+        throw new StornoRequestError(409, "stornoAlreadyCancelled");
+      }
+
+      const freshStornoedByItem = collectStornoedQuantities(fresh.stornos);
+      const freshCheck = checkStornoQuantities({
+        requested: data.items,
+        originalItems: fresh.items,
+        stornoedByItem: freshStornoedByItem,
+      });
+
+      if (!freshCheck.ok) {
+        throw new StornoRequestError(
+          freshCheck.reason === "EXCEEDS_REMAINING" ? 409 : 400,
+          freshCheck.reason === "EXCEEDS_REMAINING"
+            ? "stornoExceedsRemaining"
+            : freshCheck.reason === "UNKNOWN_ITEM"
+              ? "stornoInvalidItem"
+              : "stornoInvalidQuantity",
         );
+      }
 
-        const created = await tx.invoice.create({
-          data: {
-            invoiceNumber,
-            companyId: original.companyId,
-            companySnapshotId: original.companySnapshotId,
-            documentType: "STORNO",
-            stornoOfId: original.id,
-            status: "ISSUED",
-            isPaid: false,
-            createdByUserId: session.user.id,
-            deliveryMethod: original.deliveryMethod,
-            customerId: original.customerId,
-            customerNumber: original.customerNumber,
-            customerName: original.customerName,
-            customerStreet: original.customerStreet,
-            customerHouseNumber: original.customerHouseNumber,
-            customerAddressSupplement: original.customerAddressSupplement,
-            customerZipCode: original.customerZipCode,
-            customerCity: original.customerCity,
-            customerCountry: original.customerCountry,
-            customerEmail: original.customerEmail,
-            buyerReference: original.buyerReference,
-            customerPhone: original.customerPhone,
-            // A correction keeps the buyer's status: a B2C storno stays a plain
-            // PDF, a B2B storno stays an e-invoice.
-            customerIsBusiness: original.customerIsBusiness,
-            customerElectronicAddress: original.customerElectronicAddress,
-            customerElectronicAddressScheme:
-              original.customerElectronicAddressScheme,
-            sellerIdentifier: original.sellerIdentifier,
-            // A credit note states the same treatment as what it reverses: an
-            // ordinary storno keeps the VAT, a §13b one keeps the recipient
-            // liable and needs the same VAT identifier.
-            customerVatId: original.customerVatId,
-            taxTreatment: original.taxTreatment,
-            // A credit note states the same performance date as what it reverses.
-            serviceDate: original.serviceDate,
-            items: {
-              create: data.items.map((line) => {
-                const item = itemsById.get(line.itemId);
+      const company = await tx.company.update({
+        where: { id: fresh.companyId },
+        data: { lastStornoNumber: { increment: 1 } },
+        select: { lastStornoNumber: true },
+      });
 
-                return {
-                  description: item?.description ?? "",
-                  quantity: -line.quantity,
-                  // A reversal keeps the unit of the line it reverses.
-                  unitCode: item?.unitCode ?? null,
-                  unitPrice: item?.unitPrice ?? 0,
-                  taxRate: item?.taxRate ?? null,
-                  sourceItemId: line.itemId,
-                };
-              }),
-            },
+      const invoiceNumber = formatStornoNumber(
+        new Date().getFullYear(),
+        company.lastStornoNumber,
+      );
+
+      const itemsById = new Map(fresh.items.map((item) => [item.id, item]));
+
+      const created = await tx.invoice.create({
+        data: {
+          invoiceNumber,
+          companyId: fresh.companyId,
+          companySnapshotId: fresh.companySnapshotId,
+          documentType: "STORNO",
+          stornoOfId: fresh.id,
+          status: "ISSUED",
+          isPaid: false,
+          createdByUserId: session.user.id,
+          deliveryMethod: fresh.deliveryMethod,
+          customerId: fresh.customerId,
+          customerNumber: fresh.customerNumber,
+          customerName: fresh.customerName,
+          customerStreet: fresh.customerStreet,
+          customerHouseNumber: fresh.customerHouseNumber,
+          customerAddressSupplement: fresh.customerAddressSupplement,
+          customerZipCode: fresh.customerZipCode,
+          customerCity: fresh.customerCity,
+          customerCountry: fresh.customerCountry,
+          customerEmail: fresh.customerEmail,
+          buyerReference: fresh.buyerReference,
+          customerPhone: fresh.customerPhone,
+          // A correction keeps the buyer's status: a B2C storno stays a plain
+          // PDF, a B2B storno stays an e-invoice.
+          customerIsBusiness: fresh.customerIsBusiness,
+          customerElectronicAddress: fresh.customerElectronicAddress,
+          customerElectronicAddressScheme:
+            fresh.customerElectronicAddressScheme,
+          sellerIdentifier: fresh.sellerIdentifier,
+          // A credit note states the same treatment as what it reverses: an
+          // ordinary storno keeps the VAT, a §13b one keeps the recipient
+          // liable and needs the same VAT identifier.
+          customerVatId: fresh.customerVatId,
+          taxTreatment: fresh.taxTreatment,
+          // A credit note states the same performance date as what it reverses.
+          serviceDate: fresh.serviceDate,
+          items: {
+            create: data.items.map((line) => {
+              const item = itemsById.get(line.itemId);
+
+              return {
+                description: item?.description ?? "",
+                quantity: -line.quantity,
+                // A reversal keeps the unit of the line it reverses.
+                unitCode: item?.unitCode ?? null,
+                unitPrice: item?.unitPrice ?? 0,
+                taxRate: item?.taxRate ?? null,
+                sourceItemId: line.itemId,
+              };
+            }),
           },
-          include: {
-            items: true,
-            stornoOf: {
-              select: { invoiceNumber: true, createdAt: true },
-            },
+        },
+        include: {
+          items: true,
+          stornoOf: {
+            select: { invoiceNumber: true, createdAt: true },
           },
+        },
+      });
+
+      const fullyReversed = fresh.items.every((item) => {
+        const requested =
+          data.items.find((line) => line.itemId === item.id)?.quantity ?? 0;
+        const already = freshStornoedByItem.get(item.id) ?? [];
+        const left = remainingQuantity(item.quantity, [
+          ...already,
+          ...(requested > 0 ? [-requested] : []),
+        ]);
+
+        return left === 0;
+      });
+
+      if (fullyReversed) {
+        await tx.invoice.update({
+          where: { id: fresh.id },
+          data: { status: "CANCELLED", cancelledAt: new Date() },
         });
+      }
 
-        const fullyReversed = original.items.every((item) => {
-          const requested =
-            data.items.find((line) => line.itemId === item.id)?.quantity ?? 0;
-          const already = stornoedByItem.get(item.id) ?? [];
-          const left = remainingQuantity(item.quantity, [
-            ...already,
-            ...(requested > 0 ? [-requested] : []),
-          ]);
-
-          return left === 0;
-        });
-
-        if (fullyReversed) {
-          await tx.invoice.update({
-            where: { id: original.id },
-            data: { status: "CANCELLED", cancelledAt: new Date() },
-          });
-        }
-
-        return { storno: created, fullyReversed };
-      },
-      { isolationLevel: "Serializable" },
-    );
+      return { storno: created, fullyReversed };
+    });
 
     try {
       const ably = new Ably.Rest(process.env.ABLY_API_KEY as string);
@@ -327,6 +390,41 @@ export async function POST(
 
     return NextResponse.json(toInvoiceAmounts(storno), { status: 201 });
   } catch (error) {
+    if (error instanceof StornoRequestError) {
+      switch (error.key) {
+        case "noInvoiceFound":
+          return NextResponse.json(
+            { error: t("noInvoiceFound") },
+            { status: error.status },
+          );
+        case "stornoInvalidDocument":
+          return NextResponse.json(
+            { error: t("stornoInvalidDocument") },
+            { status: error.status },
+          );
+        case "stornoAlreadyCancelled":
+          return NextResponse.json(
+            { error: t("stornoAlreadyCancelled") },
+            { status: error.status },
+          );
+        case "stornoExceedsRemaining":
+          return NextResponse.json(
+            { error: t("stornoExceedsRemaining") },
+            { status: error.status },
+          );
+        case "stornoInvalidItem":
+          return NextResponse.json(
+            { error: t("stornoInvalidItem") },
+            { status: error.status },
+          );
+        case "stornoInvalidQuantity":
+          return NextResponse.json(
+            { error: t("stornoInvalidQuantity") },
+            { status: error.status },
+          );
+      }
+    }
+
     console.error(error);
 
     if (error instanceof z.ZodError) {

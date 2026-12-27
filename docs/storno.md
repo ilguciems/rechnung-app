@@ -94,7 +94,10 @@ Rules per row type:
   Abs. 10). Never reuse or decrement the counter; there is no deletion path for a storno.
 - `DELETE /api/invoices/last` (which deletes the last unsent invoice and decrements `lastInvoiceNumber`)
   must filter `documentType: "INVOICE"` and reject `STORNO` rows, otherwise it could delete a correction
-  and corrupt the invoice counter.
+  and corrupt the invoice counter. It runs under a row lock on the company and on the invoice, identifies
+  the last invoice by the counter suffix (never by `createdAt`, which can disagree after concurrent
+  creations), decrements only conditionally on the locked counter value and answers 409 when the client
+  clicked a draft that is no longer the last one.
 - The existing `@@unique([invoiceNumber, companyId])` still guarantees uniqueness across both series.
 
 ## 4. Issuing a storno
@@ -118,11 +121,13 @@ Flow, following the conventions of the existing invoice routes:
 4. Remaining quantity per item = original quantity − sum of quantities already stornoed for that
    `itemId` across existing stornos. Storno lines are grouped by `itemId`, so this is one aggregate
    query over `invoice.stornos`.
-5. In one serializable transaction: increment `lastStornoNumber`, create the storno row with
-   `documentType = "STORNO"`, `status = "ISSUED"`, customer fields, `customerId` and `deliveryMethod`
-   copied from the original, and `companySnapshotId` **reused** from the original so the correction
-   matches the letterhead the customer received; create the items with negated quantities; and — when no
-   remaining quantity is left — set the original to `CANCELLED` with `cancelledAt = now`.
+5. In one transaction that first takes a `FOR UPDATE` row lock on the original invoice: re-read items and
+   existing stornos, re-run the remaining-quantity check on that fresh state, increment `lastStornoNumber`,
+   create the storno row with `documentType = "STORNO"`, `status = "ISSUED"`, customer fields,
+   `customerId` and `deliveryMethod` copied from the original, and `companySnapshotId` **reused** from
+   the original so the correction matches the letterhead the customer received; create the items with
+   negated quantities; and — when no remaining quantity is left — set the original to `CANCELLED` with
+   `cancelledAt = now`.
 6. Audit: `logActivity` `CREATE` on `INVOICE` with
    `{ documentType: "STORNO", stornoNumber, sourceInvoiceNumber, reason }`; a second `UPDATE` entry on
    the original when its status flips.
@@ -130,8 +135,10 @@ Flow, following the conventions of the existing invoice routes:
 8. Respond with `toInvoiceAmounts(storno)` so the UI can open or download it directly.
 
 Concurrency: the unique constraint protects the counter but not the quantities, so the remaining-quantity
-check has to run inside the transaction with an isolation level that serialises concurrent stornos of the
-same invoice.
+check runs inside the transaction under a `FOR UPDATE` row lock on the original invoice: a second storno
+of the same invoice re-reads the reversals after the first commits and is rejected when the quantity is no
+longer there. The row lock replaces a `Serializable` isolation level, which used to raise spurious 40001
+conflicts whenever another request updated the company row (an invoice being created, a setting saved).
 
 ## 5. PDF
 
