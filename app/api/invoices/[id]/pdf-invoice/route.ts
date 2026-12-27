@@ -5,13 +5,16 @@ import { logActivity } from "@/lib/activity-log";
 import { renderArchivedInvoice } from "@/lib/archived-document";
 import { resolveDispatchPlan } from "@/lib/dispatch-channel";
 import {
+  DispatchInProgressError,
+  withInvoiceDispatchLock,
+} from "@/lib/dispatch-lock";
+import {
   archiveDocument,
   getArchivedDocument,
   markDispatched,
 } from "@/lib/document-archive";
 import { getEmailCapability } from "@/lib/email-capability";
 import { getAuthData } from "@/lib/get-auth-data";
-import { prisma } from "@/lib/prisma-client";
 import { isAllowedRequestOrigin } from "@/lib/verify-request-origin";
 
 const pdfResponse = (bytes: Uint8Array, invoiceId: string) =>
@@ -40,72 +43,106 @@ export async function POST(
     return NextResponse.json({ error: t("unauthorized") }, { status: 401 });
   }
 
-  const invoice = await prisma.invoice.findUnique({
-    where: { id, companyId: session.org.companyId },
-    include: {
-      items: true,
-      companySnapshot: true,
-      stornoOf: { select: { invoiceNumber: true, createdAt: true } },
-    },
-  });
+  const org = session.org;
 
-  if (!invoice) {
-    return NextResponse.json({ error: t("noInvoiceFound") }, { status: 404 });
-  }
+  // The lock serialises preview downloads with the dispatch paths: two
+  // downloads of a document that dispatches on download, or a download racing
+  // an email send, cannot archive two different renderings.
+  try {
+    const result = await withInvoiceDispatchLock(id, async (tx) => {
+      const invoice = await tx.invoice.findUnique({
+        where: { id, companyId: org.companyId },
+        include: {
+          items: true,
+          companySnapshot: true,
+          stornoOf: { select: { invoiceNumber: true, createdAt: true } },
+        },
+      });
 
-  if (!invoice.companySnapshot) {
-    return NextResponse.json(
-      { error: t("companySnapshotNotFound") },
-      { status: 500 },
-    );
-  }
+      if (!invoice) {
+        return { outcome: "notFound" as const };
+      }
 
-  let isSend = false;
-  let sha256Hash: string | undefined;
+      if (!invoice.companySnapshot) {
+        return { outcome: "missingSnapshot" as const };
+      }
 
-  const archiveType = invoice.documentType === "STORNO" ? "STORNO" : "INVOICE";
-  const archived = await getArchivedDocument(invoice.id, archiveType);
+      const archiveType =
+        invoice.documentType === "STORNO" ? "STORNO" : "INVOICE";
+      const archived = await getArchivedDocument(invoice.id, archiveType, tx);
 
-  if (!archived) {
-    const capability = await getEmailCapability(session.org.id);
-    const plan = resolveDispatchPlan(invoice, {
-      emailAvailable: capability.available,
+      if (archived) {
+        return {
+          outcome: "ready" as const,
+          invoice,
+          bytes: archived.bytes,
+          isSend: false,
+          sha256: archived.sha256,
+          dispatchChannel: null as "POST" | null,
+        };
+      }
+
+      const capability = await getEmailCapability(org.id);
+      const plan = resolveDispatchPlan(invoice, {
+        emailAvailable: capability.available,
+      });
+
+      // The archived file is the e-invoice (§5): the helper attaches the XML before
+      // the archive row exists, so one document keeps one original and one hash.
+      const pdfBuffer = await renderArchivedInvoice(
+        invoice,
+        invoice.companySnapshot,
+      );
+
+      let isSend = false;
+      let sha256Hash: string | undefined;
+
+      if (plan.dispatchesOnDownload) {
+        sha256Hash = await archiveDocument({
+          invoiceId: invoice.id,
+          documentType: archiveType,
+          bytes: pdfBuffer,
+          client: tx,
+        });
+        await markDispatched(invoice.id, "POST", { client: tx });
+        isSend = true;
+      }
+
+      return {
+        outcome: "ready" as const,
+        invoice,
+        bytes: pdfBuffer,
+        isSend,
+        sha256: sha256Hash,
+        dispatchChannel: (isSend ? "POST" : null) as "POST" | null,
+      };
     });
 
-    // The archived file is the e-invoice (§5): the helper attaches the XML before
-    // the archive row exists, so one document keeps one original and one hash.
-    const pdfBuffer = await renderArchivedInvoice(
-      invoice,
-      invoice.companySnapshot,
-    );
-
-    if (plan.dispatchesOnDownload) {
-      sha256Hash = await archiveDocument({
-        invoiceId: invoice.id,
-        documentType: archiveType,
-        bytes: pdfBuffer,
-      });
-      await markDispatched(invoice.id, "POST");
-      isSend = true;
+    if (result.outcome === "notFound") {
+      return NextResponse.json({ error: t("noInvoiceFound") }, { status: 404 });
     }
+
+    if (result.outcome === "missingSnapshot") {
+      return NextResponse.json(
+        { error: t("companySnapshotNotFound") },
+        { status: 500 },
+      );
+    }
+
+    const { invoice, bytes, isSend, sha256, dispatchChannel } = result;
 
     await publishDownload(session, invoice, isSend);
 
-    await logDownload({
-      session,
-      invoice,
-      sha256: sha256Hash,
-      dispatchChannel: isSend ? "POST" : null,
-    });
+    await logDownload({ session, invoice, sha256, dispatchChannel });
 
-    return pdfResponse(pdfBuffer, invoice.id);
+    return pdfResponse(bytes, invoice.id);
+  } catch (error) {
+    if (error instanceof DispatchInProgressError) {
+      return NextResponse.json({ error: t("sendInProgress") }, { status: 409 });
+    }
+
+    throw error;
   }
-
-  await publishDownload(session, invoice, isSend);
-
-  await logDownload({ session, invoice, sha256: archived.sha256 });
-
-  return pdfResponse(archived.bytes, invoice.id);
 }
 
 async function publishDownload(

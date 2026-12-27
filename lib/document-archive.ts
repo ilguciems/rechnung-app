@@ -1,6 +1,17 @@
 import { createHash } from "node:crypto";
-import type { ArchivedDocument } from "@/app/generated/prisma/client";
+import type { ArchivedDocument, Prisma } from "@/app/generated/prisma/client";
 import { prisma } from "@/lib/prisma-client";
+
+/**
+ * Either the client or an interactive transaction. Dispatch paths pass their
+ * transaction: the advisory lock and the invoice row share lock live there, and
+ * writing through a second connection would wait on those locks until the
+ * transaction times out.
+ */
+type ArchiveClient = Pick<
+  Prisma.TransactionClient,
+  "documentArchive" | "invoice"
+>;
 
 export const sha256 = (bytes: Uint8Array): string =>
   createHash("sha256").update(bytes).digest("hex");
@@ -8,8 +19,9 @@ export const sha256 = (bytes: Uint8Array): string =>
 export async function getArchivedDocument(
   invoiceId: string,
   documentType: ArchivedDocument,
+  client: ArchiveClient = prisma,
 ) {
-  return prisma.documentArchive.findUnique({
+  return client.documentArchive.findUnique({
     where: { invoiceId_documentType: { invoiceId, documentType } },
     select: { bytes: true, sha256: true },
   });
@@ -24,14 +36,16 @@ export async function archiveDocument({
   invoiceId,
   documentType,
   bytes,
+  client = prisma,
 }: {
   invoiceId: string;
   documentType: ArchivedDocument;
   bytes: Uint8Array;
+  client?: ArchiveClient;
 }): Promise<string> {
   const hash = sha256(bytes);
 
-  await prisma.documentArchive.createMany({
+  await client.documentArchive.createMany({
     data: [
       {
         invoiceId,
@@ -53,16 +67,31 @@ export async function archiveDocument({
 export async function markDispatched(
   invoiceId: string,
   channel: "EMAIL" | "POST",
-  now = new Date(),
+  options: { now?: Date; client?: ArchiveClient } = {},
 ): Promise<void> {
-  await prisma.$transaction([
-    prisma.invoice.updateMany({
-      where: { id: invoiceId, dispatchedAt: null },
-      data: { dispatchedAt: now, dispatchChannel: channel },
-    }),
-    prisma.invoice.updateMany({
-      where: { id: invoiceId },
-      data: { invoiceSentAt: now, lastSentAt: now },
-    }),
-  ]);
+  const now = options.now ?? new Date();
+  const client = options.client ?? prisma;
+
+  if (!options.client) {
+    await prisma.$transaction([
+      prisma.invoice.updateMany({
+        where: { id: invoiceId, dispatchedAt: null },
+        data: { dispatchedAt: now, dispatchChannel: channel },
+      }),
+      prisma.invoice.updateMany({
+        where: { id: invoiceId },
+        data: { invoiceSentAt: now, lastSentAt: now },
+      }),
+    ]);
+    return;
+  }
+
+  await client.invoice.updateMany({
+    where: { id: invoiceId, dispatchedAt: null },
+    data: { dispatchedAt: now, dispatchChannel: channel },
+  });
+  await client.invoice.updateMany({
+    where: { id: invoiceId },
+    data: { invoiceSentAt: now, lastSentAt: now },
+  });
 }

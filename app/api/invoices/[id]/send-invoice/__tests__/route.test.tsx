@@ -4,6 +4,8 @@ const mocks = vi.hoisted(() => ({
   getAuthData: vi.fn(),
   getEmailCapability: vi.fn(),
   findUnique: vi.fn(),
+  transaction: vi.fn(),
+  queryRaw: vi.fn(),
   getArchivedDocument: vi.fn(),
   archiveDocument: vi.fn(),
   markDispatched: vi.fn(),
@@ -20,7 +22,7 @@ vi.mock("next-intl/server", () => ({
   getTranslations: async () => (key: string) => key,
 }));
 vi.mock("@/lib/prisma-client", () => ({
-  prisma: { invoice: { findUnique: mocks.findUnique } },
+  prisma: { $transaction: mocks.transaction },
 }));
 vi.mock("@/lib/email-capability", () => ({
   getEmailCapability: mocks.getEmailCapability,
@@ -105,6 +107,13 @@ beforeEach(() => {
   });
   mocks.getEmailCapability.mockResolvedValue({ available: true });
   mocks.findUnique.mockResolvedValue(invoice);
+  mocks.queryRaw.mockResolvedValue([{ locked: true }]);
+  mocks.transaction.mockImplementation(async (fn: (tx: unknown) => unknown) =>
+    fn({
+      $queryRaw: mocks.queryRaw,
+      invoice: { findUnique: mocks.findUnique },
+    }),
+  );
   mocks.getArchivedDocument.mockResolvedValue(null);
   mocks.archiveDocument.mockResolvedValue("hash");
   mocks.markDispatched.mockResolvedValue(undefined);
@@ -170,6 +179,17 @@ describe("POST /api/invoices/[id]/send-invoice", () => {
     expect(sent[1].contentType).toBe("application/xml");
     // Extracted from the archived file, so the two copies cannot disagree.
     expect(mocks.extractEInvoiceXml).toHaveBeenCalledWith(hybridBytes);
+  });
+
+  it("answers 409 and mails nothing when another dispatch holds the lock", async () => {
+    mocks.queryRaw.mockResolvedValue([{ locked: false }]);
+
+    const response = await send();
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: "sendInProgress" });
+    expect(mocks.sendOrganizationEmail).not.toHaveBeenCalled();
+    expect(mocks.archiveDocument).not.toHaveBeenCalled();
   });
 
   it("keeps one attachment when the format is BOTH but the PDF carries no XML", async () => {

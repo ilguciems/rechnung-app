@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   getAuthData: vi.fn(),
   findUnique: vi.fn(),
+  transaction: vi.fn(),
+  queryRaw: vi.fn(),
   logActivity: vi.fn(),
   getArchivedDocument: vi.fn(),
   archiveDocument: vi.fn(),
@@ -19,7 +21,7 @@ vi.mock("next-intl/server", () => ({
   getTranslations: async () => (key: string) => key,
 }));
 vi.mock("@/lib/prisma-client", () => ({
-  prisma: { invoice: { findUnique: mocks.findUnique } },
+  prisma: { $transaction: mocks.transaction },
 }));
 vi.mock("@/lib/activity-log", () => ({
   logActivity: mocks.logActivity,
@@ -94,6 +96,13 @@ beforeEach(() => {
   });
   mocks.isAllowedRequestOrigin.mockReturnValue(true);
   mocks.findUnique.mockResolvedValue(invoice);
+  mocks.queryRaw.mockResolvedValue([{ locked: true }]);
+  mocks.transaction.mockImplementation(async (fn: (tx: unknown) => unknown) =>
+    fn({
+      $queryRaw: mocks.queryRaw,
+      invoice: { findUnique: mocks.findUnique },
+    }),
+  );
   mocks.getEmailCapability.mockResolvedValue({ available: true });
   mocks.getArchivedDocument.mockResolvedValue(null);
   mocks.archiveDocument.mockResolvedValue("hash");
@@ -106,6 +115,21 @@ beforeEach(() => {
 });
 
 describe("POST /api/invoices/[id]/pdf-invoice", () => {
+  it("answers 409 when another dispatch of the same invoice is running", async () => {
+    mocks.queryRaw.mockResolvedValue([{ locked: false }]);
+
+    const response = await POST(
+      new Request("http://localhost/api/invoices/inv-1/pdf-invoice", {
+        method: "POST",
+      }),
+      { params: Promise.resolve({ id: "inv-1" }) },
+    );
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: "sendInProgress" });
+    expect(mocks.generateInvoicePDF).not.toHaveBeenCalled();
+  });
+
   it("serves the archived bytes and does not render again", async () => {
     mocks.getArchivedDocument.mockResolvedValue({
       bytes: archivedBytes,
@@ -143,7 +167,11 @@ describe("POST /api/invoices/[id]/pdf-invoice", () => {
     expect(mocks.archiveDocument).toHaveBeenCalledWith(
       expect.objectContaining({ invoiceId: "inv-1", documentType: "INVOICE" }),
     );
-    expect(mocks.markDispatched).toHaveBeenCalledWith("inv-1", "POST");
+    expect(mocks.markDispatched).toHaveBeenCalledWith(
+      "inv-1",
+      "POST",
+      expect.anything(),
+    );
   });
 
   it("archives the hybrid and serves exactly those bytes", async () => {

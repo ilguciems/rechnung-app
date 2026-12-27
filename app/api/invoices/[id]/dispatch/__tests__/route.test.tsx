@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   getAuthData: vi.fn(),
   findUnique: vi.fn(),
+  transaction: vi.fn(),
+  queryRaw: vi.fn(),
   logActivity: vi.fn(),
   archiveDocument: vi.fn(),
   markDispatched: vi.fn(),
@@ -17,7 +19,7 @@ vi.mock("next-intl/server", () => ({
   getTranslations: async () => (key: string) => key,
 }));
 vi.mock("@/lib/prisma-client", () => ({
-  prisma: { invoice: { findUnique: mocks.findUnique } },
+  prisma: { $transaction: mocks.transaction },
 }));
 vi.mock("@/lib/activity-log", () => ({
   logActivity: mocks.logActivity,
@@ -81,6 +83,13 @@ beforeEach(() => {
   });
   mocks.isAllowedRequestOrigin.mockReturnValue(true);
   mocks.findUnique.mockResolvedValue(invoice);
+  mocks.queryRaw.mockResolvedValue([{ locked: true }]);
+  mocks.transaction.mockImplementation(async (fn: (tx: unknown) => unknown) =>
+    fn({
+      $queryRaw: mocks.queryRaw,
+      invoice: { findUnique: mocks.findUnique },
+    }),
+  );
   mocks.archiveDocument.mockResolvedValue("hash-1");
   mocks.markDispatched.mockResolvedValue(undefined);
   mocks.logActivity.mockResolvedValue(undefined);
@@ -108,7 +117,11 @@ describe("POST /api/invoices/[id]/dispatch", () => {
     expect(mocks.archiveDocument).toHaveBeenCalledWith(
       expect.objectContaining({ invoiceId: "inv-1", documentType: "INVOICE" }),
     );
-    expect(mocks.markDispatched).toHaveBeenCalledWith("inv-1", "POST");
+    expect(mocks.markDispatched).toHaveBeenCalledWith(
+      "inv-1",
+      "POST",
+      expect.anything(),
+    );
   });
 
   it("records both the status change and the produced file", async () => {
@@ -143,6 +156,17 @@ describe("POST /api/invoices/[id]/dispatch", () => {
     expect(mocks.archiveDocument).toHaveBeenCalledWith(
       expect.objectContaining({ bytes: hybridBytes }),
     );
+  });
+
+  it("answers 409 when another dispatch of the same invoice is running", async () => {
+    mocks.queryRaw.mockResolvedValue([{ locked: false }]);
+
+    const response = await dispatch();
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: "sendInProgress" });
+    expect(mocks.archiveDocument).not.toHaveBeenCalled();
+    expect(mocks.markDispatched).not.toHaveBeenCalled();
   });
 
   it("refuses to dispatch an invoice that is already out", async () => {

@@ -2,12 +2,15 @@ import Ably from "ably";
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { logActivity } from "@/lib/activity-log";
+import {
+  DispatchInProgressError,
+  withInvoiceDispatchLock,
+} from "@/lib/dispatch-lock";
 import { archiveDocument, getArchivedDocument } from "@/lib/document-archive";
 import { getEmailCapability } from "@/lib/email-capability";
 import { getAuthData } from "@/lib/get-auth-data";
 import { generateInvoicePDF, generateMahnungPDF } from "@/lib/pdf";
 import { toPdfCompany, toPdfInvoice } from "@/lib/pdf/invoice-data";
-import { prisma } from "@/lib/prisma-client";
 import { sendOrganizationEmail } from "@/utils/organization-email";
 
 export async function POST(
@@ -37,7 +40,8 @@ export async function POST(
     if (!session?.org)
       return NextResponse.json({ error: t("unauthorized") }, { status: 401 });
 
-    const capability = await getEmailCapability(session.org.id);
+    const org = session.org;
+    const capability = await getEmailCapability(org.id);
     if (!capability.available) {
       return NextResponse.json(
         { error: t("emailUnavailable") },
@@ -45,88 +49,108 @@ export async function POST(
       );
     }
 
-    const invoice = await prisma.invoice.findUnique({
-      where: { id, companyId: session.org.companyId },
-      include: { items: true, companySnapshot: true },
+    // The lock keeps two clicks (or a reminder racing an invoice dispatch) from
+    // mailing the same reminder twice; the invoice is re-read under the lock.
+    const result = await withInvoiceDispatchLock(id, async (tx) => {
+      const invoice = await tx.invoice.findUnique({
+        where: { id, companyId: org.companyId },
+        include: { items: true, companySnapshot: true },
+      });
+
+      if (!invoice?.companySnapshot) {
+        return { outcome: "missingData" as const };
+      }
+
+      if (invoice.documentType === "STORNO") {
+        return { outcome: "notDunnable" as const };
+      }
+
+      const pdfInvoice = toPdfInvoice(invoice);
+      const pdfCompany = toPdfCompany(invoice.companySnapshot);
+
+      const archived = await getArchivedDocument(invoice.id, documentType, tx);
+      const pdfBuffer = archived
+        ? archived.bytes
+        : await generateMahnungPDF(pdfInvoice, pdfCompany, {
+            mahngebuehr: parseFloat(fee || "0"),
+            deadlineDays: 7,
+            level: level as 1 | 2 | 3,
+          });
+
+      const attachments = [
+        {
+          fileName: `${level === 1 ? "Zahlungserinnerung" : `${level - 1}.mahnung`}-${invoice.invoiceNumber}.pdf`,
+          base64: Buffer.from(pdfBuffer).toString("base64"),
+        },
+      ];
+
+      if (level === 1) {
+        const archivedInvoice = await getArchivedDocument(
+          invoice.id,
+          "INVOICE",
+          tx,
+        );
+        const originalPdfBuffer =
+          archivedInvoice?.bytes ??
+          (await generateInvoicePDF(pdfInvoice, pdfCompany));
+        attachments.push({
+          fileName: `Kopie_Rechnung_${invoice.invoiceNumber}.pdf`,
+          base64: Buffer.from(originalPdfBuffer).toString("base64"),
+        });
+      }
+
+      await sendOrganizationEmail({
+        organizationId: org.id,
+        to,
+        recipientName: invoice.customerName,
+        subject: subject,
+        text: message,
+        attachments: attachments,
+        html: message.replace(/\n/g, "<br>"),
+      });
+
+      const sha256 =
+        archived?.sha256 ??
+        (await archiveDocument({
+          invoiceId: invoice.id,
+          documentType,
+          bytes: pdfBuffer,
+          client: tx,
+        }));
+
+      const now = new Date();
+      await tx.invoice.update({
+        where: { id },
+        data: {
+          lastSentAt: now,
+          lastReminderLevel: level,
+          ...(level === 1 &&
+            !invoice.firstReminderSentAt && { firstReminderSentAt: now }),
+          ...(level === 2 &&
+            !invoice.secondReminderSentAt && { secondReminderSentAt: now }),
+          ...(level === 3 &&
+            !invoice.thirdReminderSentAt && { thirdReminderSentAt: now }),
+        },
+      });
+
+      return { outcome: "sent" as const, invoice, sha256 };
     });
 
-    if (!invoice?.companySnapshot) {
+    if (result.outcome === "missingData") {
       return NextResponse.json(
         { error: t("invoiceDataMissing") },
         { status: 400 },
       );
     }
 
-    if (invoice.documentType === "STORNO") {
+    if (result.outcome === "notDunnable") {
       return NextResponse.json(
         { error: t("invoiceNotDunnable") },
         { status: 400 },
       );
     }
 
-    const pdfInvoice = toPdfInvoice(invoice);
-    const pdfCompany = toPdfCompany(invoice.companySnapshot);
-
-    const archived = await getArchivedDocument(invoice.id, documentType);
-    const pdfBuffer = archived
-      ? archived.bytes
-      : await generateMahnungPDF(pdfInvoice, pdfCompany, {
-          mahngebuehr: parseFloat(fee || "0"),
-          deadlineDays: 7,
-          level: level as 1 | 2 | 3,
-        });
-
-    const attachments = [
-      {
-        fileName: `${level === 1 ? "Zahlungserinnerung" : `${level - 1}.mahnung`}-${invoice.invoiceNumber}.pdf`,
-        base64: Buffer.from(pdfBuffer).toString("base64"),
-      },
-    ];
-
-    if (level === 1) {
-      const archivedInvoice = await getArchivedDocument(invoice.id, "INVOICE");
-      const originalPdfBuffer =
-        archivedInvoice?.bytes ??
-        (await generateInvoicePDF(pdfInvoice, pdfCompany));
-      attachments.push({
-        fileName: `Kopie_Rechnung_${invoice.invoiceNumber}.pdf`,
-        base64: Buffer.from(originalPdfBuffer).toString("base64"),
-      });
-    }
-
-    await sendOrganizationEmail({
-      organizationId: session.org.id,
-      to,
-      recipientName: invoice.customerName,
-      subject: subject,
-      text: message,
-      attachments: attachments,
-      html: message.replace(/\n/g, "<br>"),
-    });
-
-    const sha256 =
-      archived?.sha256 ??
-      (await archiveDocument({
-        invoiceId: invoice.id,
-        documentType,
-        bytes: pdfBuffer,
-      }));
-
-    await prisma.invoice.update({
-      where: { id },
-      data: {
-        lastSentAt: new Date(),
-        lastReminderLevel: level,
-        ...(level === 1 &&
-          !invoice.firstReminderSentAt && { firstReminderSentAt: new Date() }),
-        ...(level === 2 &&
-          !invoice.secondReminderSentAt && {
-            secondReminderSentAt: new Date(),
-          }),
-        ...(level === 3 &&
-          !invoice.thirdReminderSentAt && { thirdReminderSentAt: new Date() }),
-      },
-    });
+    const { invoice, sha256 } = result;
 
     try {
       const ably = new Ably.Rest(process.env.ABLY_API_KEY as string);
@@ -165,6 +189,10 @@ export async function POST(
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    if (error instanceof DispatchInProgressError) {
+      return NextResponse.json({ error: t("sendInProgress") }, { status: 409 });
+    }
+
     return NextResponse.json({ error }, { status: 500 });
   }
 }

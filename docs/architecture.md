@@ -237,6 +237,10 @@ Roles/permissions are used in:
   (`INV-<year>-<counter>`), re-checks its guards under a row lock on the invoice and decrements the
   counter conditionally — a stale click or a concurrent creation answers 409 instead of corrupting the
   counter; `POST /api/invoices` lifts the counter past a collided number and retries once (P2002)
+- dispatch paths (`send-invoice`, `send-reminder`, `dispatch`, `pdf-invoice`) run under
+  `withInvoiceDispatchLock` (`lib/dispatch-lock.ts`): a transaction-scoped Postgres advisory lock per
+  invoice plus a share lock on its row, so two clicks or an email racing a print cannot mail or archive
+  the same document twice (the loser gets 409)
 
 **Growth and maintenance:**
 

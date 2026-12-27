@@ -956,6 +956,7 @@
     "lastInvoiceStornoed": "Die letzte Rechnung ist durch {stornos} storniert und kann daher nicht gelöscht werden.",
     "lastInvoiceArchived": "Die letzte Rechnung liegt bereits als archiviertes PDF vor und kann daher nicht gelöscht werden.",
     "lastInvoiceNotLatest": "Es gibt inzwischen eine neuere Rechnung. Die Liste wurde aktualisiert.",
+    "sendInProgress": "Diese Rechnung wird gerade von einem anderen Vorgang bearbeitet. Bitte versuchen Sie es gleich noch einmal.",
     "noCompanyData": "Keine Unternehmensdaten gefunden",
     "noOrganizationFound": "Keine Organisation gefunden",
     "noOrganizationOrPermission": "Keine Organisation gefunden bzw. keine Berechtigung",

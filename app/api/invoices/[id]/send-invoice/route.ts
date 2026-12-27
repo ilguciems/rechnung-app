@@ -4,6 +4,10 @@ import { getTranslations } from "next-intl/server";
 import { logActivity } from "@/lib/activity-log";
 import { renderArchivedInvoice } from "@/lib/archived-document";
 import {
+  DispatchInProgressError,
+  withInvoiceDispatchLock,
+} from "@/lib/dispatch-lock";
+import {
   archiveDocument,
   getArchivedDocument,
   markDispatched,
@@ -11,7 +15,6 @@ import {
 import { invoiceAttachments } from "@/lib/einvoice/attachments";
 import { getEmailCapability } from "@/lib/email-capability";
 import { getAuthData } from "@/lib/get-auth-data";
-import { prisma } from "@/lib/prisma-client";
 import { sendOrganizationEmail } from "@/utils/organization-email";
 export async function POST(
   req: Request,
@@ -26,7 +29,8 @@ export async function POST(
     if (!session?.org)
       return NextResponse.json({ error: t("unauthorized") }, { status: 401 });
 
-    const capability = await getEmailCapability(session.org.id);
+    const org = session.org;
+    const capability = await getEmailCapability(org.id);
     if (!capability.available) {
       return NextResponse.json(
         { error: t("emailUnavailable") },
@@ -34,67 +38,85 @@ export async function POST(
       );
     }
 
-    const invoice = await prisma.invoice.findUnique({
-      where: { id, companyId: session.org.companyId },
-      include: {
-        items: true,
-        companySnapshot: true,
-        stornoOf: { select: { invoiceNumber: true, createdAt: true } },
-      },
+    // The lock keeps two clicks (or an email racing a print dispatch) from
+    // mailing the same invoice twice; the invoice is re-read under the lock so
+    // a dispatch that finished meanwhile is seen.
+    const result = await withInvoiceDispatchLock(id, async (tx) => {
+      const invoice = await tx.invoice.findUnique({
+        where: { id, companyId: org.companyId },
+        include: {
+          items: true,
+          companySnapshot: true,
+          stornoOf: { select: { invoiceNumber: true, createdAt: true } },
+        },
+      });
+
+      if (!invoice?.companySnapshot) {
+        return { outcome: "missingData" as const };
+      }
+
+      if (invoice.dispatchChannel === "POST") {
+        return { outcome: "posted" as const };
+      }
+
+      const archiveType =
+        invoice.documentType === "STORNO" ? "STORNO" : "INVOICE";
+      const archived = await getArchivedDocument(invoice.id, archiveType, tx);
+      const pdfBuffer = archived
+        ? archived.bytes
+        : await renderArchivedInvoice(invoice, invoice.companySnapshot);
+
+      const isStorno = invoice.documentType === "STORNO";
+
+      // The format is the one frozen with the document, not the company's current
+      // setting: what a customer receives must not change after the fact.
+      const attachments = await invoiceAttachments({
+        bytes: pdfBuffer,
+        format: invoice.companySnapshot.eInvoiceFormat,
+        invoiceNumber: invoice.invoiceNumber,
+        isStorno,
+      });
+
+      await sendOrganizationEmail({
+        organizationId: org.id,
+        to,
+        recipientName: invoice.customerName,
+        subject:
+          subject ||
+          `${isStorno ? "Stornorechnung" : "Rechnung"} ${invoice.invoiceNumber}`,
+        text: message,
+        attachments,
+        html: message.replace(/\n/g, "<br>"),
+      });
+
+      const sha256 =
+        archived?.sha256 ??
+        (await archiveDocument({
+          invoiceId: invoice.id,
+          documentType: archiveType,
+          bytes: pdfBuffer,
+          client: tx,
+        }));
+      await markDispatched(invoice.id, "EMAIL", { client: tx });
+
+      return { outcome: "sent" as const, invoice, sha256 };
     });
 
-    if (!invoice?.companySnapshot) {
+    if (result.outcome === "missingData") {
       return NextResponse.json(
         { error: t("invoiceDataMissing") },
         { status: 400 },
       );
     }
 
-    if (invoice.dispatchChannel === "POST") {
+    if (result.outcome === "posted") {
       return NextResponse.json(
         { error: t("invoiceAlreadyPosted") },
         { status: 409 },
       );
     }
 
-    const archiveType =
-      invoice.documentType === "STORNO" ? "STORNO" : "INVOICE";
-    const archived = await getArchivedDocument(invoice.id, archiveType);
-    const pdfBuffer = archived
-      ? archived.bytes
-      : await renderArchivedInvoice(invoice, invoice.companySnapshot);
-
-    const isStorno = invoice.documentType === "STORNO";
-
-    // The format is the one frozen with the document, not the company's current
-    // setting: what a customer receives must not change after the fact.
-    const attachments = await invoiceAttachments({
-      bytes: pdfBuffer,
-      format: invoice.companySnapshot.eInvoiceFormat,
-      invoiceNumber: invoice.invoiceNumber,
-      isStorno,
-    });
-
-    await sendOrganizationEmail({
-      organizationId: session.org.id,
-      to,
-      recipientName: invoice.customerName,
-      subject:
-        subject ||
-        `${isStorno ? "Stornorechnung" : "Rechnung"} ${invoice.invoiceNumber}`,
-      text: message,
-      attachments,
-      html: message.replace(/\n/g, "<br>"),
-    });
-
-    const sha256 =
-      archived?.sha256 ??
-      (await archiveDocument({
-        invoiceId: invoice.id,
-        documentType: archiveType,
-        bytes: pdfBuffer,
-      }));
-    await markDispatched(invoice.id, "EMAIL");
+    const { invoice, sha256 } = result;
 
     try {
       const ably = new Ably.Rest(process.env.ABLY_API_KEY as string);
@@ -131,6 +153,10 @@ export async function POST(
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    if (error instanceof DispatchInProgressError) {
+      return NextResponse.json({ error: t("sendInProgress") }, { status: 409 });
+    }
+
     return NextResponse.json({ error }, { status: 500 });
   }
 }

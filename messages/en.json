@@ -956,6 +956,7 @@
     "lastInvoiceStornoed": "The last invoice has been reversed by {stornos} and cannot be deleted.",
     "lastInvoiceArchived": "The last invoice already exists as an archived PDF and cannot be deleted.",
     "lastInvoiceNotLatest": "A newer invoice exists in the meantime. The list was refreshed.",
+    "sendInProgress": "This invoice is being processed by another request right now. Please try again in a moment.",
     "noCompanyData": "No company data found",
     "noOrganizationFound": "No organization found",
     "noOrganizationOrPermission": "No organization found or no permission",
