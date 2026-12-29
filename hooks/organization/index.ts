@@ -1,3 +1,8 @@
+import {
+  useDeleteEmailTemplate,
+  useEmailTemplates,
+  useSaveEmailTemplate,
+} from "./useEmailTemplates";
 import { useInviteAccept } from "./useInviteAccept";
 import { type ActivityLogType, useLogs } from "./useLogs";
 import { useMailConfig, useMailConfigData } from "./useMailConfig";
@@ -10,6 +15,8 @@ import { useUpdateOrganizationName } from "./useUpdateOrganizationName";
 
 export {
   type ActivityLogType,
+  useDeleteEmailTemplate,
+  useEmailTemplates,
   useInviteAccept,
   useLogs,
   useMailConfig,
@@ -18,6 +25,7 @@ export {
   useMembership,
   useOrganizationName,
   usePendingInvitations,
+  useSaveEmailTemplate,
   useSendInvite,
   useUpdateOrganizationName,
 };

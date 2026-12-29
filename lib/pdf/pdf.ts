@@ -3,7 +3,11 @@ import path from "node:path";
 import { PDFDocument, type PDFPage, rgb } from "pdf-lib";
 import type { InvoiceStatus } from "@/app/generated/prisma/client";
 import { DEFAULT_COUNTRY, getCountryName } from "@/lib/countries";
-import { REVERSE_CHARGE_NOTE, SMALL_BUSINESS_NOTE } from "@/lib/document-terms";
+import {
+  REMINDER_DEADLINE_DAYS,
+  REVERSE_CHARGE_NOTE,
+  SMALL_BUSINESS_NOTE,
+} from "@/lib/document-terms";
 import { formatDate } from "@/lib/format-date";
 import {
   computeInvoiceTotals,
@@ -460,7 +464,11 @@ export async function generateMahnungPDF(
   company: Company,
   options: MahnungOptions = {},
 ): Promise<Uint8Array> {
-  const { mahngebuehr = 0, deadlineDays = 7, level = 1 } = options;
+  const {
+    mahngebuehr = 0,
+    deadlineDays = REMINDER_DEADLINE_DAYS,
+    level = 1,
+  } = options;
 
   let title = "Zahlungserinnerung";
   let introText = `uns ist aufgefallen, dass unsere Rechnung Nr. ${invoice.invoiceNumber} vom ${formatDate(invoice.createdAt)} noch nicht beglichen wurde. Sicherlich haben Sie dies in der Hektik des Alltags nur übersehen.`;

@@ -32,6 +32,9 @@ export const ROUTES = {
   ORGANIZATION_PENDING_INVITATIONS: "/api/organization/invite/pending",
   ORGANIZATION_CONFIG_MAIL: "/api/organization/config/mail",
   ORGANIZATION_MAIL_STATUS: "/api/organization/config/mail/status",
+  ORGANIZATION_EMAIL_TEMPLATES: "/api/organization/email-templates",
+  ORGANIZATION_EMAIL_TEMPLATE: (id: string) =>
+    `/api/organization/email-templates/${id}`,
   ORGANIZATION_STATS: (range: string) =>
     `/api/organization/stats?range=${range}`,
 };

@@ -30,7 +30,7 @@ export function useAuth() {
     user: session?.user,
     orgRole: orgData?.role ?? null,
     orgId: orgData?.id ?? null,
-    ogrName: orgData?.name ?? null,
+    orgName: orgData?.name ?? null,
     companyId: orgData?.companyId ?? null,
     isLoading: isSessionPending || isOrgPending,
     isGlobalAdmin: session?.user?.role === GlobalRole.admin,

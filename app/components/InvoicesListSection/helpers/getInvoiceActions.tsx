@@ -292,16 +292,16 @@ export function getInvoiceActions({
     });
   }
 
-  const canEmailInvoice =
+  // Invoices and storno documents leave the house the same way; the dialog
+  // picks the matching template kind (INVOICE / STORNO).
+  const canDispatchByEmail =
     canSendEmail &&
-    inv.documentType === "INVOICE" &&
     inv.status !== "CANCELLED" &&
     inv.deliveryMethod === "EMAIL" &&
-    Boolean(inv.customerEmail) &&
     inv.dispatchChannel !== "POST" &&
     !inv.dispatchedAt;
 
-  if (canEmailInvoice) {
+  if (canDispatchByEmail && inv.customerEmail) {
     actions.push({
       id: `${inv.id}-email`,
       text: t("email"),
@@ -317,13 +317,7 @@ export function getInvoiceActions({
 
   // Email works, but the user may deliberately print instead. Without this the
   // document would stay undispatched and could be emailed later as well.
-  if (
-    canSendEmail &&
-    inv.documentType === "INVOICE" &&
-    inv.status !== "CANCELLED" &&
-    inv.deliveryMethod === "EMAIL" &&
-    !inv.dispatchedAt
-  ) {
+  if (canDispatchByEmail) {
     actions.push({
       id: `${inv.id}-dispatch-post`,
       text: t("dispatchPost"),

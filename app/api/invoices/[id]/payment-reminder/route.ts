@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { logActivity } from "@/lib/activity-log";
 import { resolveDispatchPlan } from "@/lib/dispatch-channel";
 import { archiveDocument, getArchivedDocument } from "@/lib/document-archive";
+import { REMINDER_DEADLINE_DAYS } from "@/lib/document-terms";
 import { getEmailCapability } from "@/lib/email-capability";
 import { getAuthData } from "@/lib/get-auth-data";
 import { generateMahnungPDF } from "@/lib/pdf";
@@ -30,7 +31,10 @@ export async function POST(
 
   const { searchParams } = new URL(req.url);
   const fee = parseFloat(searchParams.get("fee") || "2.50");
-  const days = parseInt(searchParams.get("days") || "7", 10);
+  const days = parseInt(
+    searchParams.get("days") || String(REMINDER_DEADLINE_DAYS),
+    10,
+  );
   const level = parseInt(searchParams.get("level") || "1", 10);
 
   if (level !== 1 && level !== 2 && level !== 3) {

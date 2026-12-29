@@ -1,12 +1,14 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import type { FieldErrors, UseFormRegister } from "react-hook-form";
 import type { EmailFormValues } from "@/hooks";
 
 type Props = {
   register: UseFormRegister<EmailFormValues>;
   errors: FieldErrors<EmailFormValues>;
+  children?: ReactNode;
 };
 
 const labelClass = (hasError: boolean) =>
@@ -24,7 +26,7 @@ const fieldClass = (hasError: boolean) =>
       : "border-gray-300 dark:border-gray-700"
   }`;
 
-export function EmailFields({ register, errors }: Props) {
+export function EmailFields({ register, errors, children }: Props) {
   const t = useTranslations("invoicesList.sendEmail");
 
   return (
@@ -65,24 +67,7 @@ export function EmailFields({ register, errors }: Props) {
         )}
       </div>
 
-      <div>
-        <label htmlFor="message" className={labelClass(!!errors.message)}>
-          {t("message")}
-        </label>
-        <textarea
-          id="message"
-          {...register("message")}
-          rows={4}
-          aria-invalid={errors.message ? true : undefined}
-          aria-describedby={errors.message ? "message-error" : undefined}
-          className={`${fieldClass(!!errors.message)} resize-none`}
-        />
-        {errors.message && (
-          <p id="message-error" className={errorClass}>
-            {errors.message.message}
-          </p>
-        )}
-      </div>
+      {children}
     </div>
   );
 }

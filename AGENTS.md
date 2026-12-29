@@ -51,16 +51,16 @@ Terminal rules live in VS Code User settings (`chat.tools.terminal.autoApprove`)
 
 ## Repository map
 
-| Path                                   | Contents                                                                                                        |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `app/`                                 | App Router pages, route handlers in `app/api/**`, shared components                                             |
-| `assets/fonts/`                        | Liberation Sans for the PDF renderer (SIL OFL, see `OFL.txt`); server-side only, never served                   |
-| `lib/`                                 | `auth.ts` / `auth-client.ts` (better-auth), `permissions.ts` (ACL), `prisma-client.ts`, `zod-schema.ts`, `pdf/` |
-| `hooks/`, `store/`, `utils/`, `types/` | TanStack Query hooks, jotai atoms, helpers, shared types                                                        |
-| `i18n/`, `messages/`                   | next-intl config and German translations                                                                        |
-| `prisma/`                              | `schema.prisma` is the source of truth; migrations in `prisma/migrations/`                                      |
-| `tests/`                               | msw mocks and test helpers; `tests/e2e/` holds the Playwright specs                                             |
-| `doctor.config.json`                   | react-doctor config; excludes `.agents/**` (gitignored third-party skill bundles) from the scan                 |
+| Path                                   | Contents                                                                                                                            |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `app/`                                 | App Router pages, route handlers in `app/api/**`, shared components                                                                 |
+| `assets/fonts/`                        | Liberation Sans for the PDF renderer (SIL OFL, see `OFL.txt`); server-side only, never served                                       |
+| `lib/`                                 | `auth.ts` / `auth-client.ts` (better-auth), `permissions.ts` (ACL), `prisma-client.ts`, `zod-schema.ts`, `email-templates/`, `pdf/` |
+| `hooks/`, `store/`, `utils/`, `types/` | TanStack Query hooks, jotai atoms, helpers, shared types                                                                            |
+| `i18n/`, `messages/`                   | next-intl config and German translations                                                                                            |
+| `prisma/`                              | `schema.prisma` is the source of truth; migrations in `prisma/migrations/`                                                          |
+| `tests/`                               | msw mocks and test helpers; `tests/e2e/` holds the Playwright specs                                                                 |
+| `doctor.config.json`                   | react-doctor config; excludes `.agents/**` (gitignored third-party skill bundles) from the scan                                     |
 
 ## Invariants you must not break
 
@@ -76,6 +76,7 @@ Terminal rules live in VS Code User settings (`chat.tools.terminal.autoApprove`)
 - **A company that does not charge VAT never divides.** With `isSubjectToVAT === false` the stored price is already the amount owed, so `getItemNetTotal` returns the gross sum whatever rate an item still carries — otherwise the printed rows and the total disagree. New positions get no rate either: the form and `POST /api/invoices` both drop it for such a company.
 - **Payment status is not an invoice field.** It is bookkeeping state and must not change the customer-facing document — see [docs/invoicing-rules.md](docs/invoicing-rules.md). The same holds for `Invoice.refundedAt` on a storno (the refund date of §17): bookkeeping only, never on the PDF, the preview or in the XML.
 - **Issued invoices are immutable.** Corrections are separate documents (`Rechnungskorrektur` / `Stornorechnung`), never an edit or delete of the original; note that `Gutschrift` in §14 Abs. 2 S. 5 UStG means self-billing by the customer.
+- **Every outgoing customer e-mail goes through `lib/email-templates/`.** The dialog renders a template (system or the organization's own) and posts `to` / `subject` / `html`; `prepareEmailForSend` is the only way HTML reaches Mailjet — it sanitizes against the whitelist, wraps it in the shell and derives the plain-text part. `send-invoice` and `send-reminder` require `subject` and `html` and never invent a subject. Template bodies and token values are never trusted raw: see [docs/architecture.md](docs/architecture.md) §F "Email templates".
 - **Every rendered PDF claims PDF/A-3B and has to keep passing.** `markAsPdfA3` from `lib/pdf/pdfa.ts` must run in any new generator, and the `pdfa` CI job runs veraPDF over `scripts/render-pdf-fixtures.ts` output — a font swap or a raw colour space change breaks that gate, not the page. pdf-lib checks bytes with `instanceof Uint8Array`, so bytes from `node:zlib` or `TextEncoder` need a fresh array first.
 - **Every issued e-invoice has to keep passing the KoSIT validator.** `lib/einvoice/to-einvoice.ts` maps the frozen document to a neutral EN 16931 model, `to-engine.ts` adapts it to `@e-invoice-eu/core`, and the `xrechnung` CI job runs the official validator over `scripts/render-einvoice-fixtures.ts`. The engine's own `ValidationService` only checks its JSON against ajv — it is not an XRechnung validator, so it cannot replace that gate. Never write `cbc:CustomizationID` or `cbc:ProfileID` by hand: the engine derives both from the requested format. A document paid at issue carries `PrepaidAmount` and nothing due; a later payment is bookkeeping and never reaches the XML.
 - **The archived file _is_ the e-invoice.** Every dispatch path renders it through `renderArchivedInvoice` (`lib/archived-document.ts`): the XML is attached before `document_archive` gets its row, so one document has one original and one `sha256`; the preview and the email attachment serve exactly the archived bytes. A route that renders its own PDF would give one invoice two originals depending on the channel — never do that. `GET /api/invoices/[id]/e-invoice` reads the XML back out of the archive instead of rendering it again — a UBL request is the only exception, because a hybrid file carries CII. An invoice that cannot be an e-invoice is archived as a plain PDF; that is not an error.

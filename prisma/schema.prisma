@@ -87,6 +87,16 @@ enum EInvoiceFormat {
   BOTH
 }
 
+/// Purpose of an e-mail template. System templates cover all values; custom
+/// templates are offered in the send dialog for the matching purpose only.
+enum EmailTemplateKind {
+  INVOICE
+  STORNO
+  REMINDER_1
+  REMINDER_2
+  REMINDER_3
+}
+
 /// How a document treats VAT. Per invoice, not per company: a construction
 /// business bills Bauleistungen under §13b and other services at the standard
 /// rate, so the switch belongs to the transaction.
@@ -184,6 +194,7 @@ model Organization {
 
   members             OrganizationMember[]
   mailjet             MailjetConfig?
+  emailTemplates      EmailTemplate[]
   organizationInvites OrganizationInvite[]
   activityLogs        ActivityLog[]
 
@@ -221,6 +232,26 @@ model MailjetConfig {
   organization Organization @relation(fields: [organizationId], references: [id])
 
   @@map("mailjet_config")
+}
+
+/// Organization-owned e-mail template. Ready-made templates live in code;
+/// only the editable copies are stored here.
+model EmailTemplate {
+  id             String            @id @default(cuid())
+  organizationId String
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  name     String
+  kind     EmailTemplateKind
+  subject  String
+  bodyHtml String            @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([organizationId, name])
+  @@index([organizationId, kind])
+  @@map("email_template")
 }
 
 model OrganizationInvite {

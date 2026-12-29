@@ -1,9 +1,16 @@
-import { Handshake, Logs as LogsIcon, Settings, Users } from "lucide-react";
+import {
+  Handshake,
+  Logs as LogsIcon,
+  Mail,
+  Settings,
+  Users,
+} from "lucide-react";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Tabs } from "@/app/components";
 import { getAuthData } from "@/lib/get-auth-data";
 import {
+  EmailTemplatesManager,
   Logs,
   MailJetConfigForm,
   MembershipList,
@@ -52,6 +59,12 @@ export default async function Admin() {
           <MailJetConfigForm />
         </div>
       ),
+    },
+    {
+      id: "templates",
+      label: t("templates"),
+      icon: <Mail />,
+      content: <EmailTemplatesManager />,
     },
     {
       id: "logs",

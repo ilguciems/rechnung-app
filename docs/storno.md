@@ -160,8 +160,10 @@ today:
 
 ## 6. Delivery, payment and reminders
 
-- `send-invoice` reuses its current flow; default subject `Stornorechnung STO-…`, attachment name
-  `storno-<number>.pdf`, body from the existing modal.
+- `send-invoice` reuses its current flow; attachment name `storno-<number>.pdf`. Subject and body come
+  from the `STORNO` template selected in the send dialog (system template or a custom copy, see
+  [architecture.md](architecture.md) §F "Email templates"); `subject` and `html` are required, the route
+  no longer derives a default subject from the number.
 - `payment-reminder` and `send-reminder` reject `STORNO` (400) — a correction is never dunned.
 - `PATCH /api/invoices/[id]` rejects `STORNO` and `CANCELLED`; on `PAID` it stores the receipt date the
   user entered in `paidAt` instead of `new Date()`, and clears it on `OPEN` (see backlog item 2 in
@@ -180,8 +182,10 @@ today:
   box commits after a 500 ms pause; date presets ("Dieser Monat", …) are resolved to plain `from` /
   `to` days by `lib/invoice-period.ts` before they reach the API.
 - Row rendering: badge `Stornorechnung`, negative gross total, link to the original invoice.
-- `getInvoiceActions`: no paid toggle and no reminders for stornos; `Stornieren` only for invoices whose
-  `status !== "CANCELLED"` and that still have a remaining quantity.
+- `getInvoiceActions`: no paid toggle and no reminders for stornos; the email action and «Per Post
+  versenden» work for a storno like for an invoice (the dialog picks the `STORNO` template by
+  `documentType`); `Stornieren` only for invoices whose `status !== "CANCELLED"` and that still have a
+  remaining quantity.
 - `getOverduePaymentLevel` (`lib/invoice-overdue.ts`) returns `null` unless `status === "OPEN"`, so
   corrections and paid or cancelled documents never look overdue.
 - `GET /api/organization/stats`: revenue, the monthly charts (`chartData`, `cashFlow`) and the
