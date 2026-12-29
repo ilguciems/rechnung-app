@@ -75,7 +75,7 @@ export default function PendingInvitationsList() {
 
   return (
     <div className={cardClass}>
-      <h2 className="text-2xl mb-6">{t("pending")}</h2>
+      <h3 className="mb-4 text-lg font-semibold">{t("pending")}</h3>
       <div className="grid grid-cols-5 border-b border-gray-200 py-2 text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
         <span className="col-span-3 sm:col-span-2">{t("email")}</span>
         <span className="col-span-2 sm:col-span-1 text-right sm:text-left">

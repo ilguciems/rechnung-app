@@ -10,6 +10,9 @@
 /** Payment term in days; the invoice prints it and the e-invoice derives the due date from it. */
 export const PAYMENT_TERM_DAYS = 30;
 
+/** Days a dunning letter gives the customer to pay after it is issued. */
+export const REMINDER_DEADLINE_DAYS = 7;
+
 /** Required wording for a company that does not charge VAT (§19 UStG). */
 export const SMALL_BUSINESS_NOTE =
   "Hinweis: Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.";

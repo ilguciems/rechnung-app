@@ -380,6 +380,44 @@ model DocumentArchive {
   served file matches `sha256`, a second dispatch attempt does not overwrite the row, and the yearly ZIP
   contains every archived document of that year.
 
+**Email templates (`lib/email-templates/`):** implemented in `20261228183000_add_email_templates`.
+
+- `EmailTemplate` (table `email_template`) stores only an organization's own copies: `(organizationId, name)`
+  unique, `kind` (`INVOICE` | `STORNO` | `REMINDER_1` | `REMINDER_2` | `REMINDER_3`), `subject`, `bodyHtml`.
+  The ready-made templates live in code (`lib/email-templates/system.ts`, ids `system:<KIND>`) and are
+  never written to the database, so the migration is purely additive and has no backfill.
+- The send dialog (`app/components/InvoicesListSection/components/SendEmailModal.tsx`) picks the kind from
+  the document and the dunning level (`getEmailTemplateKind`), renders the chosen template into the form
+  and posts `to` / `subject` / `html`. `send-invoice` serves invoices and storno documents alike; the
+  dialog selects `INVOICE` or `STORNO` by `documentType`, reminder levels map `1/2/3 → REMINDER_1/2/3`.
+  The server no longer builds a subject from the invoice number — `subject` and `html` are required.
+- Tokens (`{{customerName}}`, `{{orgName}}`, `{{invoiceNumber}}`, `{{invoiceDate}}`, `{{amount}}`,
+  `{{dueDate}}`, `{{originalInvoiceNumber}}`, `{{today}}`) are the single vocabulary in
+  `lib/email-templates/types.ts`; `renderEmailHtml` escapes values, `renderEmailSubject` flattens
+  newlines, and `unknownEmailTokens` lets `emailTemplateInputSchema` reject typos on save. Dates and totals
+  use the same sources as the documents (`lib/document-terms.ts`, `computeInvoiceTotals`; `GET /api/invoices`
+  ships `total` for the list dialog, computed exactly like the PDF).
+- `prepareEmailForSend` (`lib/email-templates/prepare-email.ts`) is the only way HTML reaches Mailjet:
+  `sanitizeEmailHtml` whitelists tags, attributes and styles (`sanitize-html`, no `javascript:`; it is
+  server-only — `lib/email-templates/index.ts` deliberately does not re-export it), `wrapEmailHtml` puts
+  the fragment into the shared shell, and `htmlToText` derives the plain-text part. Both send routes check
+  the session first, then validate the body with `emailSchema` (`to`, `subject`, `html`, max 100 kB) and
+  answer 400 when the sanitized body is empty.
+- Default and visibility (`20261229190000_add_email_template_defaults`): `EmailTemplate.isDefault` flags
+  a custom template as the default of its purpose; `EmailTemplateKindSetting.systemHidden` (unique on
+  `(organizationId, kind)`) hides the built-in template in the send dialog while custom ones exist. The
+  API list carries the effective state (`toEmailTemplateList`): exactly one template per kind is
+  `isDefault` — a flagged custom template, otherwise the built-in one while visible, otherwise the first
+  custom template — and `hidden` only while custom templates exist. The dialog orders the default first
+  and drops hidden entries (`orderEmailTemplatesForKind`). `PATCH /api/organization/email-templates/preferences`
+  (`{ kind, defaultTemplateId?, systemHidden? }`, admin-only) sets the default (a custom id or
+  `system:<KIND>`, which also unhides the built-in) and toggles the built-in visibility; hiding it needs at
+  least one custom template, and deleting or moving the last custom one of a kind resets `systemHidden`.
+- CRUD: `GET/POST /api/organization/email-templates` and `PATCH/DELETE /api/organization/email-templates/[id]`
+  — organization-scoped, mutations admin-only plus origin check, duplicate name → 409 (`P2002`). The admin
+  UI is the `templates` tab (`EmailTemplatesManager`, `EmailTemplateEditorModal`) with the tiptap editor in
+  `app/components/RichTextEditor.tsx`; the preview iframe keeps `sandbox=""`.
+
 **better-auth schema contract:**
 
 - the Prisma models must match what better-auth expects; otherwise it logs
@@ -439,4 +477,7 @@ The most common sources of bugs:
 - Auth emails:
   - `utils/authorization-email.ts`
   - (for org) `utils/organization-email.ts`
+- Invoice, storno and reminder mails are rendered from templates in the send dialog and sanitized
+  server-side by `prepareEmailForSend` (`lib/email-templates/`, see §F "Email templates"); the subject
+  comes from the template, not from the route.
 - It helps to log the `subject/text` payload and the final URL (`callbackURL`/`redirectTo`).

@@ -79,7 +79,11 @@ const send = () =>
   POST(
     new Request("http://localhost/api/invoices/inv-1/send-invoice", {
       method: "POST",
-      body: JSON.stringify({ to: "kunde@example.com", message: "Anbei" }),
+      body: JSON.stringify({
+        to: "kunde@example.com",
+        subject: "Rechnung INV-2026-0001",
+        html: "<p>Anbei</p>",
+      }),
     }),
     { params: Promise.resolve({ id: "inv-1" }) },
   );
@@ -202,5 +206,54 @@ describe("POST /api/invoices/[id]/send-invoice", () => {
     await send();
 
     expect(attachments()).toHaveLength(1);
+  });
+
+  it("sends the sanitized HTML document and a plain-text fallback", async () => {
+    expect((await send()).status).toBe(200);
+
+    const sent = (
+      mocks.sendOrganizationEmail.mock.calls[0] as [
+        { subject: string; html: string; text: string },
+      ]
+    )[0];
+    expect(sent.subject).toBe("Rechnung INV-2026-0001");
+    expect(sent.html).toContain("<!DOCTYPE html>");
+    expect(sent.html).toContain("<p>Anbei</p>");
+    expect(sent.text).toBe("Anbei");
+  });
+
+  it("rejects a payload without an HTML body", async () => {
+    const response = await POST(
+      new Request("http://localhost/api/invoices/inv-1/send-invoice", {
+        method: "POST",
+        body: JSON.stringify({
+          to: "kunde@example.com",
+          subject: "Rechnung INV-2026-0001",
+          message: "Anbei",
+        }),
+      }),
+      { params: Promise.resolve({ id: "inv-1" }) },
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "invalidEmailPayload" });
+    expect(mocks.sendOrganizationEmail).not.toHaveBeenCalled();
+    expect(mocks.archiveDocument).not.toHaveBeenCalled();
+  });
+
+  it("answers 401 before looking at the payload", async () => {
+    mocks.getAuthData.mockResolvedValue(null);
+
+    const response = await POST(
+      new Request("http://localhost/api/invoices/inv-1/send-invoice", {
+        method: "POST",
+        body: "{not json",
+      }),
+      { params: Promise.resolve({ id: "inv-1" }) },
+    );
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ error: "unauthorized" });
+    expect(mocks.findUnique).not.toHaveBeenCalled();
   });
 });

@@ -73,14 +73,16 @@ export default function Tabs({ tabs, defaultActiveTab }: TabsProps) {
                 onClick={() => setActiveTab(tab.id)}
                 onKeyDown={(e) => handleKeyDown(e, tabs.indexOf(tab))}
                 className={`
-                relative py-4 px-2 text-sm font-medium transition-all outline-none group
+                relative shrink-0 py-4 px-2 text-sm font-medium transition-all outline-none group
                 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-black focus-visible:rounded-lg dark:focus-visible:ring-white
                 ${isActive ? "text-black dark:text-white" : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"}
               `}
               >
                 <span className="flex items-center gap-2">
                   <span>{tab.icon}</span>
-                  <span className={tab.icon ? "hidden md:block" : ""}>
+                  <span
+                    className={`whitespace-nowrap ${tab.icon ? "hidden md:block" : ""}`}
+                  >
                     {tab.label}
                   </span>
                 </span>

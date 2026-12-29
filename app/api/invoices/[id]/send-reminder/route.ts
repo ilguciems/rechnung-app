@@ -1,17 +1,25 @@
 import Ably from "ably";
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
+import { z } from "zod";
 import { logActivity } from "@/lib/activity-log";
 import {
   DispatchInProgressError,
   withInvoiceDispatchLock,
 } from "@/lib/dispatch-lock";
 import { archiveDocument, getArchivedDocument } from "@/lib/document-archive";
+import { REMINDER_DEADLINE_DAYS } from "@/lib/document-terms";
 import { getEmailCapability } from "@/lib/email-capability";
+import { emailSchema } from "@/lib/email-templates";
+import { prepareEmailForSend } from "@/lib/email-templates/prepare-email";
 import { getAuthData } from "@/lib/get-auth-data";
 import { generateInvoicePDF, generateMahnungPDF } from "@/lib/pdf";
 import { toPdfCompany, toPdfInvoice } from "@/lib/pdf/invoice-data";
 import { sendOrganizationEmail } from "@/utils/organization-email";
+
+const reminderEmailSchema = emailSchema.extend({
+  fee: z.string().optional(),
+});
 
 export async function POST(
   req: Request,
@@ -20,7 +28,6 @@ export async function POST(
   const t = await getTranslations("apiErrors");
   try {
     const { id } = await context.params;
-    const { to, subject, message, fee } = await req.json();
 
     const { searchParams } = new URL(req.url);
     const levelParam = searchParams.get("level");
@@ -33,12 +40,23 @@ export async function POST(
       );
     }
 
-    const documentType =
-      level === 1 ? "REMINDER_1" : level === 2 ? "REMINDER_2" : "REMINDER_3";
-
     const session = await getAuthData();
     if (!session?.org)
       return NextResponse.json({ error: t("unauthorized") }, { status: 401 });
+
+    const parsedBody = reminderEmailSchema.safeParse(
+      await req.json().catch(() => undefined),
+    );
+    if (!parsedBody.success) {
+      return NextResponse.json(
+        { error: t("invalidEmailPayload") },
+        { status: 400 },
+      );
+    }
+    const { to, subject, html, fee } = parsedBody.data;
+
+    const documentType =
+      level === 1 ? "REMINDER_1" : level === 2 ? "REMINDER_2" : "REMINDER_3";
 
     const org = session.org;
     const capability = await getEmailCapability(org.id);
@@ -46,6 +64,14 @@ export async function POST(
       return NextResponse.json(
         { error: t("emailUnavailable") },
         { status: 409 },
+      );
+    }
+
+    const prepared = prepareEmailForSend({ subject, html });
+    if (!prepared.bodyHtml) {
+      return NextResponse.json(
+        { error: t("invalidEmailPayload") },
+        { status: 400 },
       );
     }
 
@@ -73,7 +99,7 @@ export async function POST(
         ? archived.bytes
         : await generateMahnungPDF(pdfInvoice, pdfCompany, {
             mahngebuehr: parseFloat(fee || "0"),
-            deadlineDays: 7,
+            deadlineDays: REMINDER_DEADLINE_DAYS,
             level: level as 1 | 2 | 3,
           });
 
@@ -103,10 +129,10 @@ export async function POST(
         organizationId: org.id,
         to,
         recipientName: invoice.customerName,
-        subject: subject,
-        text: message,
-        attachments: attachments,
-        html: message.replace(/\n/g, "<br>"),
+        subject,
+        text: prepared.text,
+        attachments,
+        html: prepared.html,
       });
 
       const sha256 =

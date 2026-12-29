@@ -426,6 +426,11 @@
       "to": "Recipient email",
       "subject": "Subject",
       "message": "Message",
+      "template": "Template",
+      "customTemplateSuffix": "custom",
+      "showPreview": "Show preview",
+      "hidePreview": "Hide preview",
+      "previewTitle": "Email preview",
       "close": "Close",
       "cancel": "Cancel",
       "sent": "SENT",
@@ -551,6 +556,7 @@
       "members": "Members",
       "invitations": "Invitations",
       "settings": "Settings",
+      "templates": "Email templates",
       "logs": "Logs"
     },
     "statistics": {
@@ -644,6 +650,8 @@
       "nextMonths": "Next months"
     },
     "members": {
+      "title": "Members",
+      "description": "Manage the members of your organization. You can change roles and end memberships.",
       "loading": "Loading members...",
       "empty": "There are currently no other members in your organization. You can <link>invite them here</link>.",
       "admin": "Administrator",
@@ -657,6 +665,8 @@
       "endMembershipConfirm": "Are you sure you want to end {name}'s membership?"
     },
     "invitations": {
+      "title": "Invitations",
+      "description": "Invite new members to your organization and manage pending invitations.",
       "send": "Send invitation",
       "sending": "Loading...",
       "revoke": "Revoke invitation",
@@ -678,6 +688,10 @@
       "revokeConfirm": "Revoke",
       "loading": "Loading invitations...",
       "empty": "No invitations found"
+    },
+    "settings": {
+      "title": "Settings",
+      "description": "Change the name of your organization and configure email dispatch via Mailjet."
     },
     "nameForm": {
       "title": "Organization name",
@@ -708,6 +722,44 @@
         "fromEmail": "Sender email is required",
         "fromName": "Sender name is required"
       }
+    },
+    "emailTemplates": {
+      "title": "Email templates",
+      "description": "Manage the templates for invoices, stornos and dunning. You can copy a system template and adjust it as your own template.",
+      "newTemplate": "New template",
+      "loading": "Loading templates...",
+      "loadError": "Your own templates could not be loaded. The system templates are still available.",
+      "systemBadge": "System",
+      "customBadge": "Custom",
+      "defaultBadge": "Default",
+      "defaultTemplate": "Default template",
+      "hideSystem": "Hide system template",
+      "showSystem": "Show system template",
+      "edit": "Edit",
+      "duplicate": "Create copy",
+      "delete": "Delete",
+      "deleteTitle": "Delete template",
+      "deleteDescription": "Should the template “{name}” really be deleted?",
+      "createTitle": "New template",
+      "editTitle": "Edit template",
+      "duplicateTitle": "Copy template",
+      "close": "Close",
+      "cancel": "Cancel",
+      "save": "Save",
+      "name": "Name",
+      "kind": "Purpose",
+      "subject": "Subject",
+      "body": "Message",
+      "tokensTitle": "Placeholders",
+      "tokensHint": "These placeholders are replaced with the invoice values when the email is opened.",
+      "showPreview": "Show preview",
+      "hidePreview": "Hide preview",
+      "previewTitle": "Email preview",
+      "kindInvoice": "Invoice",
+      "kindStorno": "Storno invoice",
+      "kindReminder1": "Payment reminder",
+      "kindReminder2": "1st reminder",
+      "kindReminder3": "2nd reminder / Final reminder"
     }
   },
   "notifications": {
@@ -866,6 +918,8 @@
     "description": "Create invoices"
   },
   "logs": {
+    "title": "Logs",
+    "description": "All activity in your organization: invoices, reminders, email dispatch and company data.",
     "loading": "Loading...",
     "loadingList": "Loading activity...",
     "empty": "No activity available",
@@ -918,6 +972,26 @@
       "null": "-"
     }
   },
+  "richTextEditor": {
+    "modeLabel": "Editor view",
+    "visual": "Visual",
+    "html": "HTML",
+    "bold": "Bold",
+    "italic": "Italic",
+    "underline": "Underline",
+    "strike": "Strikethrough",
+    "heading": "Heading",
+    "bulletList": "Bullet list",
+    "orderedList": "Numbered list",
+    "quote": "Quote",
+    "link": "Insert link",
+    "unlink": "Remove link",
+    "undo": "Undo",
+    "redo": "Redo",
+    "linkPrompt": "Enter target URL",
+    "hint": "Use the tools to format the message; switch to HTML to see the source.",
+    "htmlSourceLabel": "HTML source"
+  },
   "apiErrors": {
     "unauthorized": "Not authorized",
     "forbidden": "Forbidden",
@@ -934,6 +1008,10 @@
     "refundOriginalNotPaid": "The original invoice was not paid – there is nothing to refund",
     "invoicePaidAtIssue": "This invoice was issued as paid and cannot be set back to open",
     "emailUnavailable": "Email dispatch is unavailable. Please download the PDF and send it manually",
+    "invalidEmailPayload": "Invalid email data",
+    "invalidEmailTemplate": "Invalid email template",
+    "emailTemplateNotFound": "Email template not found",
+    "emailTemplateNameExists": "A template with this name already exists",
     "invoiceAlreadyPosted": "This invoice was already posted and can no longer be sent by email",
     "invoiceAlreadyDispatched": "This invoice has already been dispatched",
     "invoiceNotEditable": "This document cannot be edited",

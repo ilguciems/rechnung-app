@@ -24,6 +24,7 @@ import {
   getOverduePaymentLevel,
   overdueInvoiceWhere,
 } from "@/lib/invoice-overdue";
+import { computeInvoiceTotals } from "@/lib/invoice-totals";
 import { toInvoiceAmounts } from "@/lib/money";
 import { prisma } from "@/lib/prisma-client";
 import { DEFAULT_TAX_TREATMENT } from "@/lib/tax-treatment";
@@ -159,7 +160,9 @@ export async function GET(req: Request) {
             },
             stornos: { select: { id: true, invoiceNumber: true } },
             archives: { select: { id: true }, take: 1 },
-            companySnapshot: { select: { eInvoiceEnabled: true } },
+            companySnapshot: {
+              select: { eInvoiceEnabled: true, isSubjectToVAT: true },
+            },
           },
           orderBy: { createdAt: "desc" },
           skip: (page - 1) * pageSize,
@@ -188,7 +191,7 @@ export async function GET(req: Request) {
           archives.length === 0 &&
           (membership.role === "admin" || row.createdByUserId === userId);
 
-        return toInvoiceAmounts({
+        const converted = toInvoiceAmounts({
           ...row,
           // The XML action is only offered for a document that was issued as an
           // e-invoice; a later switch-on does not turn old PDFs into e-invoices,
@@ -200,6 +203,14 @@ export async function GET(req: Request) {
           deletable,
           overduePaymentLevel: getOverduePaymentLevel(invoice),
         });
+        // The list mails templates that quote the total; the PDF and the
+        // e-invoice already use these same totals.
+        const grossTotal = computeInvoiceTotals(converted.items, {
+          isSubjectToVAT: invoice.companySnapshot?.isSubjectToVAT ?? false,
+          taxTreatment: invoice.taxTreatment,
+        }).grossTotal;
+
+        return { ...converted, total: grossTotal };
       });
 
       return NextResponse.json({

@@ -19,6 +19,11 @@ export const fieldLabelClass =
 
 export const insetFieldLabelClass = "bg-white dark:bg-gray-950";
 
+// The modal body is gray-800 in dark mode (white in light mode), so a floating
+// label on a modal form splits at the border: modal surface above, field below.
+export const modalFieldLabelClass =
+  "bg-white dark:bg-linear-to-b dark:from-gray-800 dark:from-50% dark:to-gray-950 dark:to-50%";
+
 /**
  * Inline text link: neutral ink with a permanent underline, so it never relies
  * on colour alone. Button-shaped navigation uses `LinkButton` instead.

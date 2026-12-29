@@ -17,11 +17,15 @@ import { fieldLabelClass, insetFieldLabelClass } from "./surface";
 
 type InputProps<T extends FieldValues> = {
   name: Path<T>;
+  /** Overrides the element id so fields in dialogs don't collide with hidden tabs. */
+  id?: string;
   label: string;
   className?: string;
   bgWhite?: boolean;
   /** Places the floating label on an inset card (dark:bg-gray-950). */
   bgInset?: boolean;
+  /** Overrides the label surface when the field sits on a modal body. */
+  labelBg?: string;
   register: UseFormRegister<T>;
   setValue?: UseFormSetValue<T>;
   errors: FieldErrors<T>;
@@ -58,6 +62,7 @@ type InputProps<T extends FieldValues> = {
 
 export default function Input<T extends FieldValues>({
   name,
+  id,
   label,
   className,
   register,
@@ -73,12 +78,14 @@ export default function Input<T extends FieldValues>({
   disabled = false,
   bgWhite: _bgWhite = false,
   bgInset = false,
+  labelBg,
   ...props
 }: InputProps<T>) {
   const [showPassword, setShowPassword] = useState(false);
   const errorMessage =
     errorOverride ?? (get(errors, name) as FieldError | undefined)?.message;
-  const messageId = `${name}-message`;
+  const fieldId = id ?? name;
+  const messageId = `${fieldId}-message`;
 
   const { onChange, onBlur, ...rest } = register(name, {
     valueAsNumber: type === "number" || inputMode === "decimal",
@@ -126,9 +133,9 @@ export default function Input<T extends FieldValues>({
   return (
     <div className={`grid content-start relative ${className ?? ""}`}>
       <label
-        htmlFor={name}
+        htmlFor={fieldId}
         className={`absolute -top-2 left-2 z-10 px-2 text-xs ${
-          bgInset ? insetFieldLabelClass : fieldLabelClass
+          labelBg ?? (bgInset ? insetFieldLabelClass : fieldLabelClass)
         } ${
           errorMessage
             ? "text-red-700 dark:text-red-400"
@@ -139,7 +146,7 @@ export default function Input<T extends FieldValues>({
       </label>
       <div className="relative">
         <input
-          id={name}
+          id={fieldId}
           type={inputType}
           placeholder={placeholder}
           {...rest}

@@ -14,6 +14,8 @@ import {
 } from "@/lib/document-archive";
 import { invoiceAttachments } from "@/lib/einvoice/attachments";
 import { getEmailCapability } from "@/lib/email-capability";
+import { emailSchema } from "@/lib/email-templates";
+import { prepareEmailForSend } from "@/lib/email-templates/prepare-email";
 import { getAuthData } from "@/lib/get-auth-data";
 import { sendOrganizationEmail } from "@/utils/organization-email";
 export async function POST(
@@ -23,11 +25,21 @@ export async function POST(
   const t = await getTranslations("apiErrors");
   try {
     const { id } = await context.params;
-    const { to, subject, message } = await req.json();
 
     const session = await getAuthData();
     if (!session?.org)
       return NextResponse.json({ error: t("unauthorized") }, { status: 401 });
+
+    const parsedBody = emailSchema.safeParse(
+      await req.json().catch(() => undefined),
+    );
+    if (!parsedBody.success) {
+      return NextResponse.json(
+        { error: t("invalidEmailPayload") },
+        { status: 400 },
+      );
+    }
+    const { to, subject, html } = parsedBody.data;
 
     const org = session.org;
     const capability = await getEmailCapability(org.id);
@@ -35,6 +47,14 @@ export async function POST(
       return NextResponse.json(
         { error: t("emailUnavailable") },
         { status: 409 },
+      );
+    }
+
+    const prepared = prepareEmailForSend({ subject, html });
+    if (!prepared.bodyHtml) {
+      return NextResponse.json(
+        { error: t("invalidEmailPayload") },
+        { status: 400 },
       );
     }
 
@@ -81,12 +101,10 @@ export async function POST(
         organizationId: org.id,
         to,
         recipientName: invoice.customerName,
-        subject:
-          subject ||
-          `${isStorno ? "Stornorechnung" : "Rechnung"} ${invoice.invoiceNumber}`,
-        text: message,
+        subject,
+        text: prepared.text,
         attachments,
-        html: message.replace(/\n/g, "<br>"),
+        html: prepared.html,
       });
 
       const sha256 =

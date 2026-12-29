@@ -1,22 +1,34 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { FileText, Mail, Paperclip, Send } from "lucide-react";
+import { Eye, EyeOff, FileText, Mail, Paperclip, Send } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { Button } from "@/app/components/Button";
+import { EmailPreview } from "@/app/components/EmailPreview";
 import Modal from "@/app/components/Modal";
-import { type EmailFormValues, emailSchema, useSendEmail } from "@/hooks";
-import { formatDate } from "@/lib/format-date";
+import { RichTextEditor } from "@/app/components/RichTextEditor";
+import { Select } from "@/app/components/Select";
+import { modalFieldLabelClass } from "@/app/components/surface";
+import {
+  type EmailFormValues,
+  emailSchema,
+  useAuth,
+  useEmailTemplates,
+  useSendEmail,
+} from "@/hooks";
+import {
+  buildEmailTemplateVariables,
+  getEmailTemplateKind,
+  getSystemTemplate,
+  orderEmailTemplatesForKind,
+  renderEmailTemplate,
+  SYSTEM_EMAIL_TEMPLATES,
+  SYSTEM_TEMPLATE_IDS,
+} from "@/lib/email-templates";
 import type { Invoice } from "../helpers";
 import { EmailFields } from "./EmailFields";
 import { EmailStepper } from "./EmailStepper";
-
-const getDeadlineDate = (days: number = 14) => {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  return formatDate(date);
-};
 
 export function SendEmailModal({
   invoice,
@@ -32,63 +44,101 @@ export function SendEmailModal({
   onClose: () => void;
 }) {
   const t = useTranslations("invoicesList.sendEmail");
+  const { orgName } = useAuth();
 
   const activeStepIndex = type === "invoice" ? 0 : level;
 
-  const nextLevel =
-    type === "reminder"
-      ? Math.min((invoice.lastReminderLevel || 0) + 1, 3)
-      : undefined;
+  const reminderLevel = type === "reminder" ? level : undefined;
 
-  const { mutate, isPending } = useSendEmail(invoice.id, type, nextLevel);
+  const templateKind = getEmailTemplateKind(invoice, type, reminderLevel);
+
+  const { data: templateData } = useEmailTemplates();
+  const templatesForKind = useMemo(
+    () =>
+      orderEmailTemplatesForKind(
+        (templateData?.templates ?? SYSTEM_EMAIL_TEMPLATES).filter(
+          (template) => template.kind === templateKind,
+        ),
+      ),
+    [templateData, templateKind],
+  );
+
+  const variables = useMemo(
+    () => buildEmailTemplateVariables(invoice, templateKind, orgName ?? ""),
+    [invoice, templateKind, orgName],
+  );
+
+  const { mutate, isPending } = useSendEmail(invoice.id, type, reminderLevel);
+  const [selectedTemplateId, setSelectedTemplateId] = useState(
+    () => SYSTEM_TEMPLATE_IDS[templateKind],
+  );
+  const [showPreview, setShowPreview] = useState(false);
 
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    setValue,
+    watch,
     reset,
+    control,
+    formState: { errors, isDirty },
   } = useForm<EmailFormValues>({
     resolver: zodResolver(emailSchema),
+    defaultValues: { to: "", subject: "", html: "" },
   });
 
+  const subjectValue = watch("subject") ?? "";
+  const htmlValue = watch("html") ?? "";
+
+  const appliedKey = useRef<string | null>(null);
+
   useEffect(() => {
-    if (isOpen) {
-      const deadlineDate = getDeadlineDate();
-      let subject = "";
-      let message = "";
-
-      if (type === "invoice") {
-        const isStorno = invoice.documentType === "STORNO";
-        const label = isStorno ? "Stornorechnung" : "Rechnung";
-
-        subject = `${label} ${invoice.invoiceNumber}`;
-        message = isStorno
-          ? `Sehr geehrte(r) ${invoice.customerName},\n\nanbei erhalten Sie die Stornorechnung ${invoice.invoiceNumber}. Der Betrag wird erstattet.`
-          : `Sehr geehrte(r) ${invoice.customerName},\n\nanbei erhalten Sie die Rechnung ${invoice.invoiceNumber}. Wir bitten um zeitnahe Begleichung.`;
-      } else {
-        switch (level) {
-          case 1: // Zahlungserinnerung
-            subject = `Zahlungserinnerung zur Rechnung ${invoice.invoiceNumber}`;
-            message = `Sehr geehrte(r) ${invoice.customerName},\n\nsicherlich haben Sie übersehen, die Rechnung ${invoice.invoiceNumber} zu begleichen. Wir bitten Sie, dies in den nächsten Tagen nachzuholen.`;
-            break;
-          case 2: // 1. Mahnung
-            subject = `1. Mahnung zur Rechnung ${invoice.invoiceNumber}`;
-            message = `Sehr geehrte(r) ${invoice.customerName},\n\nleider konnten wir bisher keinen Zahlungseingang zur Rechnung ${invoice.invoiceNumber} feststellen. Bitte überweisen Sie den fälligen Betrag bis spätestens zum ${deadlineDate}.`;
-            break;
-          case 3: // 2. Mahnung / Letzte Mahnung
-            subject = `LETZTE MAHNUNG zur Rechnung ${invoice.invoiceNumber}`;
-            message = `Sehr geehrte(r) ${invoice.customerName},\n\nauf unsere bisherigen Mahnungen haben Sie nicht reagiert. Dies ist die letzte Mahnung. Sollte die Zahlung nicht bis zum ${deadlineDate} bei uns eingehen, sehen wir uns gezwungen, rechtliche Schritte einzuleiten.`;
-            break;
-        }
-      }
-
-      reset({
-        to: invoice.customerEmail || "",
-        subject: subject,
-        message: message,
-      });
+    if (!isOpen) {
+      appliedKey.current = null;
+      return;
     }
-  }, [isOpen, invoice, type, level, reset]);
+    // `variables` changes when the organization name finishes loading. Apply
+    // that only while the form is untouched, so a late response cannot wipe
+    // what the user already typed; a new document or purpose always resets.
+    const key = `${invoice.id}:${templateKind}`;
+    if (appliedKey.current === key && isDirty) return;
+    appliedKey.current = key;
+
+    const defaultTemplate =
+      templatesForKind[0] ?? getSystemTemplate(templateKind);
+    const rendered = renderEmailTemplate(defaultTemplate, variables);
+    setSelectedTemplateId(defaultTemplate.id);
+    setShowPreview(false);
+    reset({
+      to: invoice.customerEmail || "",
+      subject: rendered.subject,
+      html: rendered.bodyHtml,
+    });
+  }, [
+    isOpen,
+    invoice,
+    templateKind,
+    templatesForKind,
+    variables,
+    isDirty,
+    reset,
+  ]);
+
+  const handleTemplateChange = (templateId: string) => {
+    setSelectedTemplateId(templateId);
+    const template =
+      templatesForKind.find((item) => item.id === templateId) ??
+      getSystemTemplate(templateKind);
+    const rendered = renderEmailTemplate(template, variables);
+    setValue("subject", rendered.subject, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+    setValue("html", rendered.bodyHtml, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+  };
 
   const onSubmit = (data: EmailFormValues) => {
     mutate(data, {
@@ -109,7 +159,7 @@ export function SendEmailModal({
       closeLabel={t("close")}
       closeDisabled={isPending}
       onClose={onClose}
-      size="lg"
+      size="xl"
       bodyClassName="min-h-0 flex-1 overflow-y-auto"
       footer={
         <>
@@ -135,7 +185,66 @@ export function SendEmailModal({
       />
 
       <form id="send-email-form" onSubmit={handleSubmit(onSubmit)}>
-        <EmailFields register={register} errors={errors} />
+        <div className="px-4 pt-4 sm:px-6 sm:pt-6">
+          <Select
+            id="templateId"
+            label={t("template")}
+            labelBg={modalFieldLabelClass}
+            value={selectedTemplateId}
+            disabled={isPending}
+            onChange={(event) => handleTemplateChange(event.target.value)}
+            options={templatesForKind.map((template) => ({
+              value: template.id,
+              label:
+                template.source === "custom"
+                  ? `${template.name} (${t("customTemplateSuffix")})`
+                  : template.name,
+            }))}
+          />
+        </div>
+
+        <EmailFields register={register} errors={errors}>
+          <Controller
+            control={control}
+            name="html"
+            render={({ field, fieldState }) => (
+              <RichTextEditor
+                id="html"
+                label={t("message")}
+                value={field.value}
+                onChange={field.onChange}
+                error={fieldState.error?.message}
+                disabled={isPending}
+              />
+            )}
+          />
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={isPending}
+              onClick={() => setShowPreview((value) => !value)}
+            >
+              {showPreview ? (
+                <EyeOff className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Eye className="h-4 w-4" aria-hidden="true" />
+              )}
+              {showPreview ? t("hidePreview") : t("showPreview")}
+            </Button>
+          </div>
+
+          {showPreview && (
+            <EmailPreview
+              title={t("previewTitle")}
+              subject={subjectValue}
+              bodyHtml={htmlValue}
+            />
+          )}
+        </EmailFields>
+
         <div className="mx-4 mb-4 flex items-center gap-3 rounded-xl border border-dashed border-gray-300 bg-gray-50 p-3 sm:mx-6 sm:mb-6 dark:border-gray-700 dark:bg-gray-900">
           <div className="rounded-lg border border-gray-200 bg-white p-2 dark:border-gray-700 dark:bg-gray-800">
             <FileText

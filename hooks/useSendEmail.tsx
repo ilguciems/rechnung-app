@@ -1,16 +1,10 @@
 "use client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-hot-toast";
-import { z } from "zod";
 import { ROUTES } from "@/lib/api-routes";
+import { type EmailFormValues, emailSchema } from "@/lib/email-templates";
 
-export const emailSchema = z.object({
-  to: z.email("Ungültige E-Mail-Adresse"),
-  subject: z.string().min(1, "Betreff erforderlich"),
-  message: z.string().min(1, "Nachricht erforderlich"),
-});
-
-export type EmailFormValues = z.infer<typeof emailSchema>;
+export { type EmailFormValues, emailSchema };
 
 export function useSendEmail(
   invoiceId: string,

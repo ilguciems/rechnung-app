@@ -87,6 +87,16 @@ enum EInvoiceFormat {
   BOTH
 }
 
+/// Purpose of an e-mail template. System templates cover all values; custom
+/// templates are offered in the send dialog for the matching purpose only.
+enum EmailTemplateKind {
+  INVOICE
+  STORNO
+  REMINDER_1
+  REMINDER_2
+  REMINDER_3
+}
+
 /// How a document treats VAT. Per invoice, not per company: a construction
 /// business bills Bauleistungen under §13b and other services at the standard
 /// rate, so the switch belongs to the transaction.
@@ -184,6 +194,8 @@ model Organization {
 
   members             OrganizationMember[]
   mailjet             MailjetConfig?
+  emailTemplates      EmailTemplate[]
+  emailTemplateSettings EmailTemplateKindSetting[]
   organizationInvites OrganizationInvite[]
   activityLogs        ActivityLog[]
 
@@ -221,6 +233,42 @@ model MailjetConfig {
   organization Organization @relation(fields: [organizationId], references: [id])
 
   @@map("mailjet_config")
+}
+
+/// Organization-owned e-mail template. Ready-made templates live in code;
+/// only the editable copies are stored here.
+model EmailTemplate {
+  id             String            @id @default(cuid())
+  organizationId String
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  name     String
+  kind     EmailTemplateKind
+  subject  String
+  bodyHtml String            @db.Text
+  /// Preselected and listed first in the send dialog; at most one per kind.
+  isDefault Boolean          @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([organizationId, name])
+  @@index([organizationId, kind])
+  @@map("email_template")
+}
+
+/// Per-organization state of a template purpose that is not bound to a custom
+/// template row: currently whether the built-in template is hidden in the
+/// send dialog while custom templates exist.
+model EmailTemplateKindSetting {
+  id             String            @id @default(cuid())
+  organizationId String
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  kind           EmailTemplateKind
+  systemHidden   Boolean           @default(false)
+
+  @@unique([organizationId, kind])
+  @@map("email_template_kind_setting")
 }
 
 model OrganizationInvite {

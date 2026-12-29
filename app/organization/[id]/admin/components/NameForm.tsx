@@ -38,7 +38,7 @@ export default function NameForm() {
   return (
     <section className={cardClass}>
       <div className="grid grid-cols-1 gap-6 max-w-md mx-auto">
-        <h2 className="text-2xl mb-6">{t("title")}</h2>
+        <h3 className="text-lg font-semibold">{t("title")}</h3>
         <form onSubmit={handleSubmit(onSubmit)}>
           <Input
             label={t("name")}

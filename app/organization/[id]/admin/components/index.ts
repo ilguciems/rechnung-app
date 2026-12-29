@@ -1,15 +1,13 @@
+import { EmailTemplatesManager } from "./EmailTemplatesManager";
+import { InvitationsTab } from "./InvitationsTab";
 import Logs from "./Logs";
-import MailJetConfigForm from "./MailjetConfigForm";
 import MembershipList from "./MembershipList";
-import NameForm from "./NameForm";
-import PendingInvitationsList from "./PendingInvitationsList";
-import SendInviteForm from "./SendInviteForm";
+import { SettingsTab } from "./SettingsTab";
 
 export {
+  EmailTemplatesManager,
+  InvitationsTab,
   Logs,
-  MailJetConfigForm,
   MembershipList,
-  NameForm,
-  PendingInvitationsList,
-  SendInviteForm,
+  SettingsTab,
 };

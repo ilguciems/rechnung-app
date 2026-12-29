@@ -1,6 +1,8 @@
 import { useGlobalUsersList } from "./admin";
 import {
   type ActivityLogType,
+  useDeleteEmailTemplate,
+  useEmailTemplates,
   useInviteAccept,
   useLogs,
   useMailConfig,
@@ -9,7 +11,9 @@ import {
   useMembership,
   useOrganizationName,
   usePendingInvitations,
+  useSaveEmailTemplate,
   useSendInvite,
+  useUpdateEmailTemplatePreferences,
   useUpdateOrganizationName,
 } from "./organization";
 import { useAuth } from "./useAuth";
@@ -98,10 +102,12 @@ export {
   useCreateInvoice,
   useCreateStorno,
   useDashboard,
+  useDeleteEmailTemplate,
   useDispatchInvoice,
   useDownloadInvoicePdf,
   useDownloadInvoiceXml,
   useDownloadReminderPdf,
+  useEmailTemplates,
   useGlobalUsersList,
   useInviteAccept,
   useInvoicePreview,
@@ -115,12 +121,14 @@ export {
   useOrganizationName,
   usePendingInvitations,
   useSaveCompany,
+  useSaveEmailTemplate,
   useSendEmail,
   useSendInvite,
   useSetInvoiceRefunded,
   useStats,
   useStornoPreview,
   useToggleInvoicePaid,
+  useUpdateEmailTemplatePreferences,
   useUpdateInvoice,
   useUpdateOrganizationName,
 };
