@@ -122,7 +122,7 @@ export default function MailJetConfigForm() {
   return (
     <section id="mail-config" className={cardClass}>
       <div className="grid grid-cols-1 gap-6 max-w-md mx-auto">
-        <h2 className="text-2xl mb-6">{t("title")}</h2>
+        <h3 className="text-lg font-semibold">{t("title")}</h3>
         <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-900/20">
           <p className="text-sm text-gray-700 dark:text-gray-300">
             {t.rich("description", {

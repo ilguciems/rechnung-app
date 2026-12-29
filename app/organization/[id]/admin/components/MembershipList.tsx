@@ -12,6 +12,7 @@ import {
   outlineCardClass,
 } from "@/app/components/surface";
 import { useAuth, useMembership } from "@/hooks";
+import { TabHeader } from "./TabHeader";
 
 const MEMBER_SKELETON_KEYS = ["member-1", "member-2", "member-3"];
 
@@ -63,51 +64,62 @@ export default function MembershipList() {
     }
   };
 
+  const header = (
+    <TabHeader title={t("title")} description={t("description")} />
+  );
+
   if (isLoading) {
     return (
-      <ul
-        aria-busy="true"
-        aria-label={t("loading")}
-        className={`${listCardClass} divide-y divide-gray-200 dark:divide-gray-700`}
-      >
-        {MEMBER_SKELETON_KEYS.map((key) => (
-          <li key={key} className="grid grid-cols-4 items-center gap-4 p-4">
-            <div className="col-span-4 flex flex-col gap-2 sm:col-span-2">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-3 w-40" />
-            </div>
-            <div className="col-span-2 sm:col-span-1">
-              <Skeleton className="h-5 w-16" />
-            </div>
-            <div className="col-span-2 flex justify-end gap-2 sm:col-span-1">
-              <Skeleton className="h-8 w-8" />
-              <Skeleton className="h-8 w-8" />
-            </div>
-          </li>
-        ))}
-      </ul>
+      <div className="space-y-4">
+        {header}
+        <ul
+          aria-busy="true"
+          aria-label={t("loading")}
+          className={`${listCardClass} divide-y divide-gray-200 dark:divide-gray-700`}
+        >
+          {MEMBER_SKELETON_KEYS.map((key) => (
+            <li key={key} className="grid grid-cols-4 items-center gap-4 p-4">
+              <div className="col-span-4 flex flex-col gap-2 sm:col-span-2">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-3 w-40" />
+              </div>
+              <div className="col-span-2 sm:col-span-1">
+                <Skeleton className="h-5 w-16" />
+              </div>
+              <div className="col-span-2 flex justify-end gap-2 sm:col-span-1">
+                <Skeleton className="h-8 w-8" />
+                <Skeleton className="h-8 w-8" />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
     );
   }
 
   if (memberships?.length === 1) {
     return (
-      <div className={outlineCardClass}>
-        {t.rich("empty", {
-          link: (chunks) => (
-            <Link
-              href={`/organization/${orgId}/admin?tab=invitations`}
-              className={linkClass}
-            >
-              {chunks}
-            </Link>
-          ),
-        })}
+      <div className="space-y-4">
+        {header}
+        <div className={outlineCardClass}>
+          {t.rich("empty", {
+            link: (chunks) => (
+              <Link
+                href={`/organization/${orgId}/admin?tab=invitations`}
+                className={linkClass}
+              >
+                {chunks}
+              </Link>
+            ),
+          })}
+        </div>
       </div>
     );
   }
 
   return (
-    <>
+    <div className="space-y-4">
+      {header}
       <ul
         className={`${listCardClass} relative divide-y divide-gray-200 dark:divide-gray-700`}
       >
@@ -198,6 +210,6 @@ export default function MembershipList() {
         onClose={() => setModalConfig(null)}
         onConfirm={handleConfirm}
       />
-    </>
+    </div>
   );
 }

@@ -35,7 +35,7 @@ export default function SendInviteForm() {
   return (
     <section className={cardClass}>
       <div className="grid grid-cols-1 gap-6 max-w-md mx-auto">
-        <h2 className="text-2xl mb-6">{t("send")}</h2>
+        <h3 className="text-lg font-semibold">{t("send")}</h3>
         <form onSubmit={handleSubmit(onSubmit)}>
           <Input
             label={t("email")}

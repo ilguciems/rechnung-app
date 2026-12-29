@@ -650,6 +650,8 @@
       "nextMonths": "Next months"
     },
     "members": {
+      "title": "Members",
+      "description": "Manage the members of your organization. You can change roles and end memberships.",
       "loading": "Loading members...",
       "empty": "There are currently no other members in your organization. You can <link>invite them here</link>.",
       "admin": "Administrator",
@@ -663,6 +665,8 @@
       "endMembershipConfirm": "Are you sure you want to end {name}'s membership?"
     },
     "invitations": {
+      "title": "Invitations",
+      "description": "Invite new members to your organization and manage pending invitations.",
       "send": "Send invitation",
       "sending": "Loading...",
       "revoke": "Revoke invitation",
@@ -684,6 +688,10 @@
       "revokeConfirm": "Revoke",
       "loading": "Loading invitations...",
       "empty": "No invitations found"
+    },
+    "settings": {
+      "title": "Settings",
+      "description": "Change the name of your organization and configure email dispatch via Mailjet."
     },
     "nameForm": {
       "title": "Organization name",
@@ -906,6 +914,8 @@
     "description": "Create invoices"
   },
   "logs": {
+    "title": "Logs",
+    "description": "All activity in your organization: invoices, reminders, email dispatch and company data.",
     "loading": "Loading...",
     "loadingList": "Loading activity...",
     "empty": "No activity available",

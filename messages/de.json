@@ -650,6 +650,8 @@
       "nextMonths": "Nächste Monate"
     },
     "members": {
+      "title": "Mitglieder",
+      "description": "Verwalten Sie die Mitglieder Ihrer Organisation. Sie können Rollen ändern und Mitgliedschaften beenden.",
       "loading": "Mitglieder werden geladen...",
       "empty": "Bisher gibt es keine weiteren Mitglieder in Ihrer Organisation. Sie können neue Mitglieder <link>hier einladen</link>.",
       "admin": "Administrator",
@@ -663,6 +665,8 @@
       "endMembershipConfirm": "Sind Sie sicher, dass Sie die Mitgliedschaft von {name} beenden wollen?"
     },
     "invitations": {
+      "title": "Einladungen",
+      "description": "Laden Sie neue Mitglieder in Ihre Organisation ein und verwalten Sie ausstehende Einladungen.",
       "send": "Einladung senden",
       "sending": "Lade...",
       "revoke": "Einladung widerrufen",
@@ -684,6 +688,10 @@
       "revokeConfirm": "Widerrufen",
       "loading": "Einladungen werden geladen...",
       "empty": "Keine Einladungen gefunden"
+    },
+    "settings": {
+      "title": "Einstellungen",
+      "description": "Ändern Sie den Namen Ihrer Organisation und konfigurieren Sie den E-Mail-Versand über Mailjet."
     },
     "nameForm": {
       "title": "Organisationsname",
@@ -906,6 +914,8 @@
     "description": "Rechnungen erstellen"
   },
   "logs": {
+    "title": "Logs",
+    "description": "Alle Aktivitäten in Ihrer Organisation: Rechnungen, Mahnungen, E-Mail-Versand und Firmendaten.",
     "loading": "Lade...",
     "loadingList": "Aktivitäten werden geladen...",
     "empty": "Keine Aktivitäten vorhanden",

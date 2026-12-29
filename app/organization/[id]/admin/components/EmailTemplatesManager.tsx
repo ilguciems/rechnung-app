@@ -21,6 +21,7 @@ import {
   EmailTemplateEditorModal,
   type EmailTemplateEditorMode,
 } from "./EmailTemplateEditorModal";
+import { TabHeader } from "./TabHeader";
 
 const KIND_LABEL_KEYS = {
   INVOICE: "kindInvoice",
@@ -49,13 +50,7 @@ export function EmailTemplatesManager() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-2xl">{t("title")}</h2>
-          <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
-            {t("description")}
-          </p>
-        </div>
+      <TabHeader title={t("title")} description={t("description")}>
         <Button
           type="button"
           onClick={() =>
@@ -69,7 +64,7 @@ export function EmailTemplatesManager() {
           <Plus className="h-4 w-4" aria-hidden="true" />
           {t("newTemplate")}
         </Button>
-      </div>
+      </TabHeader>
 
       {isError && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
