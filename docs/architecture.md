@@ -403,6 +403,16 @@ model DocumentArchive {
   the fragment into the shared shell, and `htmlToText` derives the plain-text part. Both send routes check
   the session first, then validate the body with `emailSchema` (`to`, `subject`, `html`, max 100 kB) and
   answer 400 when the sanitized body is empty.
+- Default and visibility (`20261229190000_add_email_template_defaults`): `EmailTemplate.isDefault` flags
+  a custom template as the default of its purpose; `EmailTemplateKindSetting.systemHidden` (unique on
+  `(organizationId, kind)`) hides the built-in template in the send dialog while custom ones exist. The
+  API list carries the effective state (`toEmailTemplateList`): exactly one template per kind is
+  `isDefault` — a flagged custom template, otherwise the built-in one while visible, otherwise the first
+  custom template — and `hidden` only while custom templates exist. The dialog orders the default first
+  and drops hidden entries (`orderEmailTemplatesForKind`). `PATCH /api/organization/email-templates/preferences`
+  (`{ kind, defaultTemplateId?, systemHidden? }`, admin-only) sets the default (a custom id or
+  `system:<KIND>`, which also unhides the built-in) and toggles the built-in visibility; hiding it needs at
+  least one custom template, and deleting or moving the last custom one of a kind resets `systemHidden`.
 - CRUD: `GET/POST /api/organization/email-templates` and `PATCH/DELETE /api/organization/email-templates/[id]`
   — organization-scoped, mutations admin-only plus origin check, duplicate name → 409 (`P2002`). The admin
   UI is the `templates` tab (`EmailTemplatesManager`, `EmailTemplateEditorModal`) with the tiptap editor in

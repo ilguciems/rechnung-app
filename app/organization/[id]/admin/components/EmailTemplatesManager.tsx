@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, Pencil, Plus, Trash2 } from "lucide-react";
+import { Copy, Eye, EyeOff, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import {
@@ -10,7 +10,11 @@ import {
   Skeleton,
 } from "@/app/components";
 import { cardClass } from "@/app/components/surface";
-import { useDeleteEmailTemplate, useEmailTemplates } from "@/hooks";
+import {
+  useDeleteEmailTemplate,
+  useEmailTemplates,
+  useUpdateEmailTemplatePreferences,
+} from "@/hooks";
 import {
   EMAIL_TEMPLATE_KINDS,
   type EmailTemplate,
@@ -43,6 +47,7 @@ export function EmailTemplatesManager() {
   const t = useTranslations("organization.emailTemplates");
   const { data, isLoading, isError } = useEmailTemplates();
   const deleteTemplate = useDeleteEmailTemplate();
+  const updatePreferences = useUpdateEmailTemplatePreferences();
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [deleting, setDeleting] = useState<EmailTemplate | null>(null);
 
@@ -93,6 +98,9 @@ export function EmailTemplatesManager() {
         EMAIL_TEMPLATE_KINDS.map((kind) => {
           const group = templates.filter((template) => template.kind === kind);
           if (group.length === 0) return null;
+          const hasCustom = group.some(
+            (template) => template.source === "custom",
+          );
           return (
             <section key={kind} className={cardClass}>
               <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-700 dark:text-gray-200">
@@ -101,12 +109,13 @@ export function EmailTemplatesManager() {
               <ul className="mt-3 divide-y divide-gray-200 rounded-lg border border-gray-200 dark:divide-gray-700 dark:border-gray-700">
                 {group.map((template) => {
                   const isCustom = template.source === "custom";
+                  const isDefault = Boolean(template.isDefault);
                   return (
                     <li
                       key={template.id}
-                      className="flex flex-wrap items-center justify-between gap-3 p-4"
+                      className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
                     >
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-0 sm:flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="truncate text-sm font-medium">
                             {template.name}
@@ -120,12 +129,38 @@ export function EmailTemplatesManager() {
                           >
                             {isCustom ? t("customBadge") : t("systemBadge")}
                           </span>
+                          {isDefault && (
+                            <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+                              {t("defaultBadge")}
+                            </span>
+                          )}
                         </div>
                         <p className="mt-1 truncate text-xs text-gray-500 dark:text-gray-400">
                           {template.subject}
                         </p>
                       </div>
-                      <div className="flex items-center gap-1">
+                      <div className="flex flex-wrap items-center gap-1">
+                        <IconButton
+                          label={t("defaultTemplate")}
+                          size="sm"
+                          aria-pressed={isDefault}
+                          disabled={isDefault || updatePreferences.isPending}
+                          onClick={() =>
+                            updatePreferences.mutate({
+                              kind: template.kind,
+                              defaultTemplateId: template.id,
+                            })
+                          }
+                        >
+                          <Star
+                            className={`h-4 w-4 ${
+                              isDefault
+                                ? "fill-current text-amber-500"
+                                : "text-gray-500 dark:text-gray-400"
+                            }`}
+                            aria-hidden="true"
+                          />
+                        </IconButton>
                         {isCustom && (
                           <IconButton
                             label={`${t("edit")}: ${template.name}`}
@@ -156,6 +191,29 @@ export function EmailTemplatesManager() {
                           <Copy className="h-4 w-4" aria-hidden="true" />
                           {t("duplicate")}
                         </Button>
+                        {!isCustom && hasCustom && (
+                          <IconButton
+                            label={
+                              template.hidden
+                                ? t("showSystem")
+                                : t("hideSystem")
+                            }
+                            size="sm"
+                            disabled={updatePreferences.isPending}
+                            onClick={() =>
+                              updatePreferences.mutate({
+                                kind: template.kind,
+                                systemHidden: !template.hidden,
+                              })
+                            }
+                          >
+                            {template.hidden ? (
+                              <EyeOff className="h-4 w-4" aria-hidden="true" />
+                            ) : (
+                              <Eye className="h-4 w-4" aria-hidden="true" />
+                            )}
+                          </IconButton>
+                        )}
                         {isCustom && (
                           <IconButton
                             label={`${t("delete")}: ${template.name}`}

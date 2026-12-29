@@ -35,6 +35,10 @@ export type EmailTemplate = {
   bodyHtml: string;
   createdAt?: string;
   updatedAt?: string;
+  /** Preselected and listed first in the send dialog for its kind. */
+  isDefault?: boolean;
+  /** Built-in template hidden in the send dialog while custom templates exist. */
+  hidden?: boolean;
 };
 
 /** The editable fields of a template, shared by the API and the admin form. */

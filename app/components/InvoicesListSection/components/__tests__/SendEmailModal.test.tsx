@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
+import { SYSTEM_EMAIL_TEMPLATES } from "@/lib/email-templates";
 import { renderWithIntl } from "@/tests/test-utils";
 import type { Invoice } from "../../helpers";
 import { SendEmailModal } from "../SendEmailModal";
@@ -85,10 +86,15 @@ beforeEach(() => {
   fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const url = typeof input === "string" ? input : input.toString();
     if (url === "/api/organization/email-templates") {
-      return new Response(JSON.stringify({ templates: [customTemplate] }), {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      });
+      return new Response(
+        JSON.stringify({
+          templates: [...SYSTEM_EMAIL_TEMPLATES, customTemplate],
+        }),
+        {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        },
+      );
     }
     if (url === "/api/organization/membership/my") {
       return new Response(JSON.stringify({ name: "Musterfirma" }), {
@@ -105,6 +111,7 @@ beforeEach(() => {
     return new Response("{}", { status: 404 });
   });
   vi.spyOn(globalThis, "fetch").mockImplementation(fetchMock);
+  queryClient?.clear();
 });
 
 describe("SendEmailModal", () => {
@@ -175,6 +182,57 @@ describe("SendEmailModal", () => {
     expect(payload.html).not.toContain("{{");
     expect(payload).not.toHaveProperty("message");
     await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  it("preselects the default template of the purpose", async () => {
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url === "/api/organization/email-templates") {
+        return new Response(
+          JSON.stringify({
+            templates: [
+              ...SYSTEM_EMAIL_TEMPLATES,
+              { ...customTemplate, isDefault: true },
+            ],
+          }),
+          {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          },
+        );
+      }
+      if (url === "/api/organization/membership/my") {
+        return new Response(JSON.stringify({ name: "Musterfirma" }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      return new Response("{}", { status: 404 });
+    });
+
+    renderWithIntl(<CaptureQueryClient />);
+    queryClient?.clear();
+
+    renderWithIntl(
+      <SendEmailModal
+        invoice={invoice}
+        type="invoice"
+        level={1}
+        isOpen
+        onClose={vi.fn()}
+      />,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("Vorlage")).toHaveValue("tpl-1"),
+    );
+
+    expect(screen.getByLabelText("Betreff")).toHaveValue(
+      "Eigene INV-2026-0001",
+    );
+    expect(
+      (screen.getByLabelText("Nachricht") as HTMLTextAreaElement).value,
+    ).toBe("<p>Hallo Ada Lovelace</p>");
   });
 
   it("keeps the user's edits when the organization name arrives late", async () => {

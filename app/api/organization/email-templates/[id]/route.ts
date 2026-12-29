@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { Prisma } from "@/app/generated/prisma/client";
-import { emailTemplateInputSchema } from "@/lib/email-templates";
+import {
+  type EmailTemplateKind,
+  emailTemplateInputSchema,
+} from "@/lib/email-templates";
 import { toCustomEmailTemplate } from "@/lib/email-templates/dto";
 import { sanitizeEmailHtml } from "@/lib/email-templates/sanitize";
 import { getAuthData } from "@/lib/get-auth-data";
@@ -9,6 +12,21 @@ import { prisma } from "@/lib/prisma-client";
 import { isAllowedRequestOrigin } from "@/lib/verify-request-origin";
 
 type RouteContext = { params: Promise<{ id: string }> };
+
+/** The built-in template is hidden only while a custom one exists. */
+async function resetHiddenSystemIfUnused(
+  organizationId: string,
+  kind: EmailTemplateKind,
+) {
+  const remaining = await prisma.emailTemplate.count({
+    where: { organizationId, kind },
+  });
+  if (remaining > 0) return;
+  await prisma.emailTemplateKindSetting.updateMany({
+    where: { organizationId, kind, systemHidden: true },
+    data: { systemHidden: false },
+  });
+}
 
 export async function PATCH(req: Request, context: RouteContext) {
   const t = await getTranslations("apiErrors");
@@ -28,7 +46,7 @@ export async function PATCH(req: Request, context: RouteContext) {
     const { id } = await context.params;
     const existing = await prisma.emailTemplate.findFirst({
       where: { id, organizationId: session.org.id },
-      select: { id: true },
+      select: { id: true, kind: true },
     });
     if (!existing) {
       return NextResponse.json(
@@ -57,6 +75,7 @@ export async function PATCH(req: Request, context: RouteContext) {
       );
     }
 
+    const kindChanged = existing.kind !== parsed.data.kind;
     const updated = await prisma.emailTemplate.update({
       where: { id },
       data: {
@@ -64,8 +83,14 @@ export async function PATCH(req: Request, context: RouteContext) {
         kind: parsed.data.kind,
         subject: parsed.data.subject,
         bodyHtml,
+        // The default belongs to one purpose: a moved template starts unset.
+        ...(kindChanged ? { isDefault: false } : {}),
       },
     });
+
+    if (kindChanged) {
+      await resetHiddenSystemIfUnused(session.org.id, existing.kind);
+    }
 
     return NextResponse.json({ template: toCustomEmailTemplate(updated) });
   } catch (error) {
@@ -102,15 +127,19 @@ export async function DELETE(req: Request, context: RouteContext) {
     }
 
     const { id } = await context.params;
-    const result = await prisma.emailTemplate.deleteMany({
+    const existing = await prisma.emailTemplate.findFirst({
       where: { id, organizationId: session.org.id },
+      select: { id: true, kind: true },
     });
-    if (result.count === 0) {
+    if (!existing) {
       return NextResponse.json(
         { error: t("emailTemplateNotFound") },
         { status: 404 },
       );
     }
+
+    await prisma.emailTemplate.delete({ where: { id } });
+    await resetHiddenSystemIfUnused(session.org.id, existing.kind);
 
     return NextResponse.json({ success: true });
   } catch (error) {

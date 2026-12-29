@@ -5,6 +5,7 @@ import { ROUTES } from "@/lib/api-routes";
 import type {
   EmailTemplate,
   EmailTemplateFormValues,
+  EmailTemplatePreferencesValues,
 } from "@/lib/email-templates";
 
 export const EMAIL_TEMPLATES_QUERY_KEY = ["email-templates"] as const;
@@ -48,6 +49,30 @@ export function useSaveEmailTemplate(id?: string) {
         queryKey: EMAIL_TEMPLATES_QUERY_KEY,
       });
       toast.success("Vorlage erfolgreich gespeichert");
+    },
+    onError: (error: Error) => {
+      toast.error(error.message);
+    },
+  });
+}
+
+export function useUpdateEmailTemplatePreferences() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: EmailTemplatePreferencesValues) => {
+      const res = await fetch(ROUTES.ORGANIZATION_EMAIL_TEMPLATE_PREFERENCES, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok)
+        return readError(res, "Vorlage konnte nicht gespeichert werden");
+      return res.json();
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: EMAIL_TEMPLATES_QUERY_KEY,
+      });
     },
     onError: (error: Error) => {
       toast.error(error.message);

@@ -13,6 +13,7 @@ const user: E2eUser = {
 test("an organization admin can create, edit and delete a custom email template", async ({
   page,
 }) => {
+  test.setTimeout(60_000);
   await createVerifiedUser(user);
   await signIn(page, user.email, user.password);
   await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"));
@@ -62,6 +63,28 @@ test("an organization admin can create, edit and delete a custom email template"
     },
   ]);
 
+  // The new template becomes the default of its purpose and hides the
+  // built-in one; deleting the last custom template brings the built-in back.
+  const customRow = page.locator("li", { hasText: "E2E Mahnung" });
+  await customRow.getByRole("button", { name: "Standardvorlage" }).click();
+  await expect(customRow.getByText("Standard")).toBeVisible();
+
+  await page.getByRole("button", { name: "Systemvorlage ausblenden" }).click();
+  await expect(
+    page.getByRole("button", { name: "Systemvorlage einblenden" }),
+  ).toBeVisible();
+
+  const [flagged] = await queryDb<{ isDefault: boolean }>(
+    'SELECT "isDefault" FROM email_template WHERE "organizationId" = $1 AND name = $2',
+    [org.id, "E2E Mahnung"],
+  );
+  expect(flagged.isDefault).toBe(true);
+  const [setting] = await queryDb<{ systemHidden: boolean }>(
+    'SELECT "systemHidden" FROM email_template_kind_setting WHERE "organizationId" = $1 AND kind = $2',
+    [org.id, "REMINDER_2"],
+  );
+  expect(setting.systemHidden).toBe(true);
+
   await page.getByRole("button", { name: "Bearbeiten: E2E Mahnung" }).click();
   await page.getByRole("dialog").getByLabel("Name").fill("E2E Mahnung 2");
   await page
@@ -76,4 +99,10 @@ test("an organization admin can create, edit and delete a custom email template"
     .getByRole("button", { name: "Löschen" })
     .click();
   await expect(page.getByText("E2E Mahnung 2")).toHaveCount(0);
+
+  const [afterDelete] = await queryDb<{ systemHidden: boolean }>(
+    'SELECT "systemHidden" FROM email_template_kind_setting WHERE "organizationId" = $1 AND kind = $2',
+    [org.id, "REMINDER_2"],
+  );
+  expect(afterDelete.systemHidden).toBe(false);
 });

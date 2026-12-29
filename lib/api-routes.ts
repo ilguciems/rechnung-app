@@ -33,6 +33,8 @@ export const ROUTES = {
   ORGANIZATION_CONFIG_MAIL: "/api/organization/config/mail",
   ORGANIZATION_MAIL_STATUS: "/api/organization/config/mail/status",
   ORGANIZATION_EMAIL_TEMPLATES: "/api/organization/email-templates",
+  ORGANIZATION_EMAIL_TEMPLATE_PREFERENCES:
+    "/api/organization/email-templates/preferences",
   ORGANIZATION_EMAIL_TEMPLATE: (id: string) =>
     `/api/organization/email-templates/${id}`,
   ORGANIZATION_STATS: (range: string) =>

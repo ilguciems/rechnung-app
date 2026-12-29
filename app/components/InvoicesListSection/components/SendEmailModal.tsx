@@ -21,6 +21,7 @@ import {
   buildEmailTemplateVariables,
   getEmailTemplateKind,
   getSystemTemplate,
+  orderEmailTemplatesForKind,
   renderEmailTemplate,
   SYSTEM_EMAIL_TEMPLATES,
   SYSTEM_TEMPLATE_IDS,
@@ -52,18 +53,15 @@ export function SendEmailModal({
   const templateKind = getEmailTemplateKind(invoice, type, reminderLevel);
 
   const { data: templateData } = useEmailTemplates();
-  const templatesForKind = useMemo(() => {
-    const custom = (templateData?.templates ?? []).filter(
-      (template) =>
-        template.source === "custom" && template.kind === templateKind,
-    );
-    return [
-      ...SYSTEM_EMAIL_TEMPLATES.filter(
-        (template) => template.kind === templateKind,
+  const templatesForKind = useMemo(
+    () =>
+      orderEmailTemplatesForKind(
+        (templateData?.templates ?? SYSTEM_EMAIL_TEMPLATES).filter(
+          (template) => template.kind === templateKind,
+        ),
       ),
-      ...custom,
-    ];
-  }, [templateData, templateKind]);
+    [templateData, templateKind],
+  );
 
   const variables = useMemo(
     () => buildEmailTemplateVariables(invoice, templateKind, orgName ?? ""),
@@ -106,7 +104,8 @@ export function SendEmailModal({
     if (appliedKey.current === key && isDirty) return;
     appliedKey.current = key;
 
-    const defaultTemplate = getSystemTemplate(templateKind);
+    const defaultTemplate =
+      templatesForKind[0] ?? getSystemTemplate(templateKind);
     const rendered = renderEmailTemplate(defaultTemplate, variables);
     setSelectedTemplateId(defaultTemplate.id);
     setShowPreview(false);
@@ -115,7 +114,15 @@ export function SendEmailModal({
       subject: rendered.subject,
       html: rendered.bodyHtml,
     });
-  }, [isOpen, invoice, templateKind, variables, isDirty, reset]);
+  }, [
+    isOpen,
+    invoice,
+    templateKind,
+    templatesForKind,
+    variables,
+    isDirty,
+    reset,
+  ]);
 
   const handleTemplateChange = (templateId: string) => {
     setSelectedTemplateId(templateId);

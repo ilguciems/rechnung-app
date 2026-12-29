@@ -10,10 +10,12 @@ import {
   getEmailTemplateKind,
   getSystemTemplate,
   htmlToText,
+  orderEmailTemplatesForKind,
   renderEmailTemplate,
   SYSTEM_EMAIL_TEMPLATES,
   unknownEmailTokens,
 } from "@/lib/email-templates";
+import { toEmailTemplateList } from "@/lib/email-templates/dto";
 import { prepareEmailForSend } from "@/lib/email-templates/prepare-email";
 import { sanitizeEmailHtml } from "@/lib/email-templates/sanitize";
 import { formatDate } from "@/lib/format-date";
@@ -142,6 +144,109 @@ describe("email templates", () => {
     expect(vars.originalInvoiceNumber).toBe("INV-2025-0042");
     expect(vars.dueDate).toBe("");
     expect(vars.amount).toMatch(/^1\.234,50\s€$/);
+  });
+});
+
+describe("email template defaults and visibility", () => {
+  const row = (
+    id: string,
+    kind: "INVOICE" | "REMINDER_2",
+    isDefault = false,
+  ) => ({
+    id,
+    name: `Vorlage ${id}`,
+    kind,
+    subject: "Betreff",
+    bodyHtml: "<p>Hallo</p>",
+    isDefault,
+    createdAt: new Date("2026-12-28T10:00:00.000Z"),
+    updatedAt: new Date("2026-12-28T10:00:00.000Z"),
+  });
+
+  const ofKind = <T extends { kind: string }>(list: T[], kind: string) =>
+    list.filter((template) => template.kind === kind);
+
+  it("makes the built-in template the default while no custom one is flagged", () => {
+    const list = toEmailTemplateList([row("a", "INVOICE")], []);
+    const invoice = ofKind(list, "INVOICE");
+    expect(invoice.filter((template) => template.isDefault)).toHaveLength(1);
+    expect(invoice).toContainEqual(
+      expect.objectContaining({ id: "system:INVOICE", isDefault: true }),
+    );
+    expect(invoice).toContainEqual(
+      expect.objectContaining({ id: "a", isDefault: false }),
+    );
+  });
+
+  it("uses a flagged custom template as default regardless of the built-in one", () => {
+    const list = toEmailTemplateList([row("a", "INVOICE", true)], []);
+    const invoice = ofKind(list, "INVOICE");
+    expect(invoice).toContainEqual(
+      expect.objectContaining({ id: "a", isDefault: true }),
+    );
+    expect(invoice).toContainEqual(
+      expect.objectContaining({
+        id: "system:INVOICE",
+        isDefault: false,
+        hidden: false,
+      }),
+    );
+  });
+
+  it("hides the built-in template only while a custom one exists", () => {
+    const withCustom = toEmailTemplateList(
+      [row("a", "INVOICE", true)],
+      [{ kind: "INVOICE", systemHidden: true }],
+    );
+    expect(
+      withCustom.find((template) => template.id === "system:INVOICE"),
+    ).toMatchObject({ hidden: true, isDefault: false });
+
+    const withoutCustom = toEmailTemplateList(
+      [],
+      [{ kind: "INVOICE", systemHidden: true }],
+    );
+    expect(
+      withoutCustom.find((template) => template.id === "system:INVOICE"),
+    ).toMatchObject({ hidden: false, isDefault: true });
+  });
+
+  it("falls back to the first custom template when the built-in one is hidden", () => {
+    const list = toEmailTemplateList(
+      [row("a", "INVOICE"), row("b", "INVOICE")],
+      [{ kind: "INVOICE", systemHidden: true }],
+    );
+    const invoice = ofKind(list, "INVOICE");
+    expect(invoice.find((template) => template.id === "a")).toMatchObject({
+      isDefault: true,
+    });
+    expect(invoice.find((template) => template.id === "b")).toMatchObject({
+      isDefault: false,
+    });
+  });
+
+  it("orders the dialog with the default first and drops hidden templates", () => {
+    const list = toEmailTemplateList(
+      [row("a", "INVOICE"), row("b", "INVOICE", true)],
+      [],
+    );
+    const ordered = orderEmailTemplatesForKind(ofKind(list, "INVOICE"));
+    expect(ordered.map((template) => template.id)).toEqual([
+      "b",
+      "system:INVOICE",
+      "a",
+    ]);
+
+    const hidden = orderEmailTemplatesForKind([
+      { ...SYSTEM_EMAIL_TEMPLATES[0], hidden: true },
+      {
+        ...SYSTEM_EMAIL_TEMPLATES[0],
+        id: "custom",
+        source: "custom",
+        isDefault: true,
+      },
+    ]);
+    expect(hidden.map((template) => template.id)).toEqual(["custom"]);
   });
 });
 

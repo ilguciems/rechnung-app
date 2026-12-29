@@ -13,6 +13,7 @@ import {
   usePendingInvitations,
   useSaveEmailTemplate,
   useSendInvite,
+  useUpdateEmailTemplatePreferences,
   useUpdateOrganizationName,
 } from "./organization";
 import { useAuth } from "./useAuth";
@@ -127,6 +128,7 @@ export {
   useStats,
   useStornoPreview,
   useToggleInvoicePaid,
+  useUpdateEmailTemplatePreferences,
   useUpdateInvoice,
   useUpdateOrganizationName,
 };

@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { Prisma } from "@/app/generated/prisma/client";
+import { emailTemplateInputSchema } from "@/lib/email-templates";
 import {
-  emailTemplateInputSchema,
-  SYSTEM_EMAIL_TEMPLATES,
-} from "@/lib/email-templates";
-import { toCustomEmailTemplate } from "@/lib/email-templates/dto";
+  toCustomEmailTemplate,
+  toEmailTemplateList,
+} from "@/lib/email-templates/dto";
 import { sanitizeEmailHtml } from "@/lib/email-templates/sanitize";
 import { getAuthData } from "@/lib/get-auth-data";
 import { prisma } from "@/lib/prisma-client";
@@ -19,16 +19,19 @@ export async function GET() {
       return NextResponse.json({ error: t("unauthorized") }, { status: 401 });
     }
 
-    const custom = await prisma.emailTemplate.findMany({
-      where: { organizationId: session.org.id },
-      orderBy: { createdAt: "asc" },
-    });
+    const [custom, settings] = await Promise.all([
+      prisma.emailTemplate.findMany({
+        where: { organizationId: session.org.id },
+        orderBy: { createdAt: "asc" },
+      }),
+      prisma.emailTemplateKindSetting.findMany({
+        where: { organizationId: session.org.id },
+        select: { kind: true, systemHidden: true },
+      }),
+    ]);
 
     return NextResponse.json({
-      templates: [
-        ...SYSTEM_EMAIL_TEMPLATES,
-        ...custom.map(toCustomEmailTemplate),
-      ],
+      templates: toEmailTemplateList(custom, settings),
     });
   } catch (error) {
     console.error(error);

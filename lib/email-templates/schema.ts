@@ -50,3 +50,20 @@ export const emailTemplateInputSchema = z
   });
 
 export type EmailTemplateFormValues = z.infer<typeof emailTemplateInputSchema>;
+
+/** Which template the send dialog preselects and whether the built-in one is hidden. */
+export const emailTemplatePreferencesSchema = z
+  .object({
+    kind: z.enum(EMAIL_TEMPLATE_KINDS),
+    defaultTemplateId: z.string().trim().min(1).optional(),
+    systemHidden: z.boolean().optional(),
+  })
+  .refine(
+    (value) =>
+      value.defaultTemplateId !== undefined || value.systemHidden !== undefined,
+    { message: "Keine Änderung angegeben" },
+  );
+
+export type EmailTemplatePreferencesValues = z.infer<
+  typeof emailTemplatePreferencesSchema
+>;

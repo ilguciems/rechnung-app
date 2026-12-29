@@ -6,7 +6,10 @@ const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   findFirst: vi.fn(),
   update: vi.fn(),
-  deleteMany: vi.fn(),
+  delete: vi.fn(),
+  count: vi.fn(),
+  settingFindMany: vi.fn(),
+  settingUpdateMany: vi.fn(),
 }));
 
 vi.mock("@/lib/get-auth-data", () => ({ getAuthData: mocks.getAuthData }));
@@ -20,7 +23,12 @@ vi.mock("@/lib/prisma-client", () => ({
       create: mocks.create,
       findFirst: mocks.findFirst,
       update: mocks.update,
-      deleteMany: mocks.deleteMany,
+      delete: mocks.delete,
+      count: mocks.count,
+    },
+    emailTemplateKindSetting: {
+      findMany: mocks.settingFindMany,
+      updateMany: mocks.settingUpdateMany,
     },
   },
 }));
@@ -35,6 +43,7 @@ const customRow = {
   kind: "REMINDER_2" as const,
   subject: "Mahnung {{invoiceNumber}}",
   bodyHtml: "<p>Hallo {{customerName}}</p>",
+  isDefault: false,
   createdAt: new Date("2026-12-28T10:00:00.000Z"),
   updatedAt: new Date("2026-12-28T10:00:00.000Z"),
 };
@@ -61,9 +70,12 @@ beforeEach(() => {
   mocks.getAuthData.mockResolvedValue(adminSession);
   mocks.findMany.mockResolvedValue([customRow]);
   mocks.create.mockResolvedValue(customRow);
-  mocks.findFirst.mockResolvedValue({ id: customRow.id });
+  mocks.findFirst.mockResolvedValue({ id: customRow.id, kind: customRow.kind });
   mocks.update.mockResolvedValue(customRow);
-  mocks.deleteMany.mockResolvedValue({ count: 1 });
+  mocks.delete.mockResolvedValue(customRow);
+  mocks.count.mockResolvedValue(1);
+  mocks.settingFindMany.mockResolvedValue([]);
+  mocks.settingUpdateMany.mockResolvedValue({ count: 0 });
 });
 
 describe("GET /api/organization/email-templates", () => {
@@ -87,6 +99,37 @@ describe("GET /api/organization/email-templates", () => {
       where: { organizationId: "org-1" },
       orderBy: { createdAt: "asc" },
     });
+  });
+
+  it("marks the built-in template as default until a custom one is flagged", async () => {
+    const response = await collection.GET();
+    const { templates } = await response.json();
+    const system = templates.find(
+      (template: { id: string }) => template.id === "system:REMINDER_2",
+    );
+    const custom = templates.find(
+      (template: { id: string }) => template.id === "tpl-1",
+    );
+    expect(system).toMatchObject({ isDefault: true, hidden: false });
+    expect(custom).toMatchObject({ isDefault: false });
+  });
+
+  it("carries a flagged default and a hidden built-in template to the list", async () => {
+    mocks.findMany.mockResolvedValue([{ ...customRow, isDefault: true }]);
+    mocks.settingFindMany.mockResolvedValue([
+      { kind: "REMINDER_2", systemHidden: true },
+    ]);
+
+    const response = await collection.GET();
+    const { templates } = await response.json();
+    const system = templates.find(
+      (template: { id: string }) => template.id === "system:REMINDER_2",
+    );
+    const custom = templates.find(
+      (template: { id: string }) => template.id === "tpl-1",
+    );
+    expect(system).toMatchObject({ isDefault: false, hidden: true });
+    expect(custom).toMatchObject({ isDefault: true });
   });
 
   it("requires a session", async () => {
@@ -160,7 +203,7 @@ describe("PATCH /api/organization/email-templates/[id]", () => {
     expect(response.status).toBe(404);
     expect(mocks.findFirst).toHaveBeenCalledWith({
       where: { id: "tpl-1", organizationId: "org-1" },
-      select: { id: true },
+      select: { id: true, kind: true },
     });
     expect(mocks.update).not.toHaveBeenCalled();
   });
@@ -183,6 +226,33 @@ describe("PATCH /api/organization/email-templates/[id]", () => {
         bodyHtml: "<p>Hallo {{customerName}}</p>",
       }),
     });
+    expect(mocks.update.mock.calls[0][0].data).not.toHaveProperty("isDefault");
+  });
+
+  it("drops the default when the template moves to another purpose", async () => {
+    mocks.count.mockResolvedValue(0);
+    const response = await item.PATCH(
+      jsonRequest({
+        name: "Meine Mahnung",
+        kind: "REMINDER_1",
+        subject: "Mahnung {{invoiceNumber}}",
+        bodyHtml: "<p>Hallo</p>",
+      }),
+      { params: Promise.resolve({ id: "tpl-1" }) },
+    );
+    expect(response.status).toBe(200);
+    expect(mocks.update).toHaveBeenCalledWith({
+      where: { id: "tpl-1" },
+      data: expect.objectContaining({ kind: "REMINDER_1", isDefault: false }),
+    });
+    expect(mocks.settingUpdateMany).toHaveBeenCalledWith({
+      where: {
+        organizationId: "org-1",
+        kind: "REMINDER_2",
+        systemHidden: true,
+      },
+      data: { systemHidden: false },
+    });
   });
 });
 
@@ -192,16 +262,36 @@ describe("DELETE /api/organization/email-templates/[id]", () => {
       params: Promise.resolve({ id: "tpl-1" }),
     });
     expect(response.status).toBe(200);
-    expect(mocks.deleteMany).toHaveBeenCalledWith({
+    expect(mocks.findFirst).toHaveBeenCalledWith({
       where: { id: "tpl-1", organizationId: "org-1" },
+      select: { id: true, kind: true },
     });
+    expect(mocks.delete).toHaveBeenCalledWith({ where: { id: "tpl-1" } });
+    expect(mocks.settingUpdateMany).not.toHaveBeenCalled();
   });
 
   it("answers 404 when the template is absent", async () => {
-    mocks.deleteMany.mockResolvedValue({ count: 0 });
+    mocks.findFirst.mockResolvedValue(null);
     const response = await item.DELETE(new Request("http://localhost"), {
       params: Promise.resolve({ id: "tpl-missing" }),
     });
     expect(response.status).toBe(404);
+    expect(mocks.delete).not.toHaveBeenCalled();
+  });
+
+  it("shows the built-in template again once the last custom one is gone", async () => {
+    mocks.count.mockResolvedValue(0);
+    const response = await item.DELETE(new Request("http://localhost"), {
+      params: Promise.resolve({ id: "tpl-1" }),
+    });
+    expect(response.status).toBe(200);
+    expect(mocks.settingUpdateMany).toHaveBeenCalledWith({
+      where: {
+        organizationId: "org-1",
+        kind: "REMINDER_2",
+        systemHidden: true,
+      },
+      data: { systemHidden: false },
+    });
   });
 });
